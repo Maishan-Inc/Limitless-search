@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+        <title>蓬莱仙诗_蓬莱仙诗漫画_蓬莱仙诗 蓬莱仙诗63在线漫画 - 漫本</title>
+        <meta content="漫本提供蓬莱仙诗漫画 蓬莱仙诗63在线阅读和蓬莱仙诗 63第一时间更新，同时也提供蓬莱仙诗63情报、图透等信息，漫本是一个综合的蓬莱仙诗在线漫画阅读网站。蓬莱仙诗漫画简介：神居动漫、惊奇大地联合出品
+穿梭过去与未来拯救即将... " name="Description" />
+        <meta content="蓬莱仙诗_蓬莱仙诗漫画_蓬莱仙诗 蓬莱仙诗63在线漫画" name=" keywords" />
+        <link rel="stylesheet" type="text/css" href="https://css99tel.cdndm5.com/v202609180933/cartoonupload/css/reset.css" />
+        <link rel="stylesheet" type="text/css" href="https://css99tel.cdndm5.com/v202609180933/cartoonupload/css/mStyle.css" />
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/jquery.min.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/jquery.cookie.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/mIndex.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/new/search.js" type="text/javascript"></script>
+        <script type="text/javascript">
+            var cssimgsrc = "https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/";        </script>
+</head>
+<body class="mPage">
+    <!--搜索列表栏-->
+    <div class="searchList" >
+    </div>
+    <!--提示栏-->
+    <!--顶部栏-->
+    <div class="header" id="header">
+        <div class="container">
+            <div class="toolBar ib fr">
+                <a href="/login/"><span class="ib" id="Icon_m_index_top_login_btn" onmouseover="indexTopHover(this);" onmouseout="indexTopOut(this);"></span></a>
+                <a href="/register/"><span class="ib" id="Icon_m_index_top_reg_btn" onmouseover="indexTopHover(this);" onmouseout="indexTopOut(this);" style="margin-left:0;"></span></a>
+                <a href="javascript:bookshelfToggle();"><span class="ib" id="Icon_m_header_btn_2" style="position:relative;top:1px;*left:15px;"></span></a>
+            </div>
+            <div class="logo ib fl">
+                <a href="https://www.manben.com/" title="漫画,漫本,原创"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/m_header_logo.png" alt="漫画,漫本,原创"></a>
+            </div>
+            <div class="centerBar ib fl">
+                <span class="searchBar ib">
+                    <input type="text" class="fl" id="searchtxt" value="" onfocus="$('.searchList').show();" onkeyup="searchKeydown(this);">
+                    <a href="javascript:void(0)" id="searchbt">
+                        <span class="ib" id="Icon_m_header_searchBtn"></span>
+                    </a>
+                </span>
+                <span class="keyWords ib">
+                    <a href="/mh-shanhainizhan1/" class="item" title="山海逆战漫画">山海逆战</a>
+                </span>
+                <!--书架栏-->
+                <div class="bookshelf" id="topShelf">
+                    <div class="topBar"></div>
+                    <div class="selectBar">
+                        <a href="javascript:void(0)" onclick="bookshelfClick(this, 2);" class="ib fr active">阅读记录</a>
+                        <a href="javascript:void(0)" onclick="bookshelfClick(this, 1);" class="ib">我的收藏</a>
+                    </div>
+                    <div id="bookshelf_list_1" class="list">
+                        <ul>
+                        </ul>
+                        <div class="noData" id="shelf_collection_noData">
+                            <a href="/login/"><span class="ib" id="Icon_shelf_login_btn"></span></a>
+                            <p>收藏喜欢的漫画，时时追更</p>
+                        </div>                                            </div>
+                    <div id="bookshelf_list_2" class="list" style="display:none;">
+                        <ul>
+                        </ul>
+                        <div class="noData" id="shelf_record_noData">
+                            <img style="display:none;" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/noData_logo.png">
+                            <p>正在加载中...</p>
+                        </div>
+                        <div class="noData" id="shelf_record_refresh" style="display:none;">
+                            <a href="#"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/noData_refresh.png"></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!--导航栏-->
+    <div class="navBar" style="width: 100%;position:relative;">
+        <div class="theme_bak" style=""></div>
+        <div class="container">
+            <a href="http://i.manben.com/" class="btn fr"><span class="ib" id="Icon_m_navBar_uploadBtn"></span></a>
+            <a href="/" class="item ib ">首页</a>
+            <a href="/mh-updated/" class="item ib ">更新</a>
+            <a href="/mh-ranklist/" class="item ib ">排行榜</a>
+            <a href="/mh-list/" class="item ib ">漫画分类</a>
+            <a href="javascript:alertTopShow_1('近期开放，敬请期待！')" class="item ib">漫画专题</a>
+        </div>
+    </div>
+    <!--遮罩层-->
+    <div class="mask"></div>
+    <!--弹出层-->
+    <div class="alertTop"><a href="javascript:alertTopHide();"><span class="ib cross" id="Icon_alert_cross"></span></a><p id="alertTop"></p></div>        <!--弹出层_1-->
+    <div class="alertTop_1"><p id="alertTop_1"></p></div>
+    <!--悬浮层-->
+    <div class="layer">
+        <div class="loginForm">
+            <a href="javascript:maskHide();"><span class="ib cross" id="Icon_login_cross"></span></a>
+            <p>
+                <span class="ib title">用户名</span>
+                <input class="txt" type="text" id="lg_username" name="lg_username" placeholder="请输入常用邮箱" onblur="nullVerify(this, 1);" onkeydown="layerKeyDown(event)">
+            </p>
+            <p>
+                <span class="ib title">密　码</span>
+                <input class="txt" type="password" id="lg_password" name="lg_password" placeholder="请记住您的封印" onblur="nullVerify(this, 2);" onkeydown="layerKeyDown(event)">
+            </p>
+            <p id="codeForm" style="display:none;">
+                <span class="ib title">验证码</span>
+                <input class="txt s" type="text" id="lgcode" name="lgcode" onblur="codeVerify(this);" onkeydown="layerKeyDown(event)">
+                <img class="code" id="code" onclick="imgreload('code');" >
+            </p>
+            <p class="tip p60" style="display:none;" id="errormsg">
+                <span class="ib i" id="Icon_detailPage_tip_logo"></span>
+                <span class="red">密码封印有误</span>
+            </p>
+            <p class="tip p60" id="tip">
+                <span class="gray">* 密码由4-16位字母、数字和字组成</span>
+            </p>
+            <p class="tip">
+                <a href="/register/" class="fr">立即注册</a>
+                <a href="/forgot/" class="fr">忘记密码？</a>
+                <input type="checkbox" id="check">
+                <label class="gray" for="check">下次自动登录</label>
+            </p>
+            <a href="javascript:alertLogin();"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_btn.png" class="btn" alt="登录"></a>
+            <!--<img class="line" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_other.png">
+            <div class="other">
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_1.png" alt="微博"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_2.png" alt="微信"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_3.png" alt="QQ"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_4.png" alt="豆瓣"></a>
+            </div>-->
+        </div>
+    </div>
+    <!--右侧悬浮栏-->
+    <div class="header_sider">
+        <a href="javascript:void(0);">
+            <div class="btn ib" id="Icon_header_sider_logo_1"></div>
+            <div class="code" id="Icon_header_sider_logo_3"></div>
+        </a>
+        <a class="returnTop" href="javascript:returnTop();">
+            <div class="btn ib" id="Icon_header_sider_logo_2"></div>
+        </a>
+    </div>
+<link rel="stylesheet" type="text/css" href="https://css99tel.cdndm5.com/v202609180933/cartoonupload/css/mStyle.css" />
+<script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/new/jquery.raty.js" type="text/javascript"></script>
+<script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/new/myRaty.js" type="text/javascript"></script>
+<script type="text/javascript">
+    COMIC_SORT = 2;    COMIC_MID = 45997;</script>
+    <div class="container">
+        <!--侧边栏-->
+        <div class="ib sideBar fr">
+            <!--作者窗口-->
+            <div class="author">
+                <img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/userCenter_img_11.png">
+                <div class="info ib">
+                    <p class="title">神居动漫-惊奇大地</p>
+                    <p>作品：</p>
+                </div>
+                <!--<p class="tip">作者暂无留言</p>-->
+            </div>
+            <!--列表二-->
+            <div class="sideList">
+                <div class="topBar_2">
+                    <span class="tool">
+                        <a href="javascript:void(0);" onclick="btnClick(this);$('.sideList ul').hide();$('.sideList ul').eq(0).show();" class="t active">周</a>
+                        <a href="javascript:void(0);" onclick="btnClick(this);$('.sideList ul').hide();$('.sideList ul').eq(1).show();" class="t">月</a>
+                    </span>
+                </div>
+                <div class="list">
+                    <ul onmouseout="btnClick($(this).find('li').eq(0)[0]);">
+                        <li class="active">
+                            <div class="simple">
+                                <span class="num fr">150,206</span>
+                                <span class="fl ib top top_1">1</span>
+                                <a href="/mh-shanhainizhan1/" class="comic">山海逆战</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-shanhainizhan1/" title="山海逆战">山海逆战</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(邱福龙)%>&language=1&f=2" class="avatar">
+                                                邱福龙                                            </a>
+                                            <a href="/search?title=<%htmlurlencode(瑛麒动漫)%>&language=1&f=2" class="avatar">
+                                                瑛麒动漫                                            </a>
+                                        </p>
+                                        <p>人气：150,206</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-shanhainizhan1/"><img class="img" src="https://mhfm6tel.cdndm5.com/34/33991/20230623092826_130x174_14.jpg" alt="山海逆战" title="山海逆战"></a>
+                                    <span class="ib top_logo_1" id="Icon_m_topic_rightBar_top_1"></span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">145,457</span>
+                                <span class="fl ib top top_2">2</span>
+                                <a href="/mh-yaoshenji/" class="comic">妖神记</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-yaoshenji/" title="妖神记">妖神记</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(踏雪动漫)%>&language=1&f=2" class="avatar">
+                                                踏雪动漫                                            </a>
+                                        </p>
+                                        <p>人气：145,457</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-yaoshenji/"><img class="img" src="https://mhfm9tel.cdndm5.com/34/33771/20251023133237_130x174_15.jpg" alt="妖神记" title="妖神记"></a>
+                                    <span class="fl ib top top_2 top_logo_1">2</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">65,691</span>
+                                <span class="fl ib top top_3">3</span>
+                                <a href="/mh-nvzixueyuandenansheng/" class="comic">女子学院的男生</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-nvzixueyuandenansheng/" title="女子学院的男生">女子学院的男生</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(触岛漫画)%>&language=1&f=2" class="avatar">
+                                                触岛漫画                                            </a>
+                                        </p>
+                                        <p>人气：65,691</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-nvzixueyuandenansheng/"><img class="img" src="https://mhfm6tel.cdndm5.com/37/36975/20200422135555_130x174.jpg" alt="女子学院的男生" title="女子学院的男生"></a>
+                                    <span class="fl ib top top_3 top_logo_1">3</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">35,936</span>
+                                <span class="fl ib top ">4</span>
+                                <a href="/mh-dalisirizhi/" class="comic">大理寺日志</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-dalisirizhi/" title="大理寺日志">大理寺日志</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(RC)%>&language=1&f=2" class="avatar">
+                                                RC                                            </a>
+                                        </p>
+                                        <p>人气：35,936</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-dalisirizhi/"><img class="img" src="https://mhfm1tel.cdndm5.com/70/69646/20210616163626_130x174.jpg" alt="大理寺日志" title="大理寺日志"></a>
+                                    <span class="fl ib top top_4 top_logo_1">4</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">30,830</span>
+                                <span class="fl ib top ">5</span>
+                                <a href="/mh-wodexianggongyoudianduo/" class="comic">开局四个美相公</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-wodexianggongyoudianduo/" title="开局四个美相公">开局四个美相公</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(青葶动漫)%>&language=1&f=2" class="avatar">
+                                                青葶动漫                                            </a>
+                                        </p>
+                                        <p>人气：30,830</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-wodexianggongyoudianduo/"><img class="img" src="https://mhfm3tel.cdndm5.com/67/66378/20210201131917_130x174.jpg" alt="开局四个美相公" title="开局四个美相公"></a>
+                                    <span class="fl ib top top_5 top_logo_1">5</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">29,400</span>
+                                <span class="fl ib top ">6</span>
+                                <a href="/mh-gongjiaonannvbaoxiaomanhua/" class="comic">公交男女爆笑漫画</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-gongjiaonannvbaoxiaomanhua/" title="公交男女爆笑漫画">公交男女爆笑漫画</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(博润通)%>&language=1&f=2" class="avatar">
+                                                博润通                                            </a>
+                                        </p>
+                                        <p>人气：29,400</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-gongjiaonannvbaoxiaomanhua/"><img class="img" src="https://mhfm4tel.cdndm5.com/32/31478/20181101150133_130x174.jpg" alt="公交男女爆笑漫画" title="公交男女爆笑漫画"></a>
+                                    <span class="fl ib top top_6 top_logo_1">6</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">23,893</span>
+                                <span class="fl ib top ">7</span>
+                                <a href="/mh-yingxiong-wozaojiubudangle/" class="comic">英雄再临（英雄？我早就不当了）</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-yingxiong-wozaojiubudangle/" title="英雄再临（英雄？我早就不当了）">英雄再临（英雄？我早就不当了）</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(菠萝包轻小说)%>&language=1&f=2" class="avatar">
+                                                菠萝包轻小说                                            </a>
+                                        </p>
+                                        <p>人气：23,893</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-yingxiong-wozaojiubudangle/"><img class="img" src="https://mhfm9tel.cdndm5.com/35/34637/20170803145312_130x174.jpg" alt="英雄再临（英雄？我早就不当了）" title="英雄再临（英雄？我早就不当了）"></a>
+                                    <span class="fl ib top top_7 top_logo_1">7</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">22,791</span>
+                                <span class="fl ib top ">8</span>
+                                <a href="/mh-lingjianzun/" class="comic">灵剑尊</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-lingjianzun/" title="灵剑尊">灵剑尊</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(iCiyuan动漫)%>&language=1&f=2" class="avatar">
+                                                iCiyuan动漫                                            </a>
+                                        </p>
+                                        <p>人气：22,791</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-lingjianzun/"><img class="img" src="https://mhfm5tel.cdndm5.com/38/37035/20190729131016_130x174.jpg" alt="灵剑尊" title="灵剑尊"></a>
+                                    <span class="fl ib top top_8 top_logo_1">8</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">22,126</span>
+                                <span class="fl ib top ">9</span>
+                                <a href="/mh-shaoshuainilaopoyoupaole/" class="comic">少帅你老婆又跑了</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-shaoshuainilaopoyoupaole/" title="少帅你老婆又跑了">少帅你老婆又跑了</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(iCiyuan动漫)%>&language=1&f=2" class="avatar">
+                                                iCiyuan动漫                                            </a>
+                                        </p>
+                                        <p>人气：22,126</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-shaoshuainilaopoyoupaole/"><img class="img" src="https://mhfm3tel.cdndm5.com/40/39446/20190903112740_130x174.jpg" alt="少帅你老婆又跑了" title="少帅你老婆又跑了"></a>
+                                    <span class="fl ib top top_9 top_logo_1">9</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">20,011</span>
+                                <span class="fl ib top ">10</span>
+                                <a href="/mh-wudaoduzun/" class="comic">武道独尊</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-wudaoduzun/" title="武道独尊">武道独尊</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(破界互动)%>&language=1&f=2" class="avatar">
+                                                破界互动                                            </a>
+                                        </p>
+                                        <p>人气：20,011</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-wudaoduzun/"><img class="img" src="https://mhfm6tel.cdndm5.com/55/54278/20210223151521_130x174_14.jpg" alt="武道独尊" title="武道独尊"></a>
+                                    <span class="fl ib top top_10 top_logo_1">10</span>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <ul onmouseout="btnClick($(this).find('li').eq(0)[0]);" style="display:none">
+                        <li class="active">
+                            <div class="simple">
+                                <span class="num fr">278,102</span>
+                                <span class="fl ib top top_1">1</span>
+                                <a href="/mh-yaoshenji/" class="comic">妖神记</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-yaoshenji/" title="妖神记">妖神记</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(踏雪动漫)%>&language=1&f=2" class="avatar">
+                                                踏雪动漫                                            </a>
+                                        </p>
+                                        <p>人气：278,102</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-yaoshenji/"><img class="img" src="https://mhfm9tel.cdndm5.com/34/33771/20251023133237_130x174_15.jpg" alt="妖神记" title="妖神记"></a>
+                                    <span class="ib top_logo_1" id="Icon_m_topic_rightBar_top_1"></span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">259,551</span>
+                                <span class="fl ib top top_2">2</span>
+                                <a href="/mh-shanhainizhan1/" class="comic">山海逆战</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-shanhainizhan1/" title="山海逆战">山海逆战</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(邱福龙)%>&language=1&f=2" class="avatar">
+                                                邱福龙                                            </a>
+                                            <a href="/search?title=<%htmlurlencode(瑛麒动漫)%>&language=1&f=2" class="avatar">
+                                                瑛麒动漫                                            </a>
+                                        </p>
+                                        <p>人气：259,551</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-shanhainizhan1/"><img class="img" src="https://mhfm6tel.cdndm5.com/34/33991/20230623092826_130x174_14.jpg" alt="山海逆战" title="山海逆战"></a>
+                                    <span class="fl ib top top_2 top_logo_1">2</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">113,846</span>
+                                <span class="fl ib top top_3">3</span>
+                                <a href="/mh-nvzixueyuandenansheng/" class="comic">女子学院的男生</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-nvzixueyuandenansheng/" title="女子学院的男生">女子学院的男生</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(触岛漫画)%>&language=1&f=2" class="avatar">
+                                                触岛漫画                                            </a>
+                                        </p>
+                                        <p>人气：113,846</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-nvzixueyuandenansheng/"><img class="img" src="https://mhfm6tel.cdndm5.com/37/36975/20200422135555_130x174.jpg" alt="女子学院的男生" title="女子学院的男生"></a>
+                                    <span class="fl ib top top_3 top_logo_1">3</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">73,419</span>
+                                <span class="fl ib top ">4</span>
+                                <a href="/mh-dalisirizhi/" class="comic">大理寺日志</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-dalisirizhi/" title="大理寺日志">大理寺日志</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(RC)%>&language=1&f=2" class="avatar">
+                                                RC                                            </a>
+                                        </p>
+                                        <p>人气：73,419</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-dalisirizhi/"><img class="img" src="https://mhfm1tel.cdndm5.com/70/69646/20210616163626_130x174.jpg" alt="大理寺日志" title="大理寺日志"></a>
+                                    <span class="fl ib top top_4 top_logo_1">4</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">61,949</span>
+                                <span class="fl ib top ">5</span>
+                                <a href="/mh-wodexianggongyoudianduo/" class="comic">开局四个美相公</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-wodexianggongyoudianduo/" title="开局四个美相公">开局四个美相公</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(青葶动漫)%>&language=1&f=2" class="avatar">
+                                                青葶动漫                                            </a>
+                                        </p>
+                                        <p>人气：61,949</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-wodexianggongyoudianduo/"><img class="img" src="https://mhfm3tel.cdndm5.com/67/66378/20210201131917_130x174.jpg" alt="开局四个美相公" title="开局四个美相公"></a>
+                                    <span class="fl ib top top_5 top_logo_1">5</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">56,132</span>
+                                <span class="fl ib top ">6</span>
+                                <a href="/mh-gongjiaonannvbaoxiaomanhua/" class="comic">公交男女爆笑漫画</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-gongjiaonannvbaoxiaomanhua/" title="公交男女爆笑漫画">公交男女爆笑漫画</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(博润通)%>&language=1&f=2" class="avatar">
+                                                博润通                                            </a>
+                                        </p>
+                                        <p>人气：56,132</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-gongjiaonannvbaoxiaomanhua/"><img class="img" src="https://mhfm4tel.cdndm5.com/32/31478/20181101150133_130x174.jpg" alt="公交男女爆笑漫画" title="公交男女爆笑漫画"></a>
+                                    <span class="fl ib top top_6 top_logo_1">6</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">44,661</span>
+                                <span class="fl ib top ">7</span>
+                                <a href="/mh-yingxiong-wozaojiubudangle/" class="comic">英雄再临（英雄？我早就不当了）</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-yingxiong-wozaojiubudangle/" title="英雄再临（英雄？我早就不当了）">英雄再临（英雄？我早就不当了）</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(菠萝包轻小说)%>&language=1&f=2" class="avatar">
+                                                菠萝包轻小说                                            </a>
+                                        </p>
+                                        <p>人气：44,661</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-yingxiong-wozaojiubudangle/"><img class="img" src="https://mhfm9tel.cdndm5.com/35/34637/20170803145312_130x174.jpg" alt="英雄再临（英雄？我早就不当了）" title="英雄再临（英雄？我早就不当了）"></a>
+                                    <span class="fl ib top top_7 top_logo_1">7</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">40,054</span>
+                                <span class="fl ib top ">8</span>
+                                <a href="/mh-shaoshuainilaopoyoupaole/" class="comic">少帅你老婆又跑了</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-shaoshuainilaopoyoupaole/" title="少帅你老婆又跑了">少帅你老婆又跑了</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(iCiyuan动漫)%>&language=1&f=2" class="avatar">
+                                                iCiyuan动漫                                            </a>
+                                        </p>
+                                        <p>人气：40,054</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-shaoshuainilaopoyoupaole/"><img class="img" src="https://mhfm3tel.cdndm5.com/40/39446/20190903112740_130x174.jpg" alt="少帅你老婆又跑了" title="少帅你老婆又跑了"></a>
+                                    <span class="fl ib top top_8 top_logo_1">8</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">39,230</span>
+                                <span class="fl ib top ">9</span>
+                                <a href="/mh-wudaoduzun/" class="comic">武道独尊</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-wudaoduzun/" title="武道独尊">武道独尊</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(破界互动)%>&language=1&f=2" class="avatar">
+                                                破界互动                                            </a>
+                                        </p>
+                                        <p>人气：39,230</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-wudaoduzun/"><img class="img" src="https://mhfm6tel.cdndm5.com/55/54278/20210223151521_130x174_14.jpg" alt="武道独尊" title="武道独尊"></a>
+                                    <span class="fl ib top top_9 top_logo_1">9</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="">
+                            <div class="simple">
+                                <span class="num fr">39,079</span>
+                                <span class="fl ib top ">10</span>
+                                <a href="/mh-lingjianzun/" class="comic">灵剑尊</a>
+                            </div>
+                            <div class="detail">
+                                <div class="info ib fr">
+                                    <p class="title"><a href="/mh-lingjianzun/" title="灵剑尊">灵剑尊</a></p>
+                                    <span class="bottom">
+                                        <p>
+                                            作者：                                               <a href="/search?title=<%htmlurlencode(iCiyuan动漫)%>&language=1&f=2" class="avatar">
+                                                iCiyuan动漫                                            </a>
+                                        </p>
+                                        <p>人气：39,079</p>
+                                    </span>
+                                </div>
+                                <div class="cover ib">
+                                    <a href="/mh-lingjianzun/"><img class="img" src="https://mhfm5tel.cdndm5.com/38/37035/20190729131016_130x174.jpg" alt="灵剑尊" title="灵剑尊"></a>
+                                    <span class="fl ib top top_10 top_logo_1">10</span>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <!--主窗口-->
+        <div class="mainForm">
+            <!--漫画详情-->
+            <div class="comicInfo">
+                <div class="ib cover">
+                    <div class="img">
+                        <img src="https://mhfm4tel.cdndm5.com/46/45997/20181105133311_180x240.jpg" alt="蓬莱仙诗" title="蓬莱仙诗">
+                        <a href="/m779947/" class="op ib">第62回</a>
+                    </div>
+                </div>
+                <div class="ib info">
+                    <p class="title">
+                        <span class="ib fr grading">
+                            <span class="font_1">2</span><span class="font_2">.0</span>分                            <span class="ib bottom">1人评价</span>
+                        </span>
+                        蓬莱仙诗                    </p>
+                    <p class="gray evaluate">
+                        <script type="text/javascript">
+                            var COMIC_SCORE = 0;                                var ISALLOWSCORE = true;                        </script>
+                        请您评分：                        <span id="starValue" class="ib starBak ">0.0</span>
+                        <span id="starPane" class="star">
+                        </span>
+                    </p>
+                    <p>
+                        <span class="ib l">
+                            作  者：                            <a href="/search?title=<%htmlurlencode(神居动漫-惊奇大地)%>&language=1&f=2" class="avatar">
+                                神居动漫-惊奇大地                            </a>
+                        </span>
+                        <span class="ib s">收藏数：5931</span>
+                    </p>
+                    <p>
+                        <span class="ib l">阅读人次：1149495</span>
+                        <span class="ib s">漫画战力：1207万</span>
+                    </p>
+                    <p class="gray">
+                        <span class="ib l">
+                            类  别：热血/科幻/奇幻                        </span>
+                        <span class="ib s" style="display:none;">
+                            类  型：少年热血                        </span>
+                        <span class="ib s">状  态：连载中</span>
+                    </p>
+                    <p class="content">神居动漫、惊奇大地联合出品
+穿梭过去与未来拯救即将消失的我们
+一个修真和科技并存融合的时代。灵气之源虚灵神树虽然在修真时代后就在没有被人找到过，但这个世界上灵气依然十...</p>
+                    <div class="toolBar">
+                        <a href="/m716643/" target="_blank" id="shownextchapter" class="ib" style="height:50px;position:relative;vertical-align: bottom;background-image: url('https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_main_read_s.png');width: 116px;height: 50px;*top:-10px;">
+                            <p style="color:#fff;font-size:14px;width: 90%;text-align: center;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;padding: 0 5%;line-height: 30px;cursor:pointer;">开始阅读</p>
+                        </a>
+                        <span class="ib btn">
+                            <a href="javascript:setBookmarker(0,COMIC_MID,0)" class="btn_collection">
+                                <img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_main_collection.png" alt="收藏">
+                            </a>
+                            <a href="javascript:shareBtnClick();" class="btn_share">
+                                <img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_main_share.png" alt="分享">
+                            </a>
+                            <span class="ib shareDetail" id="shareForm">
+                                <a href="http://service.weibo.com/share/share.php?url=http%3a%2f%2fwww.manben.com%2fmh-penglaixianshi%2f&title=%e8%93%ac%e8%8e%b1%e4%bb%99%e8%af%97|%e7%a5%9e%e5%b1%85%e5%8a%a8%e6%bc%ab%e3%80%81%e6%83%8a%e5%a5%87%e5%a4%a7%e5%9c%b0%e8%81%94%e5%90%88%e5%87%ba%e5%93%81%0d%0a%e7%a9%bf%e6%a2%ad%e8%bf%87%e5%8e%bb%e4%b8%8e...&pic=https://mhfm4tel.cdndm5.com/46/45997/20181105133311_180x240.jpg" target="_blank"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_share_1.png" alt="微博"></a>
+                                <a href="javascript:void(0);" onclick="$('.weixin_div').show();$('.mask').show();"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_share_2.png" alt="微信"></a>
+                                <a href="http://connect.qq.com/widget/shareqq/index.html?url=http%3a%2f%2fwww.manben.com%2fmh-penglaixianshi%2f&title=%e8%93%ac%e8%8e%b1%e4%bb%99%e8%af%97&summary=%e7%a5%9e%e5%b1%85%e5%8a%a8%e6%bc%ab%e3%80%81%e6%83%8a%e5%a5%87%e5%a4%a7%e5%9c%b0%e8%81%94%e5%90%88%e5%87%ba%e5%93%81%0d%0a%e7%a9%bf%e6%a2%ad%e8%bf%87%e5%8e%bb%e4%b8%8e...&pics=https://mhfm4tel.cdndm5.com/46/45997/20181105133311_180x240.jpg" target="_blank"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_share_3.png" alt="QQ"></a>
+                                <a href="http://www.douban.com/recommend/?url=http%3a%2f%2fwww.manben.com%2fmh-penglaixianshi%2f&title=%e8%93%ac%e8%8e%b1%e4%bb%99%e8%af%97" target="_blank"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detail_share_4.png" alt="豆瓣"></a>
+                                <span></span>
+                                <em></em>
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <!--章节列表-->
+            <div class="chapterList" id="chapterList">
+                <div class="sortAlert"></div>
+                <div class="topBar">
+                    <a href="javascript:void(0);" onclick="sortBtnClick(this);" class="fr sortBak sortNew"></a>
+                    <span class="fr">更新时间：2019-03-01</span>
+                    <!--<img class="title" src="images/chapterList_top.png">-->
+                    <span class="tool">
+<a href="javascript:void(0);" onclick="btnClick(this); charpterClick(0);" class="ib active">话<span>( 5 )</span></a>                    </span><span id="lastshowchapter"></span>
+                </div>
+                <script type="text/javascript">
+                    gethistory(COMIC_MID);                </script>
+                <div id="chapterlistload">
+                    <div class="list">
+                        <a href="/m720557/" target="_blank" class="ib">第5回 蓬莱仙诗</a>
+                        <a href="/m716657/" target="_blank" class="ib">第4回 蓬莱仙诗</a>
+                        <a href="/m716655/" target="_blank" class="ib">第3回 蓬莱仙诗</a>
+                        <a href="/m716653/" target="_blank" class="ib">第2回 蓬莱仙诗</a>
+                        <a href="/m716643/" target="_blank" class="ib">第1回 蓬莱仙诗</a>
+                    </div>
+                    <div class="list" style="display:none;">
+                    </div>
+                    <div class="list" style="display:none;">
+                    </div>
+                </div>
+            </div>
+            <!--其他推荐-->
+            <div class="otherMore" style="margin-bottom:10px;">
+                <div class="topBar">
+                    <img class="title" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/otherMore_top.png">
+                    <span>看过《蓬莱仙诗》的人还看过...</span>
+                </div>
+                <div class="bookList_1">
+                    <div class="item ib">
+                        <div class="bookBak">
+                            <a href="/mh-yaoshenji/">
+                                <div class="book">
+                                    <img class="cover" src="https://mhfm8tel.cdndm5.com/34/33771/20251023133237_180x240_27.jpg" alt="妖神记" title="妖神记">
+                                    <span class="msg op">第538回</span>
+                                </div>
+                            </a>
+                        </div>
+                        <p class="title"><a href="/mh-yaoshenji/" title="妖神记">妖神记</a></p>
+                        <p class="tip"><a href="/mh-yaoshenji/">妖神一出，谁与争锋？ 这...</a></p>
+                    </div>
+                    <div class="item ib">
+                        <div class="bookBak">
+                            <a href="/mh-shanhainizhan1/">
+                                <div class="book">
+                                    <img class="cover" src="https://mhfm5tel.cdndm5.com/34/33991/20230623092826_180x240_24.jpg" alt="山海逆战" title="山海逆战">
+                                    <span class="msg op">第1022回</span>
+                                </div>
+                            </a>
+                        </div>
+                        <p class="title"><a href="/mh-shanhainizhan1/" title="山海逆战">山海逆战</a></p>
+                        <p class="tip"><a href="/mh-shanhainizhan1/">山海之间无奇不有，更有各...</a></p>
+                    </div>
+                    <div class="item ib">
+                        <div class="bookBak">
+                            <a href="/mh-nvzixueyuandenansheng/">
+                                <div class="book">
+                                    <img class="cover" src="https://mhfm2tel.cdndm5.com/37/36975/20200422135555_180x240.jpg" alt="女子学院的男生" title="女子学院的男生">
+                                    <span class="msg op">第479回</span>
+                                </div>
+                            </a>
+                        </div>
+                        <p class="title"><a href="/mh-nvzixueyuandenansheng/" title="女子学院的男生">女子学院的男生</a></p>
+                        <p class="tip"><a href="/mh-nvzixueyuandenansheng/">美女如云的女校，突然转来...</a></p>
+                    </div>
+                    <div class="item ib">
+                        <div class="bookBak">
+                            <a href="/mh-yingxiong-wozaojiubudangle/">
+                                <div class="book">
+                                    <img class="cover" src="https://mhfm6tel.cdndm5.com/35/34637/20170803145312_180x240.jpg" alt="英雄再临（英雄？我早就不当了）" title="英雄再临（英雄？我早就不当了）">
+                                    <span class="msg op">第488回</span>
+                                </div>
+                            </a>
+                        </div>
+                        <p class="title"><a href="/mh-yingxiong-wozaojiubudangle/" title="英雄再临（英雄？我早就不当了）">英雄再临（英雄？我早就不当了）</a></p>
+                        <p class="tip"><a href="/mh-yingxiong-wozaojiubudangle/">伴随着各种各样的危机与绝...</a></p>
+                    </div>
+                    <div class="item ib">
+                        <div class="bookBak">
+                            <a href="/mh-lingjianzun/">
+                                <div class="book">
+                                    <img class="cover" src="https://mhfm6tel.cdndm5.com/38/37035/20190729131016_180x240.jpg" alt="灵剑尊" title="灵剑尊">
+                                    <span class="msg op">第530回</span>
+                                </div>
+                            </a>
+                        </div>
+                        <p class="title"><a href="/mh-lingjianzun/" title="灵剑尊">灵剑尊</a></p>
+                        <p class="tip"><a href="/mh-lingjianzun/">强者遇袭，重返少年时代。...</a></p>
+                    </div>
+                </div>
+            </div>
+            <!--广告栏三-->
+            <div class="ad_3" style="display:none;">
+                <a href="javascript:void(0)"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/ad_3_img_1.png"></a>
+                <a href="javascript:void(0)"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/ad_3_img_2.png"></a>
+            </div>
+            <!--网友评论-->
+            <div class="comment" id="topic" style="margin-top:10px;">
+                <div class="topBar">
+                    <img class="title" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/comment_top.png">
+                    <span>(0条评论)</span>
+                </div>
+                <form action="" name="formpl" id="formpl" method="post" onsubmit="return commentVerify();">
+                    <div class="inputForm">
+                        <!--<div class="loginF">
+                            <img class="logo" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detailPage_form_logo.png">
+                            <a href="javascript:maskShow();" class="btn_1"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detailPage_form_btn_1_bak.png" alt="登录"><span style="font-size:14px;position:absolute;top:6px;left:17px;color:#fff;cursor:pointer;">登录</span></a>
+                            <a href="/register/" class="btn_2"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detailPage_form_btn_2_bak.png" alt="注册"><span style="font-size:14px;position:absolute;top:6px;left:17px;color:#3fabff;cursor:pointer;">注册</span></a>
+                            <span class="font">你需要登录后才可以发表评论！</span>
+                        </div>-->
+                        <script type="text/javascript">
+                            var isPublish = false;                        </script>
+                        <textarea id="commentText" placeholder="来说两句吧..." onkeyup="textCount(this, 180);"></textarea>
+                        <p class="tip">
+                            <span class="fr">
+                                <span class="font">还可以输入<span class="red" id="textarea_count">180</span>字</span><br>
+                                <a href="javascript:if(commentVerify()){isPublish=true;maskShow();}" id="comment_btn" class="btn"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/comment_publish.png" alt="发表评论"></a>
+                                <span id="comment_loading" style="display: none;" class="btn"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/comment_publish_loading.png" alt="发表评论"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/loading.gif" style="width: 26px;position: absolute;right: 4px;bottom: 5px;"></span>
+                            </span>
+                            <span class="ib codeFrom">
+                                <span id="myTip" style="display:none;">
+                                    <img class="tip" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/detailPage_tip_logo.png">
+                                    <span class="red"></span>
+                                </span>
+                            </span>
+                        </p>
+                    </div>
+                </form>
+                <div class="commentInfo">
+                    <!--<div class="tabBar">
+                        <a href="javascript:$('.commentInfo .list').hide();$('.commentInfo .list').eq(0).show();" onclick="btnClick(this);" class="ib active">最新评论</a>
+                        <!--<a href="javascript:$('.commentInfo .list').hide();$('.commentInfo .list').eq(1).show();" onclick="btnClick(this);" class="ib">热门评论</a>
+                        <a href="javascript:$('.commentInfo .list').hide();$('.commentInfo .list').eq(2).show();" onclick="btnClick(this);" class="ib">作者评论</a>
+                    </div>-->
+                    <ul class="list">
+                        <li style="font-size: 16px;text-align: center;color: #bbb;padding: 100px 0;border-top: 1px solid #e5e5e5;">暂无评论!</li>                    </ul>
+                    <!--<ul class="list" style="display:none;" id="hotcomment"></ul>
+                    <ul class="list" style="display:none;" id="authorcomment"></ul>-->
+                </div>
+                <div class="pager">
+                                    </div>
+            </div>
+        </div>
+    </div>
+    <!--微信分享-->
+    <div class="weixin_div">
+        <img class="weixin_bak" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/weixin.png">
+        <img class="weixin_code" src="/qrc.ashx?codetext=http%3a%2f%2fwww.manben.com%2fmh-penglaixianshi%2f" width="155" height="151">
+        <a href="javascript:void(0);" onclick="$('.weixin_div').hide();$('.mask').hide();"><img class="weixin_cross" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/weixin_cross.png"></a>
+    </div>
+<div class="footer">
+    <p><a href="#" target="_blank" title="漫本首页">漫本首页</a> - <a href="/about/" target="_blank" title="关于我们">关于我们</a> - <a href="http://i.manben.com/" target="_blank" title="原创漫画上传">漫画上传</a> - <a href="/job/" target="_blank" title="本站招聘">本站招聘</a> - <a href="/hezuo/" target="_blank" title="商务合作">商务合作</a> - <a href="/lianxi/" target="_blank" title="联系我们">联系我们</a> - <a href="/tsindex/" target="_blank" title="侵权投诉">侵权投诉</a></p>
+    <p>Copyright (C) 2015-2022 www.manben.com 漫本 All rights reserved</p>
+    <p></p>
+            <p>
+                    <a target='_blank' href='http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33038102331581' rel="noreferrer">
+                        <img src='https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/gaicp.png' border='0' style="position: relative;left: 2px;height: 16px;vertical-align: top;" class="logo" />
+                        浙公网安备33038102331581                    </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;<a href="/publicationlicense/" target="_blank">[出版物经营许可证：新出发瑞字第A0404号]</a>
+                </p>
+</div>
+    <div style="display:none">
+        <script type="text/javascript">
+   (function () {
+            var ga = document.createElement('script');
+            ga.type = 'text/javascript';
+            ga.async = true;
+            ga.src =('https:' == document.location.protocol ? 'https://' : 'http://') + "w.cnzz.com/c.php?id=1257110519";
+            var s = document.getElementsByTagName('script')[0];
+            s.parentNode.insertBefore(ga, s);
+        })();//1277928741
+</script> <script type="text/javascript">   
+var _gaq = _gaq || [];
+        _gaq.push(['_setAccount', 'UA-74988581-1']);
+        _gaq.push(['_setDomainName', 'none']);
+        _gaq.push(['_setAllowLinker', true]);
+        _gaq.push(['_trackPageview']);
+
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script><script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "//hm.baidu.com/hm.js?253610258a8cc83aa31103e3b76afcd0";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script><script type="text/javascript">
+var doubtfuluid=0;
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src ='https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/u-fp.min.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script>    </div>
+</body>
+</html>

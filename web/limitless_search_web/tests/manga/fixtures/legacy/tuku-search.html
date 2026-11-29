@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="p2">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                            <title>史莱姆漫画-漫画搜索 - 图库漫画</title>
+                            <meta content="来图库漫画发现海量日本漫画、韩国漫画、日韩、大陆、港台、欧美等多种题材漫画。" name="Description" />
+                            <meta content="史莱姆,史莱姆漫画,漫画,漫畫,漫画更新,漫畫更新,在线漫画,在線漫畫,線上漫畫,同人漫画,绅士漫画,成人漫画,熱門漫畫,漫画连载,漫畫連載" name="keywords" />
+                            <meta content="图库漫画:免费日韩漫画在线阅读平台、tuku.cc" name="Author" />
+                                                    <link rel="icon" type="image/svg+xml" href="../assets/images/tuku_icon.png" />
+                                                    <link rel="stylesheet" href="../css/common/index.css" />
+                                                    <link rel="stylesheet" href="../css/common/skeletons.css" />
+                                                    <link rel="stylesheet" href="../../css/header/index.css" />
+                                                    <link rel="stylesheet" href="../css/search/index.css" />
+</head>
+<body>
+    <div class="w-full bg-color-primary us-none fixed" style="height:78px;z-index:101">
+        <div class="box-center" style="height:78px">
+            <div class="f-left">
+                <a class="header-logo mr-20 f-left" href="/">
+                    <img class="w-full" style="width:130px;" src="../assets/images/logo.png" alt="" />
+                </a>
+                <ul class="relative f-left" style="width:410px;">
+                    <li class="header-nav dv-navAct f-left"><a class="w-full h-full  i-b" href="/"><span class="i-b nav-text">首页</span></a></li>
+                    <li class="header-nav dv-navAct f-left"><a class="w-full h-full  i-b" href="/update/"><span class="i-b nav-text">更新</span></a></li>
+                    <li class="header-nav dv-navAct f-left"><a class="w-full h-full  i-b" href="/rank/"><span class="i-b nav-text">排行</span></a></li>
+                    <li class="header-nav dv-navAct f-left">
+                        <a class="w-full h-full  i-b" href="/comics/"><span class="i-b nav-text">分类</span></a>
+                    </li>
+                </ul>
+            </div>
+            <div class="header-search f-right mt-20 ">
+                <div class="header-search-input  bg-white radius-8 f-left relative">
+                    <input class="flex-1 input-style-none  dv-searchVal f-left search-ipt placeholder" placeholder="一拳超人" type="text" autocomplete="off" id="txtKeywords" data="一拳超人" />
+                    <img class="header-search-icon f-right" src="../assets/images/search-icon.png" alt="" id="btnSearch" />
+                    <div class="fuzzy-search-list absolute"></div>
+                </div>
+                <div class="hearder-f-ls  f-left">
+                    <div class="user-info relative ml-16 f-left">
+                        <a class="icon-a  block f-left dv-userClick cp" ><img class="w-full" src="../assets/images/history-icon.png" alt="" /></a>
+                        <div class="p-10 relative bg-white radius-8 login-out login-out-wrap">
+                            <a class="block w-full text-common text-13 text-center m-0" href="/comichistory/">阅读历史</a>
+                            <div class="triangle absolute"></div>
+                        </div>
+                    </div>
+                    <div class="user-info relative ml-16 f-left">
+                        <a class="icon-a block f-left dv-userClick cp" ><img class="w-full" src="../assets/images/collect-icon.png" alt="" /></a>
+                        <div class="p-10 relative bg-white radius-8 login-out login-out-wrap">
+                            <a class="block w-full text-common text-13 text-center m-0" href="/bookmarker/">我的收藏</a>
+                            <div class="triangle absolute"></div>
+                        </div>
+                    </div>
+                    <div class="user-info relative ml-16 f-left">
+                        <a class="icon-a block dv-userClick cp" ><img class="w-full" src="../assets/images/user-icon.png" alt="" /></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <img class="to-top cp dv-toTop" src="../assets/images/to-top-icon.png" alt="" />
+    </div>
+    <div style="height: 78px"></div>
+    <!-- 登录 -->
+    <div id="login" class="mask  hidden dv-loginShow us-none" style="display:none;">
+    </div>
+    <div class="login-modal bg-white radius-8 p-30  dv-loginShow register-modal" style="display: none; z-index: 10086;">
+        <div class="dv-userClick cp absolute login-close z-top"></div>
+        <p class="title login-title w-full text-center">登录</p>
+        <input type="email" class="ipt w-full mt-40 login-text-email placeholder" name="txt_email" placeholder="您的邮箱" />
+        <input class="ipt w-full mt-20 login-pw placeholder" type="password" name="txt_password" placeholder="您的密码" maxlength="20" minlength="6" />
+        <button class="btn text-16 text-black bold btn bg-color-primary radius-8 cp w-full text-center mt-40 mb-40 button" id="btnLogin" type="submit">立即登录</button>
+        <div class="w-full hidden">
+            <div class="f-left">
+                <input type="checkbox" name="remember" id="remember" />
+                <label class="cp" for="remember">自动登录</label>
+            </div>
+            <p class="f-right">
+                没有账号?                <a class="text-markedness" href="/register/">去注册</a>
+            </p>
+        </div>
+    </div>
+    <!--提示-->
+    <div class="toast" style="display:none">
+        <p class="toast-center text-14">这是一条提示</p>
+    </div>
+    <script src="../assets/js/jquery.min.js"></script>
+    <script src="../assets/js/array.compatibility.js"></script>
+    <script src="../js/login.js"></script>
+    <script src="../js/search.js"></script>
+<div class="box-center justify-start doc-center mt-40" id="search">
+    <div class="search-card bg-color-f9 radius-8 w-full search-text-wrap p-30 mb-28">
+        <p class="search-tip-text text-black mb-28">
+            <img class="mr-8 i-b mt-2 f-left" src="../assets/images/search-icon.png" alt="" />
+            搜索:            <span class="bold">"史莱姆"</span>
+            共有707个结果        </p>
+        <div class="line mb-28"></div>
+        <div class="hidden">
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-70121/" title="史莱姆圣女"><img class="w-full h-full" src="https://cover5.tuku.cc/87/86214/20241009113303_180x240_22.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-70121/" title="史莱姆圣女">史莱姆圣女</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter869315/" target="_blank" title="史莱姆圣女 第66话">第66话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-61029/" title="甘雨X史莱姆"><img class="w-full h-full" src="https://cover2.tuku.cc/74/73168/20211106092634_180x240_16.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-61029/" title="甘雨X史莱姆">甘雨X史莱姆</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter552274/" target="_blank" title="甘雨X史莱姆 第1话">第1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-68201/" title="转生史莱姆日记"><img class="w-full h-full" src="https://cover8.tuku.cc/43/42078/20180512184310_180x240_24.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-68201/" title="转生史莱姆日记">转生史莱姆日记</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter788857/" target="_blank" title="转生史莱姆日记 第68.1话">第68.1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-49439/" title="博士与史莱姆酱"><img class="w-full h-full" src="https://cover5.tuku.cc/23/22721/20160503141233_180x240_16.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-49439/" title="博士与史莱姆酱">博士与史莱姆酱</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter314760/" target="_blank" title="博士与史莱姆酱 第14话">第14话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-48600/" title="史莱姆也可以用吗？"><img class="w-full h-full" src="https://cover7.tuku.cc/42/41260/20201120162328_180x240_24.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-48600/" title="史莱姆也可以用吗？">史莱姆也可以用吗？</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter297873/" target="_blank" title="封面收集">封面收集 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-70964/" title="可爱史莱姆噗尼露"><img class="w-full h-full" src="https://cover8.tuku.cc/77/76515/20220322131558_180x240_30.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-70964/" title="可爱史莱姆噗尼露">可爱史莱姆噗尼露</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter887113/" target="_blank" title="可爱史莱姆噗尼露 第106话">第106话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-70616/" title="好想被侵犯的史莱姆"><img class="w-full h-full" src="https://cover9.tuku.cc/85/84658/20231020115954_180x240_16.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-70616/" title="好想被侵犯的史莱姆">好想被侵犯的史莱姆</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter802059/" target="_blank" title="好想被侵犯的史莱姆 第32话">第32话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-22900/" title="白色史莱姆溶于恋爱"><img class="w-full h-full" src="https://cover1.tuku.cc/69/68322/20210422103005_180x240_23.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-22900/" title="白色史莱姆溶于恋爱">白色史莱姆溶于恋爱</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter86107/" target="_blank" title="白色史莱姆溶于恋爱 第1话">第1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-53639/" title="被史莱姆玩弄的合同志"><img class="w-full h-full" src="https://cover9.tuku.cc/42/41558/20180411201816_180x240_23.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-53639/" title="被史莱姆玩弄的合同志">被史莱姆玩弄的合同志</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter451497/" target="_blank" title="女骑士不擅长的东西">女骑士不擅长的东西 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-127318/" title="最速进化的史莱姆无双"><img class="w-full h-full" src="https://cover6.tuku.cc/99/98543/20260916111009_180x240_26.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-127318/" title="最速进化的史莱姆无双">最速进化的史莱姆无双</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter883897/" target="_blank" title="最速进化的史莱姆无双 第4话">第4话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-52106/" title="史莱姆少女与勇者研究社"><img class="w-full h-full" src="https://cover6.tuku.cc/18/17329/20150130113756_180x240_36.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-52106/" title="史莱姆少女与勇者研究社">史莱姆少女与勇者研究社</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter404419/" target="_blank" title="史莱姆少女与勇者研究社 第38话">第38话 完结</a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-39255/" title="史莱姆转生SM异世界 1 & 2"><img class="w-full h-full" src="https://cover1.tuku.cc/77/76265/20220312094944_180x240_14.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-39255/" title="史莱姆转生SM异世界 1 & 2">史莱姆转生SM异世界 1 & 2</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter140673/" target="_blank" title="史莱姆转生SM异世界 1 & 2 第1话">第1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-72954/" title="史莱姆娘梅露露的涩涩工作"><img class="w-full h-full" src="https://cover4.tuku.cc/93/92763/20251029202743_180x240_19.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-72954/" title="史莱姆娘梅露露的涩涩工作">史莱姆娘梅露露的涩涩工作</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter817647/" target="_blank" title="史莱姆娘梅露露的涩涩工作 第4话">第4话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-4183/" title="萌妹史萊姆"><img class="w-full h-full" src="https://cover5.tuku.cc/9/8861/8861.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-4183/" title="萌妹史萊姆">萌妹史萊姆</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter24514/" target="_blank" title="萌妹史萊姆 第1话">第1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-19054/" title="蓬莱图梦绘史"><img class="w-full h-full" src="https://cover5.tuku.cc/61/60525/20200612110147_180x240_23.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-19054/" title="蓬莱图梦绘史">蓬莱图梦绘史</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter78967/" target="_blank" title="蓬莱图梦绘史 第1话">第1话 短篇</a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-67619/" title="关于我转生后成为史莱姆的那件事"><img class="w-full h-full" src="https://cover5.tuku.cc/19/18071/20180918161959_180x240_25.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-67619/" title="关于我转生后成为史莱姆的那件事">关于我转生后成为史莱姆的那件事</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter883419/" target="_blank" title="关于我转生后成为史莱姆的那件事 第144话">第144话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-123227/" title="对坠入爱河的狂野史莱姆展开狩猎"><img class="w-full h-full" src="https://cover6.tuku.cc/96/95026/20260301151048_180x240_26.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-123227/" title="对坠入爱河的狂野史莱姆展开狩猎">对坠入爱河的狂野史莱姆展开狩猎</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter823565/" target="_blank" title="短篇">短篇 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-68154/" title="打了三百年的史莱姆，不知不觉就练到了满等"><img class="w-full h-full" src="https://cover6.tuku.cc/38/37237/20191014233134_180x240_25.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-68154/" title="打了三百年的史莱姆，不知不觉就练到了满等">打了三百年的史莱姆，不知不觉就练到了满等</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter785605/" target="_blank" title="打了三百年的史莱姆，不知不觉就练到了满等 第91.1话">第91.1话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-69974/" title="关于转生后只有灯里变成史莱姆的事"><img class="w-full h-full" src="https://cover2.tuku.cc/67/66931/20210222200351_180x240_25.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-69974/" title="关于转生后只有灯里变成史莱姆的事">关于转生后只有灯里变成史莱姆的事</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter721781/" target="_blank" title="关于转生后只有灯里变成史莱姆的事 第21话">第21话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-54108/" title="贤者转生史莱姆与养女开始全新生活"><img class="w-full h-full" src="https://cover2.tuku.cc/47/46578/20190603192059_180x240_22.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-54108/" title="贤者转生史莱姆与养女开始全新生活">贤者转生史莱姆与养女开始全新生活</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">最新</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter464346/" target="_blank" title="贤者转生史莱姆与养女开始全新生活 第27话">第27话 </a>
+                </div>
+            </div>
+            <div class="swiper-card-item mb-26 nth-7 ls-ml-35 f-left">
+                <a class="swiper-card-item-img radius-8 hidden block" href="/manga-33284/" title="因诅咒成史莱姆而顺势志向后宫生活"><img class="w-full h-full" src="https://cover3.tuku.cc/51/50048/20190511221838_180x240_30.jpg" alt="" /></a>
+                <h3><a class="text-black title ellipsis text-14 block" href="/manga-33284/" title="因诅咒成史莱姆而顺势志向后宫生活">因诅咒成史莱姆而顺势志向后宫生活</a></h3>
+                <div class="text-12">
+                    <p class="text-common ellipsis new-tip mr-4 f-left">完结</p>
+                    <a class="text-markedness block ellipsis f-left" style="width:95px" href="/chapter129484/" target="_blank" title="因诅咒成史莱姆而顺势志向后宫生活 第1话">第1话 </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="page-content mb-80 mt-28">
+        <div class="page us-none hidden">
+            <ul class="dv-pageClick f-right hidden">
+                <li class="page-item  cp f-left act">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86" data-index="1">1</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=2" data-index="2">2</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=3" data-index="3">3</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=4" data-index="4">4</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=5" data-index="5">5</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=6" data-index="6">6</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=7" data-index="7">7</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=8" data-index="8">8</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=9" data-index="9">9</a>
+                </li>
+                <li class="page-item  cp f-left ">
+                    <a class="text-13 text-common i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&page=10" data-index="10">10</a>
+                </li>
+                <li class="next  cp f-left" data-value="next">
+                    <a class="i-b" href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&amp;page=2" data-index="2"><img class="event-none" src="../../assets/images/page-right-icon.png" alt="" /></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+<script src="../js/search/index.js"></script>
+<!--[if (gte IE 8)&(lte IE 9)]>
+    <link rel="stylesheet" type="text/css" href="../assets/css/ie8-9.css" />
+<![endif]-->
+<div class="w-full footer hidden z-top relative">
+    <p class="text-common w-full text-center mt-40">Copyright (C) 2024-2025 www.tuku.cc 图库漫画 All rights reserved</p>
+</div>
+<script src="../js/header/index.js"></script>
+<script src="../assets/js/jquery.lazyload.min.js"></script>
+<script>
+    $(function () {        $("img").lazyload({            threshold: 300,            effect: 'fadeIn',            skip_invisible: false,            load: function (elements_left, settings) {                $(this).css({ 'height': '100%', 'width': '100%', });            }        });    });</script>
+<div style="display:none">
+    <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3TVCDQB9HZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-3TVCDQB9HZ');
+</script></div>
+<!--[if (gte IE 8)&(lte IE 9)]>
+<script src="../assets/js/ie8-9.placeholder.js"></script>
+<![endif]-->
+</body>
+</html>

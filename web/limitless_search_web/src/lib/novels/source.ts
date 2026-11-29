@@ -105,7 +105,9 @@ export function parseSearchResponse(value: unknown): NovelSummary[] {
     const id = string(row.book_id), title = string(row.title);
     if (!numericId.test(id) || !title || seen.has(id)) continue;
     seen.add(id);
-    const cover = string(row.thumb_url);
+    // The search API's legacy CDN rejects browser image requests; keep the image
+    // path on the working novel CDN without fetching every result's catalog.
+    const cover = string(row.thumb_url).replace(/^https:\/\/p6-tt\.bytecdn\.cn\//, "https://p6-novel.byteimg.com/");
     books.push({ id, title, author: string(row.author), description: string(row.abstract), cover: /^https:\/\//.test(cover) ? cover : "" });
     if (books.length === 20) break;
   }

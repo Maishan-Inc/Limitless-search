@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+        <title>史莱姆_史莱姆漫画_史莱姆在线漫画 - 漫本</title>
+        <meta content="漫本:华人原创漫画发行平台" name="Description" />
+        <meta content="史莱姆_史莱姆漫画_史莱姆在线漫画" name=" keywords" />
+        <link rel="stylesheet" type="text/css" href="https://css99tel.cdndm5.com/v202609180933/cartoonupload/css/reset.css" />
+        <link rel="stylesheet" type="text/css" href="https://css99tel.cdndm5.com/v202609180933/cartoonupload/css/mStyle.css" />
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/jquery.min.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/jquery.cookie.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/mIndex.js" type="text/javascript"></script>
+        <script src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/new/search.js" type="text/javascript"></script>
+        <script type="text/javascript">
+            var cssimgsrc = "https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/";        </script>
+</head>
+<body class="mPage">
+    <!--搜索列表栏-->
+    <div class="searchList" >
+    </div>
+    <!--提示栏-->
+    <!--顶部栏-->
+    <div class="header" id="header">
+        <div class="container">
+            <div class="toolBar ib fr">
+                <a href="/login/"><span class="ib" id="Icon_m_index_top_login_btn" onmouseover="indexTopHover(this);" onmouseout="indexTopOut(this);"></span></a>
+                <a href="/register/"><span class="ib" id="Icon_m_index_top_reg_btn" onmouseover="indexTopHover(this);" onmouseout="indexTopOut(this);" style="margin-left:0;"></span></a>
+                <a href="javascript:bookshelfToggle();"><span class="ib" id="Icon_m_header_btn_2" style="position:relative;top:1px;*left:15px;"></span></a>
+            </div>
+            <div class="logo ib fl">
+                <a href="https://www.manben.com/" title="漫画,漫本,原创"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/m_header_logo.png" alt="漫画,漫本,原创"></a>
+            </div>
+            <div class="centerBar ib fl">
+                <span class="searchBar ib">
+                    <input type="text" class="fl" id="searchtxt" value="史莱姆" onfocus="$('.searchList').show();" onkeyup="searchKeydown(this);">
+                    <a href="javascript:void(0)" id="searchbt">
+                        <span class="ib" id="Icon_m_header_searchBtn"></span>
+                    </a>
+                </span>
+                <span class="keyWords ib">
+                    <a href="/mh-shanhainizhan1/" class="item" title="山海逆战漫画">山海逆战</a>
+                </span>
+                <!--书架栏-->
+                <div class="bookshelf" id="topShelf">
+                    <div class="topBar"></div>
+                    <div class="selectBar">
+                        <a href="javascript:void(0)" onclick="bookshelfClick(this, 2);" class="ib fr active">阅读记录</a>
+                        <a href="javascript:void(0)" onclick="bookshelfClick(this, 1);" class="ib">我的收藏</a>
+                    </div>
+                    <div id="bookshelf_list_1" class="list">
+                        <ul>
+                        </ul>
+                        <div class="noData" id="shelf_collection_noData">
+                            <a href="/login/"><span class="ib" id="Icon_shelf_login_btn"></span></a>
+                            <p>收藏喜欢的漫画，时时追更</p>
+                        </div>                                            </div>
+                    <div id="bookshelf_list_2" class="list" style="display:none;">
+                        <ul>
+                        </ul>
+                        <div class="noData" id="shelf_record_noData">
+                            <img style="display:none;" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/noData_logo.png">
+                            <p>正在加载中...</p>
+                        </div>
+                        <div class="noData" id="shelf_record_refresh" style="display:none;">
+                            <a href="#"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/noData_refresh.png"></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!--导航栏-->
+    <div class="navBar" style="width: 100%;position:relative;">
+        <div class="theme_bak" style=""></div>
+        <div class="container">
+            <a href="http://i.manben.com/" class="btn fr"><span class="ib" id="Icon_m_navBar_uploadBtn"></span></a>
+            <a href="/" class="item ib ">首页</a>
+            <a href="/mh-updated/" class="item ib ">更新</a>
+            <a href="/mh-ranklist/" class="item ib ">排行榜</a>
+            <a href="/mh-list/" class="item ib ">漫画分类</a>
+            <a href="javascript:alertTopShow_1('近期开放，敬请期待！')" class="item ib">漫画专题</a>
+        </div>
+    </div>
+    <!--遮罩层-->
+    <div class="mask"></div>
+    <!--弹出层-->
+    <div class="alertTop"><a href="javascript:alertTopHide();"><span class="ib cross" id="Icon_alert_cross"></span></a><p id="alertTop"></p></div>        <!--弹出层_1-->
+    <div class="alertTop_1"><p id="alertTop_1"></p></div>
+    <!--悬浮层-->
+    <div class="layer">
+        <div class="loginForm">
+            <a href="javascript:maskHide();"><span class="ib cross" id="Icon_login_cross"></span></a>
+            <p>
+                <span class="ib title">用户名</span>
+                <input class="txt" type="text" id="lg_username" name="lg_username" placeholder="请输入常用邮箱" onblur="nullVerify(this, 1);" onkeydown="layerKeyDown(event)">
+            </p>
+            <p>
+                <span class="ib title">密　码</span>
+                <input class="txt" type="password" id="lg_password" name="lg_password" placeholder="请记住您的封印" onblur="nullVerify(this, 2);" onkeydown="layerKeyDown(event)">
+            </p>
+            <p id="codeForm" style="display:none;">
+                <span class="ib title">验证码</span>
+                <input class="txt s" type="text" id="lgcode" name="lgcode" onblur="codeVerify(this);" onkeydown="layerKeyDown(event)">
+                <img class="code" id="code" onclick="imgreload('code');" >
+            </p>
+            <p class="tip p60" style="display:none;" id="errormsg">
+                <span class="ib i" id="Icon_detailPage_tip_logo"></span>
+                <span class="red">密码封印有误</span>
+            </p>
+            <p class="tip p60" id="tip">
+                <span class="gray">* 密码由4-16位字母、数字和字组成</span>
+            </p>
+            <p class="tip">
+                <a href="/register/" class="fr">立即注册</a>
+                <a href="/forgot/" class="fr">忘记密码？</a>
+                <input type="checkbox" id="check">
+                <label class="gray" for="check">下次自动登录</label>
+            </p>
+            <a href="javascript:alertLogin();"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_btn.png" class="btn" alt="登录"></a>
+            <!--<img class="line" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_other.png">
+            <div class="other">
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_1.png" alt="微博"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_2.png" alt="微信"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_3.png" alt="QQ"></a>
+                <a href="javascript:void(0)" class="ib"><img src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/login_logo_4.png" alt="豆瓣"></a>
+            </div>-->
+        </div>
+    </div>
+    <!--右侧悬浮栏-->
+    <div class="header_sider">
+        <a href="javascript:void(0);">
+            <div class="btn ib" id="Icon_header_sider_logo_1"></div>
+            <div class="code" id="Icon_header_sider_logo_3"></div>
+        </a>
+        <a class="returnTop" href="javascript:returnTop();">
+            <div class="btn ib" id="Icon_header_sider_logo_2"></div>
+        </a>
+    </div>
+    <div class="container">
+    <div class="mainSearch">
+            <div class="topBar">
+                <span class="fr">共找到7条<span class="b">“史莱姆”</span>相关的结果</span>
+                <img class="title" src="https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/new/mainSearch_top.png">
+            </div>
+            <div class="bookList_2">
+                <div class="item ib">
+                    <a href="/mh-penglaixianshi/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm4tel.cdndm5.com/46/45997/20181105133311_130x174.jpg" alt="蓬莱仙诗">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-penglaixianshi/">蓬莱仙诗</a></p>
+                    <p class="tip"><a href="/mh-penglaixianshi/">神居动漫、惊奇大地联合出...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-xixiluomanshi/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm9tel.cdndm5.com/45/44669/20181204161631_130x174.jpg" alt="兮兮罗曼史">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-xixiluomanshi/">兮兮罗曼史</a></p>
+                    <p class="tip"><a href="/mh-xixiluomanshi/">苏颜兮没想到有天竟要代替...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-shishangzuiqiangnanzhujiao/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm3tel.cdndm5.com/70/69394/20210604144533_130x174_12.jpg" alt="史上最强男主角">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-shishangzuiqiangnanzhujiao/">史上最强男主角</a></p>
+                    <p class="tip"><a href="/mh-shishangzuiqiangnanzhujiao/">主人公赵小天天赋异能，拥...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-wodeyinhexilianaishi/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm1tel.cdndm5.com/50/49076/20190403134349_130x174_12.jpg" alt="我的银河系恋爱史">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-wodeyinhexilianaishi/">我的银河系恋爱史</a></p>
+                    <p class="tip"><a href="/mh-wodeyinhexilianaishi/">没房没车没女友的三无漫画...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-nvshendewuditegong/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm4tel.cdndm5.com/51/50115/20190514130331_130x174.jpg" alt="女神的无敌特工">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-nvshendewuditegong/">女神的无敌特工</a></p>
+                    <p class="tip"><a href="/mh-nvshendewuditegong/">代号‘死神’的无敌兵王回...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-yaonandequanyanggongzhu/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm2tel.cdndm5.com/51/50117/20190514133604_130x174.jpg" alt="妖男的圈养公主">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-yaonandequanyanggongzhu/">妖男的圈养公主</a></p>
+                    <p class="tip"><a href="/mh-yaonandequanyanggongzhu/">夏念念是一名普通的高二学...</a></p>
+                </div>
+                <div class="item ib">
+                    <a href="/mh-maoyaolaogongqingwenrou/">
+                        <div class="book">
+                            <img class="cover" src="https://mhfm1tel.cdndm5.com/51/50163/20190516130915_130x174.jpg" alt="猫妖老公请温柔">
+                        </div>
+                    </a>
+                    <p class="title"><a href="/mh-maoyaolaogongqingwenrou/">猫妖老公请温柔</a></p>
+                    <p class="tip"><a href="/mh-maoyaolaogongqingwenrou/">被妹妹和渣男算计而死，谁...</a></p>
+                </div>
+            </div>
+            <div class="pager">
+                                <!--<a href="javascript:void(0);" class="ib">上一页</a>
+                <a href="javascript:void(0);" onclick="btnClick(this);" class="ib active">1</a>
+                <a href="javascript:void(0);" class="ib">下一页</a>-->
+            </div>
+        </div>
+</div>
+<div class="footer">
+    <p><a href="#" target="_blank" title="漫本首页">漫本首页</a> - <a href="/about/" target="_blank" title="关于我们">关于我们</a> - <a href="http://i.manben.com/" target="_blank" title="原创漫画上传">漫画上传</a> - <a href="/job/" target="_blank" title="本站招聘">本站招聘</a> - <a href="/hezuo/" target="_blank" title="商务合作">商务合作</a> - <a href="/lianxi/" target="_blank" title="联系我们">联系我们</a> - <a href="/tsindex/" target="_blank" title="侵权投诉">侵权投诉</a></p>
+    <p>Copyright (C) 2015-2022 www.manben.com 漫本 All rights reserved</p>
+    <p></p>
+            <p>
+                    <a target='_blank' href='http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33038102331581' rel="noreferrer">
+                        <img src='https://css99tel.cdndm5.com/v202609180933/cartoonupload/images/gaicp.png' border='0' style="position: relative;left: 2px;height: 16px;vertical-align: top;" class="logo" />
+                        浙公网安备33038102331581                    </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;<a href="/publicationlicense/" target="_blank">[出版物经营许可证：新出发瑞字第A0404号]</a>
+                </p>
+</div>
+    <div style="display:none">
+        <script type="text/javascript">
+   (function () {
+            var ga = document.createElement('script');
+            ga.type = 'text/javascript';
+            ga.async = true;
+            ga.src =('https:' == document.location.protocol ? 'https://' : 'http://') + "w.cnzz.com/c.php?id=1257110519";
+            var s = document.getElementsByTagName('script')[0];
+            s.parentNode.insertBefore(ga, s);
+        })();//1277928741
+</script> <script type="text/javascript">   
+var _gaq = _gaq || [];
+        _gaq.push(['_setAccount', 'UA-74988581-1']);
+        _gaq.push(['_setDomainName', 'none']);
+        _gaq.push(['_setAllowLinker', true]);
+        _gaq.push(['_trackPageview']);
+
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script><script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "//hm.baidu.com/hm.js?253610258a8cc83aa31103e3b76afcd0";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script><script type="text/javascript">
+var doubtfuluid=0;
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src ='https://css99tel.cdndm5.com/v202609180933/cartoonupload/js/u-fp.min.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script>    </div>
+</body>
+</html>

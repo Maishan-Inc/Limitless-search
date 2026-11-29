@@ -1,0 +1,787 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+       <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>史莱姆漫画_漫画搜索_动漫屋</title>
+    <meta content="动漫屋是漫画搜索、在线漫画为一体的平台，同时提供多得多在线阅读、我们将会为您提供最新最全的史莱姆漫画。" name="Description" />
+    <meta content="史莱姆,史莱姆漫画,在线漫画" name="keywords" />
+    <meta content="动漫屋:好漫画,为看漫画的人而生、dm5.com" name="Author" />
+    <link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/style.css">
+    <link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/userinfo-vendor.css">
+    <link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/dm5_style.css" />
+    <link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/account.css" />
+    <link rel="shortcut icon" href="https://css99tel.cdndm5.com/v202609180933/dm5/images/dm5.ico" />
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/vendor.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/search.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/login.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/scripts.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/jquery.cookie.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/comics-dm5v3.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/comm.js"></script>
+    <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/newyb.js"></script>
+    <script type="text/javascript" src="https://css99tel.cdndm5.com/v202609180933/dm5/js/ad-common.min.js"></script>
+    <script type="text/javascript">
+        var isVip = false;        var isSupportPhoneRegister = true;    </script>
+</head>
+<body class="white">
+    <!-- 页面头部 -->
+    <header  class="header container-fluid ">
+        <div class="container">
+            <!-- 左侧logo -->
+            <a href="/">
+                <img class="header-logo" src="https://css99tel.cdndm5.com/v202609180933/dm5/images/header-logo.png" />
+            </a>
+            <!-- 左侧菜单标题 -->
+            <ul class="header-title">
+                <li><a href="/" >首页</a></li>
+                <li><a href="/manhua-new/" >更新</a></li>
+                <li><a href="/manhua-rank/" >排行</a></li>
+                <li><a href="/manhua-jp/"  >日漫</a></li>
+                <li><a href="/manhua-list/" ><i class="icon icon-cat" style="font-size:19px;vertical-align: sub;"></i></a></li>
+            </ul>
+            <!-- 搜索栏 -->
+            <div class="header-search">
+                <!--<input id="txtKeywords" type="text" placeholder="山海逆战" data-default="山海逆战" data-isnew="1">
+                <div class="header-search-list" style="display: none">
+                </div>
+                <a id="btnSearch" href="javascript:newsearch(1);">搜索</a>-->
+            </div>
+            <!-- 右侧菜单选项 -->
+            <ul class="header-bar" style="margin-left: 50px;">
+                <li class="vip">
+                    <a href="/vipindex/" >
+                        <div class="header-vip"></div>
+                        <p>VIP</p>
+                    </a>
+                </li>
+                <li class="hover">
+                    <a href="/comichistory/" data-isload="0" onmouseover="getreadhistorys(this)"target="_blank">
+                        <i class="icon icon-clock"></i>
+                        <p>历史</p>
+                    </a>
+                    <div class="hover-list">
+                        <div class="block">
+                            <p class="title">我看过的<a href="javascript:removereads(0);">清除记录</a></p>
+                            <p class="login-title">登录后可同步云端阅读历史<a href="/login/" class="red">点击登录</a></p>
+                            <ul>
+                            </ul>
+                            <a href="/comichistory/" class="bottom">全部历史(0)</a>
+                        </div>
+                        <div class="block">
+                            <img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/readhistory-empty.png" />
+                        </div>
+                    </div>
+                </li>
+                <li class="hover">
+                    <a href="/bookmarker/" data-isload="0" target="_blank">
+                        <i class="icon icon-fav"></i>
+                        <p>收藏</p>
+                        <span class="red-sign"></span>
+                    </a>
+                </li>
+                <li class="download">
+                    <a href="/download/">
+                        <i class="icon icon-down"></i>
+                        <p>下载APP</p>
+                    </a>
+                </li>
+                <li>
+                    <a href="javascript:void(0);" onclick="$('#lb-win').show().trigger('show:change');$('body').css('overflow', 'hidden');">
+                        <img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/top-lb.png" style="width: 18px;" />
+                        <p>礼包</p>
+                    </a>
+                </li>
+            </ul>
+            <!-- 登录头像 -->
+            <div class="header_login hover">
+                <a href="javascript:void(0);" class="js_header_login_btn">
+                <img data-isload="0" class="header-avatar" src="https://css99tel.cdndm5.com/dm5/images/mrtx.gif" ></a>
+            </div>
+        </div>
+    </header>
+    <div style="position: fixed;height: 100%;width: 100%;left: 0;top: 0;background-color: rgba(0,0,0,0.5);z-index:9999999999;display: none;" id="lb-win">
+        <div class="lb-win-con" style="position:absolute;width: 100%;height: 100%;top: 0;left: 0;">
+            <img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/dm5_gift.png" style="position: absolute;width: 100%;bottom: 0;left: 0;" onerror="$('#lb-win').hide();$('body').css('overflow', 'auto');" />
+            <a href="javascript:void(0);" onclick="$('#lb-win').hide();$('body').css('overflow', 'auto');"><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/top-lb-cross-pc.png" style="position: absolute;width: 3%;bottom: 0;right: 8.4%;margin-bottom: 36.2%;" /></a>
+        </div>
+    </div>
+    <script type="text/javascript">
+        function resizeLbWin(w, h){            if(window.innerHeight/window.innerWidth<h/w){                $('.lb-win-con').css('width', w*window.innerHeight/h + 'px');                $('.lb-win-con').css('left', (window.innerWidth-w*window.innerHeight/h)/2 + 'px');            }            else{                $('.lb-win-con').css('width', '100%');                $('.lb-win-con').css('left', '0px');            }        }        resizeLbWin(1440, 600);        $(window).resize(function(){            resizeLbWin(1440, 600);        });    </script>
+    <div class="new-search-banner">
+        <div class="container">
+            <div class="new-search-input-form">
+                <input id="txtKeywords" type="search" placeholder="山海逆战" data-default="山海逆战" value="史莱姆" autocomplete="off" />
+                <a id="btnSearch" class="new-search-input-form-btn-1" href="/search?title=史莱姆&language=1" target="_self" title="搜索">搜索</a>
+                <a id="btnSoman" class="new-search-input-form-btn-2" href="https://www.hisoman.com/search.html?keyword=史莱姆" target="soman"><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/soman.png" class="new-search-btn-logo" title="全网搜" />全网搜</a>
+                <div class="new-search-list" style="display:none;">
+                </div>
+            </div>
+            <p class="new-search-font">搜漫引擎提供全网搜索服务</p>
+        </div>
+    </div>
+<link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/share.css">
+<section class="container-fluid bg-gray" style="overflow: visible;">
+    <div class="container" style="overflow: visible;">
+        <section class="box container pb20 overflow-Show">
+            <header class="box-header">
+                <h1>
+                    <span class='small'>
+                        “<span class='color-main'>
+史莱姆                        </span>”相近搜索结果（384）                    </span>
+                </h1>
+            </header>
+            <div class="box-body">
+                <section class="mt70">
+                    <div class="banner_detail_form">
+                        <div class="cover">
+                            <img src="https://mhfm4tel.cdndm5.com/47/46276/20181114174350_180x240.jpg">
+                        </div>
+                        <div class="info">
+                            <p class="title">
+                                <a href="/manhua-jshilaimulianchengji/" title="史莱姆恋成记" style="color: #252525;">史莱姆恋成记</a>
+                                <span class="right">
+                                    <span class="score">7.0分</span>
+                                    <span class="star active"></span>
+                                    <span class="star active"></span>
+                                    <span class="star active"></span>
+                                    <span class="star"></span>
+                                    <span class="star"></span>
+                                </span>
+                            </p>
+                            <p class="subtitle">
+                                作者：<a href="/search?title=%e9%ac%bc%e4%bb%94&language=1&f=2" target="_blank">鬼仔</a>&nbsp;&nbsp;<a href="/search?title=%e9%87%91%e6%a9%99%e5%8a%a8%e6%bc%ab&language=1&f=2" target="_blank">金橙动漫</a>&nbsp;&nbsp;                            </p>
+                            <p class="tip">
+                                <span class="block">状态<span>连载中</span></span>
+                                <span class="block">
+                                    题材                                    <a href="/manhua-aiqing/"><span>恋爱</span></a>
+                                    <a href="/manhua-gaoxiao/"><span>搞笑</span></a>
+                                </span>
+                                <span class="block">战力：835.9万</span>
+                            </p>
+                            <p class="content">
+                                生为史上最弱杂兵史莱姆就算了，为什么本人也弱的几乎没有存在感？站在你们面前的是凶恶的魔物捏，不要把小爷我当鼻涕虫戳来戳去啊！为了追求心仪的妹子好不容易化为人形，但为什么我也变成了女的？莫名其妙的混进了驱魔师的学校，更要命的是被同宿舍的死宅男用看穿一切的目光凝视着……史莱姆酱（无性别）成长大危机！                            </p>
+                            <div class="bottom" style="position:relative;">
+                                <a href="javascript:void(0);" onclick="SetBookmarker(0, 46276, 0, 0)" class="btn-1 btn_collection" id="btn_collection46276" mid="46276" ><i class="icon icon-fav2"></i>收藏</a>
+                                <a href="/m925079/" title="史莱姆恋成记 第105回" onclick="GetFirstChapterUrl(46276,this)" class="btn-2">开始阅读</a>
+                                <a href="#" class="btn-3">
+                                    手机上查看                                    <span class="code">
+                                        <img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/manhua_pc_code_1.png">
+                                        <p>扫码在手机上阅读</p>
+                                    </span>
+                                </a>
+                                <a id="share" href="javascript:void(0);" class="btn-4" onclick="$('#shareForm').toggle();">分享</a>
+                                <span id="shareForm" class="shareDetail">
+                                    <a href="http://service.weibo.com/share/share.php?url=http%3a%2f%2fwww.dm5.com%2fmanhua-jshilaimulianchengji%2f&title=%e5%8f%b2%e8%8e%b1%e5%a7%86%e6%81%8b%e6%88%90%e8%ae%b0|%e7%94%9f%e4%b8%ba%e5%8f%b2%e4%b8%8a%e6%9c%80%e5%bc%b1%e6%9d%82%e5%85%b5%e5%8f%b2%e8%8e%b1%e5%a7%86%e5%b0%b1%e7%ae%97%e4%ba%86%ef%bc%8c%e4%b8%ba%e4%bb%80%e4%b9%88%e6%9c%ac%e4%ba%ba...&pic=https://css99tel.cdndm5.com/dm5/img/nopic.jpg" target="_blank"><img src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/detail_share_1.png" alt="微博"></a>
+                                    <a href="javascript:$('.weixin_div').show();$('.mask').show();"><img src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/detail_share_2.png" alt="微信"></a>
+                                    <a href="http://connect.qq.com/widget/shareqq/index.html?url=http%3a%2f%2fwww.dm5.com%2fmanhua-jshilaimulianchengji%2f&title=%e5%8f%b2%e8%8e%b1%e5%a7%86%e6%81%8b%e6%88%90%e8%ae%b0&summary=%e7%94%9f%e4%b8%ba%e5%8f%b2%e4%b8%8a%e6%9c%80%e5%bc%b1%e6%9d%82%e5%85%b5%e5%8f%b2%e8%8e%b1%e5%a7%86%e5%b0%b1%e7%ae%97%e4%ba%86%ef%bc%8c%e4%b8%ba%e4%bb%80%e4%b9%88%e6%9c%ac%e4%ba%ba...&pics=https://css99tel.cdndm5.com/dm5/img/nopic.jpg" target="_blank"><img src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/detail_share_3.png" alt="QQ"></a>
+                                    <a href="http://www.douban.com/recommend/?url=http%3a%2f%2fwww.dm5.com%2fmanhua-jshilaimulianchengji%2f&title=%e5%8f%b2%e8%8e%b1%e5%a7%86%e6%81%8b%e6%88%90%e8%ae%b0" target="_blank"><img src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/detail_share_4.png" alt="豆瓣"></a>
+                                    <span></span>
+                                    <em></em>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <footer></footer>
+        </section>
+    </div>
+</section>
+<section class="box container  pb40 overflow-Show ">
+    <div class="box-body">
+        <ul class="mh-list col7">
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm7tel.cdndm5.com/42/41260/20201120162328_180x240_24.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-shilaimuyekeyiyongma/" title="史莱姆也可以用吗？">史莱姆也可以用吗？</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-4"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m1130273/" title="封面收集" target="_blank">封面收集 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="41260" uk="manhua-shilaimuyekeyiyongma" tc="https://mhfm7tel.cdndm5.com/42/41260/20200928153532_480x369_48.jpg" ts="4"                         tt="经营魔法道具店的一流黑魔道士达露露，居然雇了一只史莱姆..." lu="m1130273" te="封面收集" tus="完结"                          tn="封面收集 " au="メガサワラ-%e3%83%a1%e3%82%ac%e3%82%b5%e3%83%af%e3%83%a9," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm8tel.cdndm5.com/77/76515/20220322131558_180x240_30.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-keaishilaimupunilu/" title="可爱史莱姆噗尼露">可爱史莱姆噗尼露</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1852752/" title="可爱史莱姆噗尼露 第106话" target="_blank">第106话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="76515" uk="manhua-keaishilaimupunilu" tc="https://mhfm5tel.cdndm5.com/77/76515/20220322131633_480x369_88.jpg" ts="3"                         tt="自己小时候制作的史莱姆居然变成了女孩子！？ 天天说要从史..." lu="m1852752" te="可爱史莱姆噗尼露 第106话" tus="最新"                          tn="第106话 " au="まえだくん-%e3%81%be%e3%81%88%e3%81%a0%e3%81%8f%e3%82%93," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm1tel.cdndm5.com/69/68322/20210422103005_180x240_23.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-baiseshilaimurongyulianai/" title="白色史莱姆溶于恋爱">白色史莱姆溶于恋爱</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m1132476/" title="白色史莱姆溶于恋爱 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="68322" uk="manhua-baiseshilaimurongyulianai" tc="https://mhfm2tel.cdndm5.com/69/68322/20210422103023_480x369_71.jpg" ts="3"                         tt="在森林的最深处，是专属于怪物们的学校。这里实力至上强者..." lu="m1132476" te="白色史莱姆溶于恋爱 第1话" tus="完结"                          tn="第1话 " au="ダル子-%e3%83%80%e3%83%ab%e5%ad%90," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm6tel.cdndm5.com/18/17329/20150130113756_180x240_36.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-shilaimushaonvyuyongzheyanjiushe/" title="史莱姆少女与勇者研究社">史莱姆少女与勇者研究社</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m195144/" title="史莱姆少女与勇者研究社 第38话" target="_blank">第38话 完结</a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="17329" uk="manhua-shilaimushaonvyuyongzheyanjiushe" tc="https://mhfm6tel.cdndm5.com/18/17329/20160823135658_480x369_83.jpg" ts="3"                         tt="2000年前勇者与魔王爆发大战，获胜的竟是魔王！
+继承魔物..." lu="m195144" te="史莱姆少女与勇者研究社 第38话" tus="完结"                          tn="第38话 完结" au="我孙子祐-%e6%88%91%e5%ad%99%e5%ad%90%e7%a5%90," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm5tel.cdndm5.com/9/8861/8861.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-mengmeishilaimu/" title="萌妹史萊姆">萌妹史萊姆</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m99407/" title="萌妹史萊姆 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="8861" uk="manhua-mengmeishilaimu" tc="https://mhfm5tel.cdndm5.com/9/8861/8861.jpg" ts="3"                         tt="流淌着魔族血统的一今佛子只要跟水混在一起，就会变成史莱..." lu="m99407" te="萌妹史萊姆 第1话" tus="完结"                          tn="第1话 " au="我孙子祐-%e6%88%91%e5%ad%99%e5%ad%90%e7%a5%90," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm5tel.cdndm5.com/61/60525/20200612110147_180x240_23.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-penglaitumenghuishi/" title="蓬莱图梦绘史">蓬莱图梦绘史</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m1019828/" title="蓬莱图梦绘史 第1话" target="_blank">第1话 短篇</a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="60525" uk="manhua-penglaitumenghuishi" tc="https://mhfm6tel.cdndm5.com/61/60525/20200612110227_480x369_81.jpg" ts="3"                         tt="蓬莱图梦绘史漫画 ，幻想乡的日常。" lu="m1019828" te="蓬莱图梦绘史 第1话" tus="完结"                          tn="第1话 短篇" au="鸟居すみ-%e9%b8%9f%e5%b1%85%e3%81%99%e3%81%bf," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm2tel.cdndm5.com/67/66931/20210222200351_180x240_25.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-guanyuzhuanshenghouzhiyoudenglibianchengshilaimudeshi/" title="关于转生后只有灯里变成史莱姆的事">关于转生后只有灯里变成史莱姆的事</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m1655028/" title="关于转生后只有灯里变成史莱姆的事 第21话" target="_blank">第21话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="66931" uk="manhua-guanyuzhuanshenghouzhiyoudenglibianchengshilaimudeshi" tc="https://mhfm1tel.cdndm5.com/67/66931/20210222200408_480x369_81.jpg" ts="3"                         tt="女子中学生们转生后开始的异世界冒险！ 诶！为什么只有灯里..." lu="m1655028" te="关于转生后只有灯里变成史莱姆的事 第21话" tus="完结"                          tn="第21话 " au="なもり-%e3%81%aa%e3%82%82%e3%82%8a,水鸟なや-%e6%b0%b4%e9%b8%9f%e3%81%aa%e3%82%84," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm7tel.cdndm5.com/46/45987/20181101003447_180x240_23.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-guanyuwozhuanshengchengweishilaimudenajianshi-qingxiaoshuo/" title="关于我转生成为史莱姆的那件事-轻小说">关于我转生成为史莱姆的那件事-轻小说</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-4"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m738144/" title="关于我转生成为史莱姆的那件事-轻小说 第13卷" target="_blank">第13卷 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="45987" uk="manhua-guanyuwozhuanshengchengweishilaimudenajianshi-qingxiaoshuo" tc="https://mhfm3tel.cdndm5.com/46/45987/20181101003516_480x369_75.jpg" ts="4"                         tt="三上悟过着不起眼的人生，在随机杀人魔肆虐下结束了三十七..." lu="m738144" te="关于我转生成为史莱姆的那件事-轻小说 第13卷" tus="最新"                          tn="第13卷 " au="伏瀬 插画：みっつばー-%e4%bc%8f%e7%80%ac+%e6%8f%92%e7%94%bb%ef%bc%9a%e3%81%bf%e3%81%a3%e3%81%a4%e3%81%b0%e3%83%bc," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm6tel.cdndm5.com/94/93232/20251123160449_180x240_23.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-shilaimudagongyuluoboqianjinyiwaixingfudehunyue/" title="史莱姆大公与落魄千金意外幸福的婚约">史莱姆大公与落魄千金意外幸福的婚约</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-2"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1720899/" title="史莱姆大公与落魄千金意外幸福的婚约 第2卷" target="_blank">第2卷 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="93232" uk="manhua-shilaimudagongyuluoboqianjinyiwaixingfudehunyue" tc="https://mhfm7tel.cdndm5.com/94/93232/20251123160449_480x369_68.jpg" ts="2"                         tt="由於王太子解除与姊姊的婚约，公爵千金法兰丝特陷入家道中..." lu="m1720899" te="史莱姆大公与落魄千金意外幸福的婚约 第2卷" tus="最新"                          tn="第2卷 " au="狸田にそ-%e7%8b%b8%e7%94%b0%e3%81%ab%e3%81%9d,江本マシメサ-%e6%b1%9f%e6%9c%ac%e3%83%9e%e3%82%b7%e3%83%a1%e3%82%b5," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm9tel.cdndm5.com/99/98147/20260901140512_180x240_25.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-meitianqinglixiashuidaolideshilaimuzhezhongdicenggongzuo/" title="每天清理下水道里的史莱姆这种底层工作">每天清理下水道里的史莱姆这种底层工作</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-2"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1827997/" title="每天清理下水道里的史莱姆这种底层工作 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="98147" uk="manhua-meitianqinglixiashuidaolideshilaimuzhezhongdicenggongzuo" tc="https://mhfm8tel.cdndm5.com/99/98147/20260901140512_480x369_86.jpg" ts="2"                         tt="【彻底回避麻烦事，不引人注目地轻松生活，重视效率，悠然..." lu="m1827997" te="每天清理下水道里的史莱姆这种底层工作 第1话" tus="最新"                          tn="第1话 " au="北川ニキタ-%e5%8c%97%e5%b7%9d%e3%83%8b%e3%82%ad%e3%82%bf,夏川入口-%e5%a4%8f%e5%b7%9d%e5%85%a5%e5%8f%a3,クロがねや-%e3%82%af%e3%83%ad%e3%81%8c%e3%81%ad%e3%82%84," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm4tel.cdndm5.com/3/2059/2059_b.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-aishenbengbengtiao/" title="爱神蹦蹦跳">爱神蹦蹦跳</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m23836/" title="爱神蹦蹦跳 第1卷" target="_blank">第1卷 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="2059" uk="manhua-aishenbengbengtiao" tc="https://mhfm4tel.cdndm5.com/3/2059/2059_b.jpg" ts="3"                         tt="兔子想对解救他的小男孩报恩,于是向地藏王许愿,结果就有条..." lu="m23836" te="爱神蹦蹦跳 第1卷" tus="完结"                          tn="第1卷 " au="寿莱姆-%e5%af%bf%e8%8e%b1%e5%a7%86," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm1tel.cdndm5.com/18/17955/20150403115811_180x240_21.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-penglai/" title="蓬莱">蓬莱</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m196766/" title="蓬莱 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="17955" uk="manhua-penglai" tc="https://mhfm2tel.cdndm5.com/18/17955/20190602162028_480x369_62.jpg" ts="3"                         tt="两大爱丽丝推联手，这回是爱丽丝大家族【伪】中的姐系角色..." lu="m196766" te="蓬莱 第1话" tus="完结"                          tn="第1话 " au="森の虫-%e6%a3%ae%e3%81%ae%e8%99%ab, 天灾族 -+%e5%a4%a9%e7%81%be%e6%97%8f+," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm9tel.cdndm5.com/60/59117/20200417102821_180x240_14.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-zhancheshaonvpaijinzhong/" title="战车少女迫近中">战车少女迫近中</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m999536/" title="战车少女迫近中 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="59117" uk="manhua-zhancheshaonvpaijinzhong" tc="https://mhfm6tel.cdndm5.com/60/59117/20200417102850_480x369_46.jpg" ts="3"                         tt="这是一篇基于《少女与战车》世界观，以一位混沌的作者和同..." lu="m999536" te="战车少女迫近中 第1话" tus="最新"                          tn="第1话 " au="史莱姆骑骑士-%e5%8f%b2%e8%8e%b1%e5%a7%86%e9%aa%91%e9%aa%91%e5%a3%ab," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm3tel.cdndm5.com/70/69981/20210628210012_180x240_32.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-guanyuwozhuanshengbianchengshilaimuzhedangshi-yiwen-zaimoguoshenghuodesanweiyiti/" title="关于我转生变成史莱姆这档事 异闻～在魔国生活的三位一体～">关于我转生变成史莱姆这档事 异闻～在魔国生活的三位一体～</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-4"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1644274/" title="关于我转生变成史莱姆这档事 异闻～在魔国生活的三位一体～ 第75话" target="_blank">第75话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="69981" uk="manhua-guanyuwozhuanshengbianchengshilaimuzhedangshi-yiwen-zaimoguoshenghuodesanweiyiti" tc="https://mhfm8tel.cdndm5.com/70/69981/20210628210040_480x369_87.jpg" ts="4"                         tt="关于我转生变成史莱姆这档事 异闻～在魔国生活的三位一体～..." lu="m1644274" te="关于我转生变成史莱姆这档事 异闻～在魔国生活的三位一体～ 第75话" tus="最新"                          tn="第75话 " au="伏濑 户野タエ-%e4%bc%8f%e6%bf%91+%e6%88%b7%e9%87%8e%e3%82%bf%e3%82%a8," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm2tel.cdndm5.com/48/47315/20190110225235_180x240_26.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-guanyuwozhuanshengleyehaishishechudenajianshi/" title="关于我转生了也还是社畜的那件事 ">关于我转生了也还是社畜的那件事 </a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1159114/" title="关于我转生了也还是社畜的那件事  第14话" target="_blank">第14话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="47315" uk="manhua-guanyuwozhuanshengleyehaishishechudenajianshi" tc="https://mhfm8tel.cdndm5.com/48/47315/20190110225431_480x369_91.jpg" ts="3"                         tt="关于我转生了也还是社畜的那件事漫画 ，虽然转生成了史莱姆..." lu="m1159114" te="关于我转生了也还是社畜的那件事  第14话" tus="最新"                          tn="第14话 " au="伏濑  明地雫 -%e4%bc%8f%e6%bf%91++%e6%98%8e%e5%9c%b0%e9%9b%ab+," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm9tel.cdndm5.com/9/8319/8319_b.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-gelaishidongdeshijiezhengfuzhechenggongxueyuan/" title="格莱史东的世界征服者成功学院">格莱史东的世界征服者成功学院</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m175091/" title="第2部05" target="_blank">第2部05 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="8319" uk="manhua-gelaishidongdeshijiezhengfuzhechenggongxueyuan" tc="https://mhfm9tel.cdndm5.com/9/8319/8319_b.jpg" ts="3"                         tt="很少看欧美漫画吗？以爲欧美漫画只有肌肉型男吗？不喜欢血..." lu="m175091" te="第2部05" tus="最新"                          tn="第2部05 " au="image-image," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm4tel.cdndm5.com/40/39642/20171204143937_180x240_20.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-emomiemumiemujiang/" title="恶魔咩姆咩姆酱">恶魔咩姆咩姆酱</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1697456/" title="恶魔咩姆咩姆酱 第36话" target="_blank">第36话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="39642" uk="manhua-emomiemumiemujiang" tc="https://mhfm3tel.cdndm5.com/40/39642/20171204144005_480x369_52.jpg" ts="3"                         tt="恶魔咩姆咩姆酱漫画 ，恶魔界的差生咩姆咩姆，虽然以诱惑男..." lu="m1697456" te="恶魔咩姆咩姆酱 第36话" tus="最新"                          tn="第36话 " au="四谷启太郎 -%e5%9b%9b%e8%b0%b7%e5%90%af%e5%a4%aa%e9%83%8e+," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm7tel.cdndm5.com/97/96000/20260504112836_180x240_23.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-dumu-2099-v-1/" title="杜姆2099v1">杜姆2099v1</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-2"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1780619/" title="杜姆2099v1 第1话" target="_blank">第1话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="96000" uk="manhua-dumu-2099-v-1" tc="https://mhfm2tel.cdndm5.com/97/96000/20260504112836_480x369_103.jpg" ts="2"                         tt="公元2099年。维克多·冯·杜姆，这位从21世纪初英雄时代神秘..." lu="m1780619" te="杜姆2099v1 第1话" tus="最新"                          tn="第1话 " au="Marvel Comics-Marvel+Comics," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm1tel.cdndm5.com/91/90771/20250615092822_180x240_18.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-dumuju/" title="杜姆局">杜姆局</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-2"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1672872/" title="杜姆局 第5话" target="_blank">第5话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="90771" uk="manhua-dumuju" tc="https://mhfm4tel.cdndm5.com/91/90771/20250615092822_480x369_63.jpg" ts="2"                         tt="末日博士统治了地球!但他带来的并不是混乱，而是和平一体的..." lu="m1672872" te="杜姆局 第5话" tus="最新"                          tn="第5话 " au="Marvel Comics-Marvel+Comics," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm4tel.cdndm5.com/20/19716/20180924131718_180x240_18.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-go-leimu/" title="GO．蕾姆">GO．蕾姆</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-3"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>最新</span><a href="/m1192661/" title="GO．蕾姆 第51话" target="_blank">第51话 接触</a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="19716" uk="manhua-go-leimu" tc="https://mhfm2tel.cdndm5.com/20/19716/20180924131738_480x369_51.jpg" ts="3"                         tt="GO．蕾姆漫画 ，买完东西回来之后，老哥做出一个哥雷姆了！..." lu="m1192661" te="GO．蕾姆 第51话" tus="最新"                          tn="第51话 接触" au="さくらえびちま-%e3%81%95%e3%81%8f%e3%82%89%e3%81%88%e3%81%b3%e3%81%a1%e3%81%be," lt="">
+                    </div>
+                </div>
+            </li>
+            <li>
+                <div class="mh-item mh-card-wrap">
+                    <p class="mh-cover "                       style="background-image: url(https://mhfm2tel.cdndm5.com/95/94107/20260104171959_180x240_22.jpg)">
+                    </p>
+                    <div class="mh-item-detali">
+                        <h2 class="title">
+                            <a href="/manhua-luowalai/" title="罗瓦莱">罗瓦莱</a>
+                        </h2>
+                        <p class="zl">
+                            <span>评分:</span><span class="mh-star-line star-2"></span>
+                        </p>
+                        <p class="chapter" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <span>完结</span><a href="/m1774328/" title="罗瓦莱 第4话" target="_blank">第4话 </a>
+                        </p>
+                    </div>
+                    <div class="manga-info" style="display:none" id="94107" uk="manhua-luowalai" tc="https://mhfm6tel.cdndm5.com/95/94107/20260104171959_480x369_62.jpg" ts="2"                         tt="92届ちばてつや赏young漫画部优秀新人赏作品。
+关於健全者..." lu="m1774328" te="罗瓦莱 第4话" tus="完结"                          tn="第4话 " au="雪野朝哉-%e9%9b%aa%e9%87%8e%e6%9c%9d%e5%93%89," lt="">
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </div>
+    <footer>
+        <div class="page-pagination pull-right mt20">
+            <ul>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=1" class="active">1</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=2" >2</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=3" >3</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=4" >4</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=5" >5</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=6" >6</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=7" >7</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=8" >8</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=9" >9</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=10" >10</a></li>
+                <li><a href="/search?title=%e5%8f%b2%e8%8e%b1%e5%a7%86&language=1&page=2"> > </a></li>
+            </ul>
+        </div>
+    </footer>
+</section>
+<!--微信分享-->
+<div class="mask"></div>
+<div class="weixin_div">
+    <img class="weixin_bak" src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/weixin.png">
+    <img class="weixin_code" src="/qrc.ashx?codetext=http%3a%2f%2fwww.dm5.com%2fmanhua-jshilaimulianchengji%2f" width="155" height="151">
+    <a href="javascript:$('.weixin_div').hide();$('.mask').hide();"><img class="weixin_cross" src="http://css99tel.cdndm5.com/v202609180933/dm5/images/new/weixin_cross.png"></a>
+</div>
+<ul class="index-right-float bottom">
+    <!--<li><a href="javascript:void(0);" class="index-side-code"><img class="index-float-code" src="https://css99tel.cdndm5.com/v202609180933/dm5/images/manhua_pc_code_1.png"></a></li>-->
+    <li><a href="javascript:void(0);" class="index-side-code" onclick="$('.index-float-code').removeClass('show');"><div class="index-float-code show" style="width: 130px;height: auto;"><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/down-qrcode-3.png" style="width: 100%;"><p style="font-size: 12px;margin-top: 5px;color: #989898;">扫码下载APP</p><p style="color: #F73B3B;font-size: 12px;margin-top: 3px;">领取7天VIP(限时)</p></div></a></li>
+    <li><a href="https://i.manben.com" target="_blank">上传<br>漫画</a></li>
+    <li><a href="javascript:slide();" class="index-right-float-top"></a></li>
+</ul>
+<section class="modal-wrap" style="display: none;background-color:rgba(0,0,0,.75)">
+    <div class="modal">
+        <div class="modal-body login-modal" style="width:460px;padding:20px 30px;">
+            <span class="close"><i class="icon icon-close"></i></span>
+            <h1>登录</h1>
+            <p class="account-tip">依据《网络安全法》，为保障您的帐号安全与正常使用，请尽快绑定您的手机号，感谢您的理解及支持！</p>
+            <div class="account-login-form">
+                <div class="form-wrap">
+                    <p class="tip color-main"></p>
+                    <p><input name="txt_name" type="text" autocomplete="off" value="" placeholder="您的手机号／邮箱／用户名" onblur="$(this).css({outlineWidth: 5, outlineColor: '#93b5ec'});"></p>
+                    <p style="margin-bottom:15px;"><input name="txt_password" type="password" autocomplete="off" value="" placeholder="密码" onblur="$(this).css({outlineWidth: 5, outlineColor: '#93b5ec'});"></p>
+                    <p class="verify">
+                        <div style="width:400px;padding:0;overflow:hidden;margin-bottom:10px;font-size:14px;display:block;">
+                            <div style="color:#555;height:16px;line-height:16px;margin:0 1px 8px;position:relative">
+                                <label style="font-size:14px;opacity:1;position:absolute;transform:translate(0px, 0px);transition:all 0.25s ease-out 0s;vertical-align:baseline">请点击下方图片，旋转至正确方向</label>
+                                <a class="rotate-refresh" style="background-position: 0% -76px;cursor:pointer;position:absolute;right:0;top:0;color:#1a66b3;text-decoration:none">换一组</a>
+                            </div>
+                            <div class="rotate-background" style="cursor:pointer;float:left; background-position: 0px 0px;background-repeat:no-repeat;margin:0 1px 0;height:76px;width:76px;display:block;">
+                                <input type="hidden" value="0" />
+                            </div>
+                            <div class="rotate-background" style="cursor:pointer;float:left; background-position: -76px 0px;background-repeat:no-repeat;margin:0 1px 0;height:76px;width:76px;display:block;">
+                                <input type="hidden" value="0" />
+                            </div>
+                            <div class="rotate-background" style="cursor:pointer;float:left; background-position: -152px 0px;background-repeat:no-repeat;margin:0 1px 0;height:76px;width:76px;display:block;">
+                                <input type="hidden" value="0" />
+                            </div>
+                            <div class="rotate-background" style="cursor:pointer;float:left; background-position: -228px 0px;background-repeat:no-repeat;margin:0 1px 0;height:76px;width:76px;display:block;">
+                                <input type="hidden" value="0" />
+                            </div>
+                        </div>
+                        <input type="hidden" name="txt_code"  />
+                    </p>
+                    <p style="font-size:12px;color:#2e2d2d;margin-top:15px;">登录即代表您同意<a href="/serviceprotocol/" target="_blank" style="color:#2c58ff;">用户协议</a>和<a href="/yhxz-ysxy/" target="_blank" style="color:#2c58ff;">隐私政策</a></p>
+                    <p>
+                        <button id="btnLogin" class="button">立即登录</button>
+                    </p>
+                    <p class="options">
+                        <label><input name="remember" type="checkbox" value="1">自动登录</label>
+                        <span class="find-pwd"><a href="/back/">忘记密码？</a></span>
+                        <span class="tabs-link pull-right"><a class="" href="/register/" target="_blank">去注册</a></span>
+                    </p>
+                </div>
+                <dl class="three" style="display:none">
+                    <dt>其他账号登录</dt>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-facebook.png" alt=""></span></dd>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-vk.png" alt=""></span></dd>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-ok.png" alt=""></span></dd>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-instagram.png" alt=""></span></dd>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-twitter.png" alt=""></span></dd>
+                    <dd><span><img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/account-icon-rss.png" alt=""></span></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</section>
+<footer class="footer container-fluid">
+    <section class="container">
+        <div class="footer-left">
+            <p class="footer-logo">
+                <a href="/">
+                    <img src="https://css99tel.cdndm5.com/v202609180933/dm5/images/logo-big.png" alt="">
+                </a>
+            </p>
+            <p class="link">
+                <span><a href="/about/" target="_blank">关于我们</a></span>
+<span><a href="/coomperation/" target="_blank">商务合作</a></span>                <span><a href="/help/" target="_blank">建议与投诉</a></span>
+                <span><a href="/mianze/" target="_blank">版权声明</a></span>
+<span><a href="/tsindex/" target="_blank">侵权投诉</a></span>            </p>
+            <p>
+Copyright (C) 2005-2022 www.dm5.com 动漫屋                 瑞安市我喜欢网络有限公司 All rights reserved            </p>
+            <p>
+                     [文网文：<a href="/cultureprove/" target="_blank">浙网文[2021]0959-046号</a>]&nbsp;&nbsp;&nbsp;&nbsp;                     [网站备案：<a href="https://beian.miit.gov.cn/" target="_blank">浙ICP备09075556号-5</a>]            </p>
+            <p>
+                    <a target='_blank' href='https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33038102330487' rel="noreferrer">
+                        <img src='https://css99tel.cdndm5.com/v202609180933/dm5/images/gaicp.png' border='0' style="position: relative;left: 2px;height: 16px;vertical-align: top;" class="logo" />
+                        浙公网安备33038102330487                    </a>
+                &nbsp;&nbsp;&nbsp;&nbsp;<a href="/publicationlicense/" target="_blank">[出版物经营许可证：新出发瑞字第A0404号]</a>
+                </p>
+        </div>
+        <div class="footer-rigth">
+            <ul class="qrcode-list">
+                <li>
+                    <img width="100" height="100" src="https://css99tel.cdndm5.com/v202609180933/dm5/images/down-qrcode-3.png" alt="">
+                    <span>手机APP</span>
+                </li>
+                <li>
+                    <img width="100" height="100" src="https://css99tel.cdndm5.com/v202609180933/dm5/images/weibo.png" alt="">
+                    <span>新浪微博</span>
+                </li>
+            </ul>
+        </div>
+    </section>
+</footer>
+<div class="alertTop_1" style="display: none;"><p id="alertTop_1"></p></div>
+<div style="display:none">
+    <script type="text/javascript">
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = "//hm.baidu.com/hm.js?fa0ea664baca46780244c3019bbfa951";
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+</script>
+<script type="text/javascript">
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src =('https:' == document.location.protocol ? 'https://' : 'http://') + "w.cnzz.com/c.php?id=30089965";
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();//1277928702
+    </script><!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-MP98J9MJ9J"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-MP98J9MJ9J');
+</script><script type="text/javascript">
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = ('https:' == document.location.protocol ? 'https://' : 'http://')+"w.cnzz.com/c.php?id=30090267";
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();//1277928762
+    </script><script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https'){
+   bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+  }
+  else{
+  bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+  }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script><script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "//hm.baidu.com/hm.js?6580fa76366dd7bfcf663327c0bcfbe2";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script><script type="text/javascript">
+var doubtfuluid=0;
+        (function () {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src ='https://css99tel.cdndm5.com/v202609180933/dm5/js/u-fp.min.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script></div>
+<script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/mangatip.min.js"></script>
+<script type="text/javascript">
+    var isPhone = false;</script>
+<link rel="stylesheet" href="https://css99tel.cdndm5.com/v202609180933/dm5/css/qr-dialog.css">
+ <script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/qr-dialog.min.js"></script>
+</body>
+</html>
+<script src="https://css99tel.cdndm5.com/v202609180933/dm5/js/comm.js"></script>
+<script type="text/javascript">
+    $(function () {        $("body").click(function (event) {            if (event.target.id != "shareForm" && event.target.id != "share") {                $("#shareForm").hide();            }        });    });</script>

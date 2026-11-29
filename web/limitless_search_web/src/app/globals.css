@@ -653,6 +653,7 @@ body:has(.manga-reader[data-controls-visible=false]) .manga-download-notice { vi
 .dark .login-cover-wall { opacity: .55; filter: saturate(.8); }
 .member-login-page > .site-header { background: transparent; backdrop-filter: none; border-bottom-color: transparent; }
 html:not(.dark) .member-login-page > .site-header { background: color-mix(in srgb, var(--site-bg) 65%, transparent); backdrop-filter: blur(12px); border-bottom-color: rgb(0 0 0 / .06); }
+.dark .member-login-page > .site-header { background: color-mix(in srgb, var(--site-bg) 65%, transparent); backdrop-filter: blur(12px); border-bottom-color: rgb(255 255 255 / .08); }
 .member-login-page .site-header-brand, .member-login-page .site-header-actions > :is(a,button,span,.site-header-language) { background-color: var(--site-bg); }
 .member-login-page .site-header-actions .site-header-account-link { background-color: var(--site-text); }
 .member-login-page .site-header-brand { padding: 2px 6px; border-radius: 5px; }

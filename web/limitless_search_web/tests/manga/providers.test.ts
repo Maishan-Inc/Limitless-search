@@ -28,7 +28,7 @@ import {
 } from "../../src/lib/manga";
 const sample = (file: string) =>
   readFileSync(
-    resolve("../../outputs/manga-adapters-20261115/samples", file),
+    resolve("tests/manga/fixtures/legacy", file),
     "utf8",
   );
 const request = {
@@ -54,7 +54,7 @@ const code = (expected: string) => (e: unknown) =>
   e instanceof MangaRequestError && e.diagnostic.code === expected;
 
 test("real Rumanhua www positive search keeps result identity and excludes navigation recommendations", () => {
-  const html = readFileSync(resolve("../../outputs/manga-source-access-fixes-20261116/rumanhua-www-mobile-agent-only.html"), "utf8");
+  const html = readFileSync(resolve("tests/manga/fixtures/legacy/rumanhua-www-mobile-agent-only.html"), "utf8");
   const result = parseSearch("rumanhua", html, { keyword: "海贼王", pagination: { kind: "page", page: 1 } });
   assert.equal(result.items.length, 7);
   assert.equal(result.pagination.totalItems, 7);
@@ -62,12 +62,12 @@ test("real Rumanhua www positive search keeps result identity and excludes navig
   assert.ok(result.items.some(item => item.itemId === "/news/500896" && item.title === "海贼王"));
   assert.ok(result.items.every(item => item.sourceUrl.startsWith("https://www.rumanhua.org/news/") && item.coverUrl?.startsWith("https://")));
   assert.ok(!result.items.some(item => ["/news/501359", "/news/503130"].includes(item.itemId)));
-  const desktop = readFileSync(resolve("../../outputs/manga-source-access-fixes-20261116/rumanhua-www-complete-desktop-156.html"), "utf8");
+  const desktop = readFileSync(resolve("tests/manga/fixtures/legacy/rumanhua-www-complete-desktop-156.html"), "utf8");
   assert.equal(parseSearch("rumanhua", desktop, { keyword: "海贼王", pagination: { kind: "page", page: 1 } }).items.length, 0);
 });
 
 test("Rumanhua pagination follows its actual generated path and retains keyword scope", () => {
-  const read = (file: string) => readFileSync(resolve("../../outputs/manga-source-access-fixes-20261116/" + file), "utf8");
+  const read = (file: string) => readFileSync(resolve("tests/manga/fixtures/legacy/" + file), "utf8");
   const request = {keyword:"海",pagination:{kind:"page" as const,page:1}};
   const first = parseSearch("rumanhua", read("rumanhua-www-paging-discovery.html"), request);
   assert.equal(first.pagination.totalItems,380);
@@ -80,7 +80,7 @@ test("Rumanhua pagination follows its actual generated path and retains keyword 
 });
 
 test("current Manben packed full arrays preserve source CDN, identity and declared page order", () => {
-  const html = readFileSync(resolve("../../outputs/manga-node-extension-20261116/manben-new-work-chapter.html"), "utf8");
+  const html = readFileSync(resolve("tests/manga/fixtures/legacy/manben-new-work-chapter.html"), "utf8");
   const chapter = {providerId: "manben" as const, itemId: "/mh-wodezhanjiannengshengji/", chapterId: "/m1303213/"};
   const pages = parseManbenInlineImages(html, chapter)!;
   assert.equal(pages.expectedPages, 80);
@@ -338,7 +338,7 @@ test("chapter image data is statically decoded and full page count/order verifie
       id === "rumanhua"
         ? await parseRumanhuaImages(body, identity)
         : id === "manhuagui"
-          ? parseManhuaguiImages(body, identity, sample("manhuagui-config.js"))
+          ? parseManhuaguiImages(body, identity, sample("manhuagui-config.js.txt"))
           : parseDomImages(id, body, identity, id === "tuku" ? 18 : 4);
     assert.equal(
       pages.images.length,
@@ -530,7 +530,7 @@ test("generated pagination uses observed source URLs and temporary image signatu
   const pages = parseManhuaguiImages(
     sample("manhuagui-chapter.html"),
     identity,
-    sample("manhuagui-config.js"),
+    sample("manhuagui-config.js.txt"),
   );
   assert.ok(
     pages.images.every(
@@ -542,7 +542,7 @@ test("generated pagination uses observed source URLs and temporary image signatu
       parseManhuaguiImages(
         sample("manhuagui-chapter.html"),
         { ...identity, itemId: "/comic/1/", chapterId: "/comic/1/2.html" },
-        sample("manhuagui-config.js"),
+        sample("manhuagui-config.js.txt"),
       ),
     code("PARSE_FAILED"),
   );

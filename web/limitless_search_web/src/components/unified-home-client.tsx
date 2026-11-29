@@ -99,7 +99,7 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
       {submitted && (type === "cloud" ? <CloudResults key={runKey} keyword={keyword} runtimeConfig={runtimeConfig} skipAi={skipAi} onStatus={onStatus}
         onSuggestion={value => { suggestion.current = value; setDraft({ route, type: "cloud", keyword: value }); }} />
         : type === "manga" ? <MangaSearchPage key={runKey} base={mangaPath} onStatus={onStatus} />
-        : config.status === "ready" && config.value.enabled ? <NovelResults key={runKey} base={novelPath} keyword={keyword} config={config.value} onStatus={onStatus} />
+        : config.status === "ready" && config.value.enabled ? <NovelResults key={runKey} base={novelPath} keyword={keyword} onStatus={onStatus} />
         : config.status === "loading" ? <section className="novel-panel"><ContentSkeleton shape="novel" label={novel.loading} /></section> : null)}
       <HomeShowcase mangaPath={mangaPath} />
       <About />

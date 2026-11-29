@@ -16,7 +16,7 @@ import {
 } from "../../src/lib/manga";
 const sample = (file: string) =>
   readFileSync(
-    resolve("../../outputs/manga-adapters-20261115/samples", file),
+    resolve("tests/manga/fixtures/legacy", file),
     "utf8",
   );
 const signal = () => new AbortController().signal;

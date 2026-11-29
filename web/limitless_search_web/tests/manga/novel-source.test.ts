@@ -31,6 +31,18 @@ test("search preserves 19-digit string IDs and excludes audio, video and duplica
   assert.deepEqual(result, [{ id: book, title: "测试小说", author: "作者", description: "简介", cover: summary.thumb_url }]);
 });
 
+test("search covers use the working novel CDN and preserve unrelated or signed URLs", () => {
+  for (const path of ["novel-pic/cover~tplv-shrink:640:0.image", "novel-images/cover~tplv-shrink:640:0.image"]) {
+    const result = parseSearchResponse({ code: 0, data: { ret_data: [{ ...summary, thumb_url: `https://p6-tt.bytecdn.cn/${path}` }] } });
+    assert.equal(result[0].cover, `https://p6-novel.byteimg.com/${path}`);
+    assert.equal(result[0].id, book);
+  }
+  for (const cover of ["https://p6-novel-sign.byteimg.com/cover.image?x-signature=test", summary.thumb_url, "https://p6-tt.bytecdn.cn.example.test/cover.jpg"]) {
+    assert.equal(parseSearchResponse({ code: 0, data: { ret_data: [{ ...summary, thumb_url: cover }] } })[0].cover, cover);
+  }
+  assert.equal(parseSearchResponse({ code: 0, data: { ret_data: [{ ...summary, thumb_url: "http://p6-tt.bytecdn.cn/cover.jpg" }] } })[0].cover, "");
+});
+
 test("search treats malformed and error responses differently from valid empty results", () => {
   assert.deepEqual(parseSearchResponse({ code: 0, data: { ret_data: [] } }), []);
   for (const value of [{}, { code: 1, data: { ret_data: [] } }, { code: 0, data: {} }]) assert.throws(() => parseSearchResponse(value), errorStatus(502));

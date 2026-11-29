@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>海 - 如漫画</title>
+<meta name="keywords" content="如漫画,免费漫画,漫画在线观看,免费漫画平台">
+<meta name="description" content="如漫画是免费的漫画在线分享网站。漫画爱好者可以在这里收集,分享自己喜爱和原创漫画作品。追更漫画界面友好简洁，无垃圾广告，下拉观看，是你看漫的最佳选择">
+<link rel="stylesheet" type="text/css" href="/template/pc/32/css/reset.css" />
+<link rel="stylesheet" type="text/css" href="/template/pc/32/css/mstyle.css" />
+<link rel="shortcut icon" href="/template/pc/32/image/favicon.ico" type="image/x-icon">
+<script src="/template/pc/32/js/jquery.min.js" type="text/javascript"></script>
+<script src="/template/pc/32/js/jquery.cookie.js" type="text/javascript"></script>
+<script src="/template/pc/32/js/mindex.js" type="text/javascript"></script>
+<script src="/template/pc/32/js/search.js" type="text/javascript"></script>
+<script>
+(function () {
+    if (/iPhone|iPad|iPod|Android|Windows Phone|BlackBerry|Mobile/i.test(navigator.userAgent)) {
+        var CURRENT_URL = window.location.href
+        if (/^http[s]?:\/\/www\./i.test(CURRENT_URL) && CURRENT_URL.indexOf("?pc") < 0 && CURRENT_URL.indexOf("?mobile_redirect") < 0) {
+            try {
+                window.location.href = CURRENT_URL.replace('//www.', "//m.");
+            } catch (e) {
+            }
+        }
+    }
+})();
+</script>
+</head>
+<body class="mPage">
+		<!--搜索列表栏-->
+	<div class="searchList" style="top:110px;"></div>
+	<!--顶部栏-->
+	<div class="header" id="header">
+		<div class="container">
+			<div class="logo ib fl">
+				<a href="/" title="如漫画">
+					<img src="/template/pc/32/picture/m_header_logo.png" alt="如漫画">
+				</a>
+			</div>
+			<div class="centerBar ib fl">
+				<span class="searchBar ib">
+					<input type="text" class="fl" id="searchtxt" value="" onfocus="$('.searchList').show();" onkeyup="searchKeydown(this);">
+					<a href="javascript:void(0)" id="searchbt">
+						<span class="ib" id="Icon_m_header_searchBtn"></span>
+					</a>
+				</span>
+				<span class="keyWords ib">
+					
+					<a href="/news/500896" class="item" title="海贼王">海贼王</a> 
+					
+					<a href="/news/501359" class="item" title="元尊">元尊</a> 
+					
+					<a href="/news/503130" class="item" title="全职法师">全职法师</a> 
+					
+				</span>
+			</div>
+		</div>
+	</div>    
+	<!--导航栏-->
+	<div class="navBar" style="width: 100%;position:relative;">
+		<div class="theme_bak" style=""></div>
+		<div class="container">
+			<a href="/" id="nav_index" class="item ib">首页</a>
+			<a href="/custom/update" id="nav_update" class="item ib">更新</a>
+			<a href="/custom/top" id="nav_hot" class="item ib">排行榜</a>
+			<a href="/category" id="nav_type" class="item ib">漫画分类</a>
+		</div>
+	</div>+
+	<!--右侧悬浮栏-->
+	<div class="header_sider">
+		<a href="javascript:void(0);">
+			<div class="btn ib" id="Icon_header_sider_logo_1"></div>
+			<div class="code" id="Icon_header_sider_logo_3"></div>
+		</a>
+		<a class="returnTop" href="javascript:returnTop();">
+			<div class="btn ib" id="Icon_header_sider_logo_2"></div>
+		</a>
+	</div>
+	<div class="container">
+		<div class="mainSearch">
+			<div class="topBar">
+				<span class="fr">共找到380条<span class="b">“海”</span>相关的结果</span>
+				<img class="title" src="/template/pc/32/picture/mainSearch_top.png"></div>
+				
+				<div class="bookList_2">
+					
+					<div class="item ib" >
+						<a href="/news/543367">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/3eb9f1483a9949dca1c14fceb21b3f9c~tplv-scl3phc04j-image.jpeg" alt="山海经怪神"></div>
+						</a>
+						<p class="title"><a href="/news/543367">山海经怪神</a></p>
+						<p class="tip"><a href="/news/543367">本作品选取的鱼、鸟、...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543365">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/68f5f6cc4ecb4ba28731b58eeeeb06a1~tplv-scl3phc04j-image.jpeg" alt="山海记"></div>
+						</a>
+						<p class="title"><a href="/news/543365">山海记</a></p>
+						<p class="tip"><a href="/news/543365">很久以前，妖兽横行，...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543364">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/5a67b04592fb42b291d102fe3bc14be1~tplv-scl3phc04j-image.jpeg" alt="山海师"></div>
+						</a>
+						<p class="title"><a href="/news/543364">山海师</a></p>
+						<p class="tip"><a href="/news/543364">山之南，海之北。山海...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543363">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/08868eff4e93474c988c81193bf49f04~tplv-scl3phc04j-image.jpeg" alt="山海药师"></div>
+						</a>
+						<p class="title"><a href="/news/543363">山海药师</a></p>
+						<p class="tip"><a href="/news/543363">小药师南松为了让牺牲...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543362">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/a2a966f12dc14d5e9d852077ae39cd7b~tplv-scl3phc04j-image.jpeg" alt="山海浮世录"></div>
+						</a>
+						<p class="title"><a href="/news/543362">山海浮世录</a></p>
+						<p class="tip"><a href="/news/543362">十六岁的夏离因为外公...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543361">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/68b3c4352ede4b10bef6f41b8c78e0f5~tplv-scl3phc04j-image.jpeg" alt="山海经怪人"></div>
+						</a>
+						<p class="title"><a href="/news/543361">山海经怪人</a></p>
+						<p class="tip"><a href="/news/543361">本作品《山海经怪人》...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543359">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/6a688012ea354961968d8451aa175d8d~tplv-scl3phc04j-image.jpeg" alt="山海逆战"></div>
+						</a>
+						<p class="title"><a href="/news/543359">山海逆战</a></p>
+						<p class="tip"><a href="/news/543359">漫画简介： 山海之间...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543358">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/1c32b69e09e24bfd84a2a2358c000a04~tplv-scl3phc04j-image.jpeg" alt="山海经怪鱼"></div>
+						</a>
+						<p class="title"><a href="/news/543358">山海经怪鱼</a></p>
+						<p class="tip"><a href="/news/543358">本作品《山海经怪鱼》...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/543357">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/9517c09703cc407083a5f6b6b8a3d305~tplv-scl3phc04j-image.jpeg" alt="山海逆战"></div>
+						</a>
+						<p class="title"><a href="/news/543357">山海逆战</a></p>
+						<p class="tip"><a href="/news/543357">山海之间无奇不有，更...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/542666">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/ee8565be5c7f496fb7c42be8c5fb9b15~tplv-scl3phc04j-image.jpeg" alt="失业后我在海边遇见了人鱼小姐"></div>
+						</a>
+						<p class="title"><a href="/news/542666">失业后我在海边遇见了人鱼小姐</a></p>
+						<p class="tip"><a href="/news/542666">疫情过后，丢了工作的...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/542359">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/167894a5475f4c0e9f2f3d3af4c1836b~tplv-scl3phc04j-image.jpeg" alt="海色萨克斯"></div>
+						</a>
+						<p class="title"><a href="/news/542359">海色萨克斯</a></p>
+						<p class="tip"><a href="/news/542359">这是Jazz与舰娘，...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/536171">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/c6d2e627aab64e93807c5abdc0bbe1c7~tplv-scl3phc04j-image.jpeg" alt="黑海新娘"></div>
+						</a>
+						<p class="title"><a href="/news/536171">黑海新娘</a></p>
+						<p class="tip"><a href="/news/536171">2016新光奖最佳漫...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/535478">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/a0d393dddfdb40be96e9a14d94588562~tplv-scl3phc04j-image.jpeg" alt="海陆空同萌"></div>
+						</a>
+						<p class="title"><a href="/news/535478">海陆空同萌</a></p>
+						<p class="tip"><a href="/news/535478">萌到炸裂的宠物拟人冒...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/535453">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/0e0ebf381e5d43329cb1544e09e9805c~tplv-scl3phc04j-image.jpeg" alt="海绵宝宝"></div>
+						</a>
+						<p class="title"><a href="/news/535453">海绵宝宝</a></p>
+						<p class="tip"><a href="/news/535453">海绵宝宝漫画，海绵宝...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/531843">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/0d1664de42634c1b961b2587f4425802~tplv-scl3phc04j-image.jpeg" alt="海上尘嚣"></div>
+						</a>
+						<p class="title"><a href="/news/531843">海上尘嚣</a></p>
+						<p class="tip"><a href="/news/531843">民国时期的旧上海，黑...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/522325">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/f43bfec32b8546e9992a699687c05627~tplv-scl3phc04j-image.jpeg" alt="马格梅尔深海水族馆"></div>
+						</a>
+						<p class="title"><a href="/news/522325">马格梅尔深海水族馆</a></p>
+						<p class="tip"><a href="/news/522325">讲述了热爱深海生物、...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/522321">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/bb751c3c42ab45beb6b66d780f10d686~tplv-scl3phc04j-image.jpeg" alt="阶级深海中沉浮的深海鱼有着梦"></div>
+						</a>
+						<p class="title"><a href="/news/522321">阶级深海中沉浮的深海鱼有着梦</a></p>
+						<p class="tip"><a href="/news/522321">非人类的少年与少女、...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/518785">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/62347dbda0b645748d8d468e6c62783a~tplv-scl3phc04j-image.jpeg" alt="山海探案录"></div>
+						</a>
+						<p class="title"><a href="/news/518785">山海探案录</a></p>
+						<p class="tip"><a href="/news/518785">《山海探案录》是一部...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/518761">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/1719aba78b0744e6af7c233d310f4c25~tplv-scl3phc04j-image.jpeg" alt="那年夏天，海"></div>
+						</a>
+						<p class="title"><a href="/news/518761">那年夏天，海</a></p>
+						<p class="tip"><a href="/news/518761">【妖气村投稿】【中国...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/517469">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/4518260f8d6a48948a6cd9fce77b30d6~tplv-scl3phc04j-image.jpeg" alt="海里来的天使"></div>
+						</a>
+						<p class="title"><a href="/news/517469">海里来的天使</a></p>
+						<p class="tip"><a href="/news/517469">海里来的天使 长谷川...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/517435">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/481c755d8d6346668b5099c108d1946b~tplv-scl3phc04j-image.jpeg" alt="【安价AA】即使是当马娘训练员烈海王也是无所谓的！"></div>
+						</a>
+						<p class="title"><a href="/news/517435">【安价AA】即使是当马娘训练员烈海王也是无所谓的！</a></p>
+						<p class="tip"><a href="/news/517435">『如果我说你做错了的...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/516964">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/1e8a2568c2d24da2bbcd71ddf203edee~tplv-scl3phc04j-image.jpeg" alt="海浪的泡沫"></div>
+						</a>
+						<p class="title"><a href="/news/516964">海浪的泡沫</a></p>
+						<p class="tip"><a href="/news/516964">「不要原谅我。」被心...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/515181">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/6de020b6a578483f8b03fb06dfc0f169~tplv-scl3phc04j-image.jpeg" alt="她的山，她的海"></div>
+						</a>
+						<p class="title"><a href="/news/515181">她的山，她的海</a></p>
+						<p class="tip"><a href="/news/515181">（温柔坚韧学霸&骄横...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/514531">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/649d2798e18a4932a8defed6bf834882~tplv-scl3phc04j-image.jpeg" alt="海藻男孩"></div>
+						</a>
+						<p class="title"><a href="/news/514531">海藻男孩</a></p>
+						<p class="tip"><a href="/news/514531">最近，感觉很很累吗？...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/514530">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/193c0ac62ada40fdabe8a55a94018ab4~tplv-scl3phc04j-image.jpeg" alt="海市蜃楼之馆"></div>
+						</a>
+						<p class="title"><a href="/news/514530">海市蜃楼之馆</a></p>
+						<p class="tip"><a href="/news/514530">当「你」回过神时，发...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/513265">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/15a7c635bfc3441aa1de336ec1fccad4~tplv-scl3phc04j-image.jpeg" alt="晴海国度"></div>
+						</a>
+						<p class="title"><a href="/news/513265">晴海国度</a></p>
+						<p class="tip"><a href="/news/513265">班里来了个留学生，是...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/511394">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/c3609baddc1d444cab81d54d16010df3~tplv-scl3phc04j-image.jpeg" alt="刃牙外传 烈海王对于转生异世界一向是无所谓的"></div>
+						</a>
+						<p class="title"><a href="/news/511394">刃牙外传 烈海王对于转生异世界一向是无所谓的</a></p>
+						<p class="tip"><a href="/news/511394">「刃牙」系列非公认分...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/501535">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/44d4929f393845428fd5cf50d6e6e25f~tplv-scl3phc04j-image.jpeg" alt="山海祝融"></div>
+						</a>
+						<p class="title"><a href="/news/501535">山海祝融</a></p>
+						<p class="tip"><a href="/news/501535">在执行科学院指派的任...</a></p>
+					</div>
+					
+					<div class="item ib" >
+						<a href="/news/501483">
+							<div class="book"><img class="cover" src="https://p6.ecombdimg.com/tos-cn-i-scl3phc04j/53c42d45aa2c430c9c23f7eb1feb427e~tplv-scl3phc04j-image.jpeg" alt="北海道的现役猎人被丢到异世界"></div>
+						</a>
+						<p class="title"><a href="/news/501483">北海道的现役猎人被丢到异世界</a></p>
+						<p class="tip"><a href="/news/501483">猎人中岛进，因为救助...</a></p>
+					</div>
+					
+				</div>
+				
+				<div class="pager" >
+					<a class="prev" href="/search/海">上一页</a>
+		    		<a class="first" href="/search/海">首页</a>
+		    		<a href='/search/海'>1</a><a class='on' href='/search/海/2'>2</a><a href='/search/海/3'>3</a><a href='/search/海/4'>4</a><a href='/search/海/5'>5</a><a href='/search/海/6'>6</a><a href='/search/海/7'>7</a><a href='/search/海/8'>8</a><a href='/search/海/9'>9</a><a href='/search/海/10'>10</a>
+		    		<a class="end" href="/search/海/10">末页</a>
+		    		<a class="next" href="/search/海/3">下一页</a>
+				</div>
+			</div>
+		</div>
+		<div class="footer">
+		<p>Copyright (C) 2024 www.rumanhua.org 如漫画 All rights reserved</p>
+		<p>投诉邮箱：manhua98@outlook.com</p>
+	</div>
+	<div style="display:none"><script type="text/javascript" src="//js.users.51.la/21974495.js"></script></div>
+</body>
+</html>
