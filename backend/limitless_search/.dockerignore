@@ -31,6 +31,12 @@ tmp/
 .idea/
 .vscode/
 
+# 本地环境配置
+.env
+.env.*
+*.pem
+*.key
+
 # 其他
 Dockerfile
 .dockerignore 

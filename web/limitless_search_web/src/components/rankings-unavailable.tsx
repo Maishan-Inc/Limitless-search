@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { useLanguage } from "@/lib/i18n";
+import { type Language, useLanguage } from "@/lib/i18n";
 
 const copy = {
   zh: {
@@ -37,19 +37,18 @@ const copy = {
   },
   fr: {
     title: "Classement indisponible",
-    desc: "Aucune donnee recente n'est disponible pour le moment, ou la fonction de classement est desactivee.",
-    hint: "En cas d'echec de connexion a l'IA, le systeme reessaie 3 fois avant d'afficher cet ecran.",
-    back: "Retour a l'accueil",
+    desc: "Aucune donnée récente n’est disponible pour le moment, ou la fonction de classement est désactivée.",
+    hint: "En cas d’échec de connexion à l’IA, le système réessaie 3 fois avant d’afficher cet écran.",
+    back: "Retour à l’accueil",
   },
-} as const;
+} satisfies Record<Language, { title: string; desc: string; hint: string; back: string }>;
 
 export function RankingsUnavailable() {
   const { language } = useLanguage();
-  const lang = (language === "zh" ? "zh" : language) as keyof typeof copy;
-  const t = copy[lang];
+  const t = copy[language];
 
   return (
-    <section className="container mx-auto px-4 pt-28 pb-20">
+    <section className="container mx-auto px-4 pt-12 pb-20">
       <div className="max-w-3xl mx-auto rounded-[28px] border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-neutral-900/75 backdrop-blur-xl shadow-xl p-8 md:p-12 text-center">
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200">
           <AlertCircle className="w-8 h-8" />

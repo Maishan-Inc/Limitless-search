@@ -1,5 +1,8 @@
 .next
 node_modules
+.env
+.env.*
+*.tsbuildinfo
 npm-debug.log
 Dockerfile*
 .git

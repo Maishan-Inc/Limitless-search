@@ -1,31 +1,58 @@
-"use client"
+"use client";
 
-import { useLanguage } from "@/lib/i18n"
+import { useState } from "react";
+import { Star } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { COMMUNITY_LINKS, COMMUNITY_URL, PROJECT_REPOSITORY } from "@/lib/site-links";
+import { siteCopy } from "@/lib/site-i18n";
+import { CookiePreferences } from "./cookie-preferences";
+import { footerSocialIcons } from "./footer-social-icons";
+import { SiteCopyright } from "./site-copyright";
 
 export function Footer() {
-  const { t } = useLanguage()
-  const currentYear = new Date().getFullYear()
+  const { language } = useLanguage();
+  const copy = siteCopy[language].footer;
+  const [preferences, setPreferences] = useState(false);
 
-  return (
-    <footer className="py-12 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black text-center transition-colors duration-300">
-      <div className="container mx-auto px-4">
-        <div className="text-2xl font-bold tracking-tighter mb-8">
-          FREE<span className="bg-black text-white dark:bg-white dark:text-black px-1 ml-1">ANIME</span>.ORG
+  return <>
+    <footer className="site-footer">
+      <div className="site-footer-shell">
+        <div className="site-footer-top">
+          <div className="site-footer-identity">
+            <a className="site-footer-brand" href={COMMUNITY_URL} aria-label="FREEANIME.ORG">FREE<span>ANIME</span>.ORG</a>
+            <p>{copy.intro}</p>
+            <div className="site-footer-social" aria-label={copy.social}>
+              {footerSocialIcons.map(icon => <span key={icon.id} role="img" aria-label={icon.label} title={icon.label}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg></span>)}
+            </div>
+          </div>
+          <div className="site-footer-navigation">
+            <nav className="site-footer-column" aria-label={copy.categories}>
+              <h2>{copy.categories}</h2>
+              {COMMUNITY_LINKS.categories.map((href, i) => <a key={href} href={href}>{copy.anime[i]}</a>)}
+            </nav>
+            <nav className="site-footer-column" aria-label={copy.explore}>
+              <h2>{copy.explore}</h2>
+              <a href={COMMUNITY_LINKS.search}>Limitless Search</a>
+              <a href={COMMUNITY_LINKS.invitation}>{copy.invitation}</a>
+            </nav>
+            <nav className="site-footer-column" aria-label={copy.about}>
+              <h2>{copy.about}</h2>
+              <a href={COMMUNITY_LINKS.terms}>{copy.terms}</a>
+              <a href={COMMUNITY_LINKS.privacy}>{copy.privacy}</a>
+              <a href={COMMUNITY_LINKS.about}>{copy.aboutUs}</a>
+            </nav>
+          </div>
         </div>
-        
-        <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 mb-10 text-sm font-medium text-neutral-600 dark:text-neutral-400">
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.terms}</a>
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.privacy}</a>
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.security}</a>
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.regions}</a>
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.cookies}</a>
-          <a href="#" className="hover:text-black dark:hover:text-white transition-colors">{t.footer.doNotShare}</a>
+        <div className="site-footer-bottom">
+          <div className="site-footer-utilities">
+            <a className="site-footer-status" href={COMMUNITY_LINKS.status} lang="en"><span aria-hidden="true" />All systems normal</a>
+            <button className="site-footer-cookies" type="button" aria-haspopup="dialog" onClick={() => setPreferences(true)}><span className="site-cookie-pill" aria-hidden="true"><span>✓</span><span>×</span></span>{copy.cookies}</button>
+            <a className="site-footer-star" href={PROJECT_REPOSITORY} target="_blank" rel="noopener noreferrer"><Star size={14} aria-hidden="true" />{copy.star}</a>
+          </div>
+          <SiteCopyright />
         </div>
-
-        <p className="text-xs text-neutral-500">
-          {t.footer.rights.replace('{year}', currentYear.toString())}
-        </p>
       </div>
     </footer>
-  )
+    {preferences && <CookiePreferences close={() => setPreferences(false)} />}
+  </>;
 }

@@ -1,48 +1,38 @@
 "use client";
 
 import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { useLanguageStore } from "@/components/language-provider";
 import {
-  detectPreferredLanguage,
-  getTranslations,
   LANGUAGE_STORAGE_KEY,
-  type Language,
-  useLanguage,
+  normalizeLanguage,
+  resolveLanguagePreference,
 } from "@/lib/i18n";
 
-type LanguageInitializerProps = {
-  initialLanguage: Language;
-};
-
-export function LanguageInitializer({ initialLanguage }: LanguageInitializerProps) {
+export function LanguageInitializer() {
+  const store = useLanguageStore();
+  const searchParams = useSearchParams();
+  const explicitLanguage = searchParams.get("lang");
   useEffect(() => {
-    useLanguage.setState({
-      language: initialLanguage,
-      t: getTranslations(initialLanguage),
-    });
-
-    const savedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    const browserLanguage = detectPreferredLanguage(
-      navigator.languages?.length ? Array.from(navigator.languages) : navigator.language,
-    );
-    const resolvedLanguage = savedLanguage
-      ? detectPreferredLanguage(savedLanguage)
-      : browserLanguage;
-
-    if (resolvedLanguage !== initialLanguage) {
-      useLanguage.getState().setLanguage(resolvedLanguage);
-      return;
+    let savedLanguage: string | null = null;
+    try {
+      savedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    } catch {
+      // The request-scoped store already includes the preference cookie.
     }
-
-    document.documentElement.lang = initialLanguage === "zh" ? "zh-CN" : initialLanguage;
-  }, [initialLanguage]);
+    const resolvedLanguage = resolveLanguagePreference(explicitLanguage, savedLanguage, store.getState().language);
+    store.getState().setLanguage(resolvedLanguage);
+  }, [explicitLanguage, store]);
 
   useEffect(() => {
-    const unsubscribe = useLanguage.subscribe((state) => {
-      document.documentElement.lang = state.language === "zh" ? "zh-CN" : state.language;
-    });
-
-    return unsubscribe;
-  }, []);
+    const synchronize = (event: StorageEvent) => {
+      if (event.key === LANGUAGE_STORAGE_KEY && event.newValue) {
+        store.getState().setLanguage(normalizeLanguage(event.newValue));
+      }
+    };
+    window.addEventListener("storage", synchronize);
+    return () => window.removeEventListener("storage", synchronize);
+  }, [store]);
 
   return null;
 }

@@ -1,36 +1,45 @@
 "use client";
+import { Select } from "@/components/ui/select";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
-  Clock3,
   Copy,
-  Eye,
+  ExternalLink,
+  FileStack,
   History,
+  Loader2,
   PencilLine,
   Plus,
   Rocket,
   Save,
+  Sparkles,
   Trash2,
-  Tv,
   X,
 } from "lucide-react";
-import type { AdminRankingEntry, AdminRankingSection, AdminRankingWorkspace } from "@/lib/admin-preview";
+import type {
+  AdminRankingEntry,
+  AdminRankingSection,
+  AdminRankingWorkspace,
+} from "@/lib/admin-preview";
+import { formatAdminDate } from "@/lib/admin-i18n";
+import {
+  adminRankingCopies,
+  formatRankingVersionName,
+  type AdminRankingCopy,
+} from "@/lib/admin-rankings-i18n";
+import { languageToLocale, useLanguage } from "@/lib/i18n";
 
 type TabKey = "published" | "draft" | "versions" | "create";
-type FeedbackTone = "success" | "error";
-
-type AdminRankingsManagerProps = {
-  workspace: AdminRankingWorkspace;
-};
-
-type EditableItemState = {
+type Feedback = { tone: "success" | "error"; key: keyof AdminRankingCopy };
+type EditableItem = {
   id: string;
+  versionId?: string;
+  listKey?: AdminRankingSection["key"];
   title: string;
   query: string;
   score: string;
@@ -38,819 +47,1110 @@ type EditableItemState = {
   sourceUrl: string;
   hidden: boolean;
 };
-
-const tabs: Array<{ key: TabKey; label: string }> = [
-  { key: "published", label: "Published" },
-  { key: "draft", label: "Draft" },
-  { key: "versions", label: "Versions" },
-  { key: "create", label: "Create" },
-];
-
-const statusClassName: Record<string, string> = {
-  published: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  draft: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  generated: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+type ApiResult = {
+  message?: string;
+  itemId?: number;
+  versionId?: number;
+  moved?: boolean;
 };
 
-const feedbackClassName: Record<FeedbackTone, string> = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300",
-  error: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
-};
+const tabs: TabKey[] = ["draft", "published", "versions", "create"];
+const card =
+  "rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950";
+const muted = "text-sm leading-6 text-neutral-500 dark:text-neutral-400";
+const button =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-900";
+const primaryButton =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40";
+const input =
+  "w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100";
+const isPersisted = (id: string) => /^\d+$/.test(id);
 
-const createEditableItem = (item: AdminRankingEntry): EditableItemState => ({
-  id: item.id,
-  title: item.title,
-  query: item.query,
-  score: String(item.score),
-  displayTime: item.displayTime || "",
-  sourceUrl: item.sourceUrl || "",
-  hidden: Boolean(item.hidden),
-});
-
-const isPersistedId = (value: string) => /^\d+$/.test(value);
-
-const requestJson = async (url: string, init: RequestInit) => {
-  const response = await fetch(url, init);
-  const json = (await response.json().catch(() => ({}))) as { message?: string };
-
-  if (!response.ok) {
-    throw new Error(json.message || "Request failed.");
+class RankingRequestError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
   }
+}
 
-  return json;
-};
+async function requestJson(
+  url: string,
+  method: string,
+  payload: object,
+): Promise<ApiResult> {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = (await response.json().catch(() => ({}))) as ApiResult;
+  if (!response.ok)
+    throw new RankingRequestError(response.status, result.message || "");
+  return result;
+}
 
-export function AdminRankingsManager({ workspace }: AdminRankingsManagerProps) {
+function errorKey(error: unknown): keyof AdminRankingCopy {
+  if (!(error instanceof RankingRequestError)) return "requestFailed";
+  if (error.status === 401) return "unauthorized";
+  if (error.message.includes("not found")) return "notFound";
+  if (error.message.includes("Only draft")) return "draftOnly";
+  if (error.message.startsWith("Year")) return "yearInvalid";
+  if (error.message.startsWith("Month")) return "monthInvalid";
+  if (error.message.startsWith("Title and query")) return "itemRequired";
+  if (error.message.startsWith("Score")) return "scoreInvalid";
+  if (error.message.startsWith("Source URL")) return "urlInvalid";
+  return "requestFailed";
+}
+
+export function AdminRankingsManager({
+  workspace,
+}: {
+  workspace: AdminRankingWorkspace;
+}) {
   const router = useRouter();
+  const { language } = useLanguage();
+  const t = adminRankingCopies[language];
+  const locale = languageToLocale(language);
   const [isPending, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<TabKey>("draft");
-  const [activeSection, setActiveSection] = useState<AdminRankingSection["key"]>("monthly");
-  const [selectedVersionId, setSelectedVersionId] = useState<string>(workspace.draft.id);
-  const [editingItem, setEditingItem] = useState<EditableItemState | null>(null);
+  const [activeSection, setActiveSection] =
+    useState<AdminRankingSection["key"]>("monthly");
+  const [selectedVersionId, setSelectedVersionId] = useState(
+    workspace.draft.id,
+  );
+  const [editingItem, setEditingItem] = useState<EditableItem | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: FeedbackTone; text: string } | null>(null);
-  const [createName, setCreateName] = useState(`Manual ${workspace.currentPublished.name} Draft`);
-  const [createYear, setCreateYear] = useState(String(workspace.versions[0]?.year || new Date().getFullYear()));
-  const [createMonth, setCreateMonth] = useState(String(workspace.versions[0]?.month || new Date().getMonth() + 1));
-
-  const draftSections = workspace.draft.sections;
-  const sectionMap = useMemo(
-    () => Object.fromEntries(draftSections.map((section) => [section.key, section])),
-    [draftSections],
-  ) as Record<AdminRankingSection["key"], AdminRankingSection>;
-  const activeSectionData = sectionMap[activeSection] || draftSections[0];
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [createName, setCreateName] = useState("");
+  const [createYear, setCreateYear] = useState(
+    String(new Date().getFullYear()),
+  );
+  const [createMonth, setCreateMonth] = useState(
+    String(new Date().getMonth() + 1),
+  );
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+  const editingId = editingItem?.id;
+  const versions = workspace.versions.filter((version) =>
+    isPersisted(version.id),
+  );
+  const liveVersion = versions.find(
+    (version) => version.statusCode === "published",
+  );
+  const draftVersion = versions.find(
+    (version) =>
+      version.id === workspace.draft.id && version.statusCode === "draft",
+  );
+  const draft = draftVersion ? workspace.draft : null;
+  const sections = draft?.sections || [];
+  const section =
+    sections.find((group) => group.key === activeSection) || sections[0];
   const selectedVersion =
-    workspace.versions.find((version) => version.id === selectedVersionId) || workspace.versions[0];
-  const latestAiVersion =
-    workspace.versions.find((version) => version.sourceType === "ai") || null;
-  const canEditDraft = isPersistedId(workspace.draft.id);
-  const canClonePublished = isPersistedId(workspace.currentPublished.id);
+    versions.find((version) => version.id === selectedVersionId) || versions[0];
+  const latestAiVersion = versions.find(
+    (version) => version.sourceType === "ai",
+  );
+  const busy = Boolean(busyAction) || isPending;
+  const count = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const date = (value?: string | null) =>
+    value ? formatAdminDate(value, language) : t.unavailable;
+  const groupTitle = (key: AdminRankingSection["key"]) => t[`group_${key}`];
+  const itemTitle = (title: string) =>
+    title === "New Ranking Item" ? t.newItem : title;
+  const versionName = (name: string, sourceType?: "ai" | "manual" | "clone") =>
+    formatRankingVersionName(name, language, sourceType);
+  const statusLabel = (status: string) =>
+    status === "published"
+      ? t.published
+      : status === "draft"
+        ? t.draft
+        : t.pending;
+  const sourceLabel = (source: string) =>
+    source === "manual" ? t.manual : source === "clone" ? t.cloned : t.ai;
+  const itemCount = (value: number) =>
+    t.itemCount.replace("{count}", count(value));
 
   useEffect(() => {
-    if (!activeSectionData && draftSections[0]) {
-      setActiveSection(draftSections[0].key);
-    }
-  }, [activeSectionData, draftSections]);
+    if (!editingId) return;
+    const dialog = dialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (dialog && !dialog.open) dialog.showModal();
+    firstFieldRef.current?.focus();
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [editingId]);
 
-  useEffect(() => {
-    setSelectedVersionId((current) =>
-      workspace.versions.some((version) => version.id === current) ? current : workspace.draft.id,
-    );
-  }, [workspace.draft.id, workspace.versions]);
-
-  const refreshWorkspace = () => {
-    startTransition(() => {
-      router.refresh();
-    });
-  };
-
-  const runMutation = async (actionKey: string, action: () => Promise<void>) => {
-    setBusyAction(actionKey);
+  const mutate = async (
+    action: string,
+    callback: () => Promise<keyof AdminRankingCopy>,
+  ) => {
+    setBusyAction(action);
     setFeedback(null);
-
     try {
-      await action();
-      refreshWorkspace();
+      const key = await callback();
+      setFeedback({ tone: "success", key });
+      startTransition(() => router.refresh());
     } catch (error) {
-      setFeedback({
-        tone: "error",
-        text: error instanceof Error ? error.message : "Request failed.",
-      });
+      setFeedback({ tone: "error", key: errorKey(error) });
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleClone = async (versionId: string) => {
-    await runMutation(`clone-${versionId}`, async () => {
-      await requestJson("/api/admin/rankings/clone", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          versionId: Number(versionId),
-        }),
+  const clone = (id: string) =>
+    mutate(`clone-${id}`, async () => {
+      const result = await requestJson("/api/admin/rankings/clone", "POST", {
+        versionId: Number(id),
       });
-
+      if (result.versionId) setSelectedVersionId(String(result.versionId));
       setActiveTab("draft");
-      setFeedback({
-        tone: "success",
-        text: "Version cloned into a new draft.",
-      });
+      return "cloneSuccess";
     });
-  };
-
-  const handlePublish = async (versionId: string) => {
-    await runMutation(`publish-${versionId}`, async () => {
-      await requestJson("/api/admin/rankings/publish", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          versionId: Number(versionId),
-        }),
+  const publish = (id: string) =>
+    mutate(`publish-${id}`, async () => {
+      await requestJson("/api/admin/rankings/publish", "POST", {
+        versionId: Number(id),
       });
-
       setActiveTab("published");
-      setFeedback({
-        tone: "success",
-        text: "Published version synced to the live rankings dataset.",
-      });
+      return "publishSuccess";
+    });
+  const addItem = () => {
+    if (!draft || !section) return;
+    setFeedback(null);
+    setEditingItem({
+      id: "new",
+      versionId: draft.id,
+      listKey: section.key,
+      title: "",
+      query: "",
+      score: "50",
+      displayTime: "",
+      sourceUrl: "",
+      hidden: false,
     });
   };
-
-  const handleAddItem = async () => {
-    await runMutation(`add-item-${activeSection}`, async () => {
-      await requestJson("/api/admin/rankings/item", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          versionId: Number(workspace.draft.id),
-          listKey: activeSection,
-        }),
-      });
-
-      setFeedback({
-        tone: "success",
-        text: `Added a new item to ${activeSectionData?.title || activeSection}.`,
-      });
-    });
-  };
-
-  const handleCreateDraft = async () => {
-    const name = createName.trim();
-    const year = Number(createYear);
-    const month = Number(createMonth);
-
-    if (!name) {
-      setFeedback({ tone: "error", text: "Enter a version name first." });
+  const createDraft = () => {
+    const year = Number(createYear),
+      month = Number(createMonth);
+    if (!createName.trim()) {
+      setFeedback({ tone: "error", key: "nameRequired" });
       return;
     }
-
-    await runMutation("create-draft", async () => {
-      await requestJson("/api/admin/rankings/create", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          year,
-          month,
-        }),
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      setFeedback({ tone: "error", key: "yearInvalid" });
+      return;
+    }
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      setFeedback({ tone: "error", key: "monthInvalid" });
+      return;
+    }
+    void mutate("create", async () => {
+      const result = await requestJson("/api/admin/rankings/create", "POST", {
+        name: createName.trim(),
+        year,
+        month,
       });
-
+      if (result.versionId) setSelectedVersionId(String(result.versionId));
+      setCreateName("");
       setActiveTab("draft");
-      setFeedback({
-        tone: "success",
-        text: "Created a new manual draft.",
-      });
+      return "createSuccess";
     });
   };
-
-  const handleSaveItem = async () => {
+  const editItem = (item: AdminRankingEntry) => {
+    setFeedback(null);
+    const isPlaceholder =
+      item.title === "New Ranking Item" && item.query === "New Ranking Item";
+    setEditingItem({
+      id: item.id,
+      title: isPlaceholder ? "" : item.title,
+      query: isPlaceholder ? "" : item.query,
+      score: String(item.score),
+      displayTime: item.displayTime || "",
+      sourceUrl: item.sourceUrl || "",
+      hidden: Boolean(item.hidden),
+    });
+  };
+  const saveItem = () => {
     if (!editingItem) return;
-
-    const title = editingItem.title.trim();
-    const query = editingItem.query.trim();
     const score = Number(editingItem.score);
-
-    if (!title || !query) {
-      setFeedback({ tone: "error", text: "Title and query are required." });
+    if (!editingItem.title.trim() || !editingItem.query.trim()) {
+      setFeedback({ tone: "error", key: "itemRequired" });
       return;
     }
-    if (!Number.isFinite(score)) {
-      setFeedback({ tone: "error", text: "Score must be a valid number." });
+    if (
+      !editingItem.score.trim() ||
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > 100
+    ) {
+      setFeedback({ tone: "error", key: "scoreInvalid" });
       return;
     }
-
-    await runMutation(`save-item-${editingItem.id}`, async () => {
-      await requestJson("/api/admin/rankings/item", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+    const sourceUrl = editingItem.sourceUrl.trim();
+    if (sourceUrl) {
+      try {
+        const url = new URL(sourceUrl);
+        if (url.protocol !== "http:" && url.protocol !== "https:")
+          throw new Error("Invalid protocol");
+      } catch {
+        setFeedback({ tone: "error", key: "urlInvalid" });
+        return;
+      }
+    }
+    void mutate(`save-${editingItem.id}`, async () => {
+      const patch = {
+        title: editingItem.title.trim(),
+        query: editingItem.query.trim(),
+        score,
+        displayTime: editingItem.displayTime.trim(),
+        sourceUrl,
+        hidden: editingItem.hidden,
+      };
+      if (editingItem.id === "new") {
+        await requestJson("/api/admin/rankings/item", "POST", {
+          versionId: Number(editingItem.versionId),
+          listKey: editingItem.listKey,
+          patch,
+        });
+      } else {
+        await requestJson("/api/admin/rankings/item", "PATCH", {
           itemId: Number(editingItem.id),
-          title,
-          query,
-          score,
-          displayTime: editingItem.displayTime.trim(),
-          sourceUrl: editingItem.sourceUrl.trim(),
-          hidden: editingItem.hidden,
-        }),
-      });
-
+          ...patch,
+        });
+      }
       setEditingItem(null);
-      setFeedback({
-        tone: "success",
-        text: "Draft item updated.",
-      });
+      return editingItem.id === "new" ? "itemAdded" : "saveSuccess";
     });
   };
-
-  const handleMoveItem = async (itemId: string, direction: "up" | "down") => {
-    await runMutation(`move-${itemId}-${direction}`, async () => {
-      const result = (await requestJson("/api/admin/rankings/item", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          itemId: Number(itemId),
-          direction,
-        }),
-      })) as { moved?: boolean };
-
-      setFeedback({
-        tone: "success",
-        text: result.moved
-          ? `Item moved ${direction}.`
-          : `Item is already at the ${direction === "up" ? "top" : "bottom"}.`,
+  const move = (id: string, direction: "up" | "down") =>
+    mutate(`move-${id}`, async () => {
+      const result = await requestJson("/api/admin/rankings/item", "PUT", {
+        itemId: Number(id),
+        direction,
       });
+      return result.moved
+        ? direction === "up"
+          ? "movedUp"
+          : "movedDown"
+        : direction === "up"
+          ? "alreadyTop"
+          : "alreadyBottom";
     });
-  };
-
-  const handleDeleteItem = async (itemId: string) => {
-    await runMutation(`delete-${itemId}`, async () => {
-      await requestJson("/api/admin/rankings/item", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          itemId: Number(itemId),
-        }),
+  const remove = (id: string) =>
+    mutate(`delete-${id}`, async () => {
+      await requestJson("/api/admin/rankings/item", "DELETE", {
+        itemId: Number(id),
       });
-
-      setEditingItem((current) => (current?.id === itemId ? null : current));
-      setFeedback({
-        tone: "success",
-        text: "Draft item deleted.",
-      });
+      if (editingItem?.id === id) setEditingItem(null);
+      return "itemDeleted";
     });
-  };
+  const badge = (status: string) => (
+    <span
+      className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${status === "published" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : status === "draft" ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"}`}
+    >
+      {statusLabel(status)}
+    </span>
+  );
+  const spinner = (action: string) =>
+    busyAction === action ? (
+      <Loader2 className="h-4 w-4 animate-spin" aria-label={t.loading} />
+    ) : null;
+  const feedbackMessage = feedback && (
+    <div
+      role={feedback.tone === "error" ? "alert" : "status"}
+      className={`rounded-xl border px-4 py-3 text-sm ${feedback.tone === "error" ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300" : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"}`}
+    >
+      {t[feedback.key]}
+    </div>
+  );
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Workspace</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight text-neutral-900 dark:text-white">{workspace.draft.name}</h2>
-            <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-              The console now writes draft edits into PostgreSQL and can publish the chosen version back to the live JSON dataset used by the public rankings page.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
-                  activeTab === tab.key
-                    ? "bg-black text-white dark:bg-white dark:text-black"
-                    : "border border-neutral-200 text-neutral-700 dark:border-neutral-800 dark:text-neutral-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {feedback ? (
-          <div className={`mt-5 rounded-2xl border px-4 py-3 text-sm ${feedbackClassName[feedback.tone]}`}>
-            {feedback.text}
-          </div>
-        ) : null}
-      </section>
-
-      <AnimatePresence mode="wait">
-        {activeTab === "published" ? (
-          <motion.section
-            key="published"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]"
+    <div className="min-w-0 space-y-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            label: t.liveVersion,
+            value: liveVersion
+              ? versionName(liveVersion.name, liveVersion.sourceType)
+              : t.unavailable,
+            icon: Rocket,
+          },
+          {
+            label: t.draftVersion,
+            value: draft
+              ? versionName(draft.name, draftVersion?.sourceType)
+              : t.unavailable,
+            icon: PencilLine,
+          },
+          {
+            label: t.totalVersions,
+            value: count(versions.length),
+            icon: FileStack,
+          },
+        ].map(({ label, value, icon: Icon }) => (
+          <div
+            key={label}
+            className={`${card} flex min-w-0 items-start gap-3 p-4`}
           >
-            <article className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Live State</p>
-              <h3 className="mt-2 text-2xl font-black tracking-tight text-neutral-900 dark:text-white">{workspace.currentPublished.name}</h3>
-              <div className="mt-6 space-y-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                <div>Generated at: {workspace.currentPublished.generatedAt}</div>
-                <div>Published at: {workspace.currentPublished.publishedAt}</div>
-                <div>Operator: {workspace.currentPublished.operator}</div>
-              </div>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/rankings"
-                  className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white dark:bg-white dark:text-black"
-                >
-                  <Eye className="h-4 w-4" />
-                  Preview Live Board
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleClone(workspace.currentPublished.id)}
-                  disabled={!canClonePublished || Boolean(busyAction) || isPending}
-                  className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-60 dark:border-neutral-800 dark:text-neutral-200"
-                >
-                  <Copy className="h-4 w-4" />
-                  Clone to Draft
-                </button>
-              </div>
-            </article>
-
-            <article className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Display Structure</p>
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                {workspace.draft.sections.map((section) => (
-                  <div
-                    key={section.key}
-                    className="rounded-[24px] border border-neutral-200 bg-neutral-50/80 p-5 dark:border-neutral-800 dark:bg-neutral-900/55"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-base font-semibold text-neutral-900 dark:text-white">{section.title}</div>
-                      {section.key === "bili_rank" ? <Tv className="h-4 w-4 text-neutral-500" /> : null}
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{section.description}</p>
-                    <div className="mt-3 text-sm font-semibold text-neutral-900 dark:text-white">{section.items.length} draft items</div>
-                  </div>
-                ))}
-              </div>
-            </article>
-          </motion.section>
-        ) : null}
-
-        {activeTab === "draft" && activeSectionData ? (
-          <motion.section
-            key="draft"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]"
-          >
-            <aside className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-5 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Ranking Groups</p>
-              <div className="mt-4 space-y-2">
-                {draftSections.map((section) => (
-                  <button
-                    key={section.key}
-                    type="button"
-                    onClick={() => setActiveSection(section.key)}
-                    className={`w-full rounded-[22px] px-4 py-4 text-left transition-colors ${
-                      activeSection === section.key
-                        ? "bg-black text-white dark:bg-white dark:text-black"
-                        : "border border-neutral-200 text-neutral-700 dark:border-neutral-800 dark:text-neutral-200"
-                    }`}
-                  >
-                    <div className="text-sm font-semibold">{section.title}</div>
-                    <div className={`mt-1 text-xs leading-5 ${activeSection === section.key ? "opacity-80" : "text-neutral-500 dark:text-neutral-400"}`}>
-                      {section.description}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </aside>
-
-            <article className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Draft Editor</p>
-                  <h3 className="mt-2 text-2xl font-black tracking-tight text-neutral-900 dark:text-white">{activeSectionData.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{activeSectionData.description}</p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void handleAddItem()}
-                    disabled={!canEditDraft || Boolean(busyAction) || isPending}
-                    className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-60 dark:border-neutral-800 dark:text-neutral-200"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add Item
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handlePublish(workspace.draft.id)}
-                    disabled={!canEditDraft || Boolean(busyAction) || isPending}
-                    className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
-                  >
-                    <Rocket className="h-4 w-4" />
-                    Publish Draft
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-6 overflow-hidden rounded-[24px] border border-neutral-200 dark:border-neutral-800">
-                <div className="grid grid-cols-[1.2fr_0.55fr_0.8fr_0.55fr_auto] gap-3 bg-neutral-50/90 px-5 py-3 text-xs uppercase tracking-[0.22em] text-neutral-500 dark:bg-neutral-900/70 dark:text-neutral-400">
-                  <span>Item</span>
-                  <span>Score</span>
-                  <span>Query</span>
-                  <span>Flags</span>
-                  <span>Action</span>
-                </div>
-                <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                  {activeSectionData.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-[1.2fr_0.55fr_0.8fr_0.55fr_auto] gap-3 px-5 py-4 text-sm text-neutral-700 dark:text-neutral-200"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-neutral-900 dark:text-white">{item.title}</div>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClassName[item.status]}`}>
-                            {item.status === "published" ? "Live" : item.status === "draft" ? "Edited" : "Raw AI"}
-                          </span>
-                          {item.hidden ? (
-                            <span className="inline-flex rounded-full bg-neutral-200 px-2.5 py-1 text-xs font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                              Hidden
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="font-semibold">{item.score.toFixed(1)}</div>
-                      <div className="truncate text-neutral-500 dark:text-neutral-400">{item.query}</div>
-                      <div className="text-xs uppercase tracking-[0.22em] text-neutral-400">{item.sourceType || "-"}</div>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleMoveItem(item.id, "up")}
-                          disabled={!isPersistedId(item.id) || Boolean(busyAction) || isPending}
-                          className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-2 text-xs font-semibold disabled:opacity-60 dark:border-neutral-800"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                          Up
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleMoveItem(item.id, "down")}
-                          disabled={!isPersistedId(item.id) || Boolean(busyAction) || isPending}
-                          className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-2 text-xs font-semibold disabled:opacity-60 dark:border-neutral-800"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                          Down
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingItem(createEditableItem(item))}
-                          disabled={!isPersistedId(item.id)}
-                          className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-2 text-xs font-semibold disabled:opacity-60 dark:border-neutral-800"
-                        >
-                          <PencilLine className="h-3.5 w-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteItem(item.id)}
-                          disabled={!isPersistedId(item.id) || Boolean(busyAction) || isPending}
-                          className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-60 dark:border-red-500/25 dark:text-red-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </article>
-          </motion.section>
-        ) : null}
-
-        {activeTab === "versions" ? (
-          <motion.section
-            key="versions"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]"
-          >
-            <section className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <div className="flex items-center gap-3">
-                <History className="h-5 w-5" />
-                <div>
-                  <h3 className="text-2xl font-black tracking-tight text-neutral-900 dark:text-white">Versions and Runs</h3>
-                  <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                    Each AI run, clone, and manual board is versioned. Publishing a version updates PostgreSQL and writes the live JSON dataset for the public page.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-4">
-                {workspace.versions.map((version) => (
-                  <div
-                    key={version.id}
-                    className={`rounded-[24px] border p-5 ${
-                      selectedVersionId === version.id
-                        ? "border-neutral-900 bg-neutral-100/90 dark:border-white dark:bg-neutral-900/80"
-                        : "border-neutral-200 bg-neutral-50/80 dark:border-neutral-800 dark:bg-neutral-900/55"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <div className="text-lg font-semibold text-neutral-900 dark:text-white">{version.name}</div>
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                          <span className="rounded-full bg-neutral-200 px-2.5 py-1 font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                            {version.source}
-                          </span>
-                          <span className="rounded-full bg-neutral-200 px-2.5 py-1 font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                            {version.status}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="inline-flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-                        <Clock3 className="h-4 w-4" />
-                        {version.updatedAt}
-                      </div>
-                    </div>
-                    <div className="mt-5 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => void handleClone(version.id)}
-                        disabled={!isPersistedId(version.id) || Boolean(busyAction) || isPending}
-                        className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-60 dark:border-neutral-800 dark:text-neutral-200"
-                      >
-                        <Copy className="h-4 w-4" />
-                        Clone to Draft
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedVersionId(version.id)}
-                        className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 dark:border-neutral-800 dark:text-neutral-200"
-                      >
-                        <Eye className="h-4 w-4" />
-                        View Details
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handlePublish(version.id)}
-                        disabled={!isPersistedId(version.id) || Boolean(busyAction) || isPending}
-                        className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Publish This Version
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <aside className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Version Details</p>
-              {selectedVersion ? (
-                <div className="mt-4 space-y-4 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                  <div>
-                    <div className="text-2xl font-black tracking-tight text-neutral-900 dark:text-white">{selectedVersion.name}</div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <span className="rounded-full bg-neutral-200 px-2.5 py-1 text-xs font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                        {selectedVersion.source}
-                      </span>
-                      <span className="rounded-full bg-neutral-200 px-2.5 py-1 text-xs font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                        {selectedVersion.status}
-                      </span>
-                    </div>
-                  </div>
-                  <div>Period: {selectedVersion.year}-{String(selectedVersion.month).padStart(2, "0")}</div>
-                  <div>Generated at: {selectedVersion.generatedAt || "-"}</div>
-                  <div>Published at: {selectedVersion.publishedAt || "-"}</div>
-                  <div>Operator: {selectedVersion.operator || "system"}</div>
-                </div>
-              ) : null}
-            </aside>
-          </motion.section>
-        ) : null}
-
-        {activeTab === "create" ? (
-          <motion.section
-            key="create"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="grid gap-5 xl:grid-cols-2"
-          >
-            <article className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <h3 className="text-2xl font-black tracking-tight text-neutral-900 dark:text-white">Create From Scratch</h3>
-              <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                Use this for event boards, special themes, or a fully manual workflow when AI should not be used.
+            <span className="rounded-xl bg-neutral-100 p-2.5 text-neutral-500 dark:bg-neutral-900">
+              <Icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {label}
               </p>
-              <div className="mt-6 grid gap-4">
-                <input
-                  value={createName}
-                  onChange={(event) => setCreateName(event.target.value)}
-                  className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                  placeholder="Version name, e.g. Summer 2026 Warmup"
-                />
-                <input
-                  value={createYear}
-                  onChange={(event) => setCreateYear(event.target.value)}
-                  className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                  placeholder="Year, e.g. 2026"
-                />
-                <input
-                  value={createMonth}
-                  onChange={(event) => setCreateMonth(event.target.value)}
-                  className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                  placeholder="Month, e.g. 7"
-                />
-              </div>
+              <p className="mt-1 truncate text-sm font-semibold" title={value}>
+                {value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <section className={`${card} min-w-0 overflow-hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 px-5 py-4 dark:border-neutral-800 sm:px-6">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {t.workspace}
+            </h2>
+          </div>
+          <Link href={`/rankings?lang=${language}`} className={button}>
+            <ExternalLink className="h-4 w-4" />
+            {t.preview}
+          </Link>
+        </div>
+        <div
+          role="tablist"
+          aria-label={t.workspace}
+          className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-4 dark:border-neutral-800"
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            event.preventDefault();
+            const index = tabs.indexOf(activeTab);
+            const next =
+              tabs[
+                (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+                  tabs.length
+              ];
+            setActiveTab(next);
+            document.getElementById(`ranking-tab-${next}`)?.focus();
+          }}
+        >
+          {tabs.map((tab) => (
+            <button
+              type="button"
+              id={`ranking-tab-${tab}`}
+              key={tab}
+              role="tab"
+              aria-selected={activeTab === tab}
+              aria-controls="ranking-panel"
+              tabIndex={activeTab === tab ? 0 : -1}
+              onClick={() => {
+                setActiveTab(tab);
+                setFeedback(null);
+              }}
+              className={`whitespace-nowrap border-b-2 px-4 py-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${activeTab === tab ? "border-emerald-600 text-emerald-700 dark:text-emerald-400" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"}`}
+            >
+              {t[tab]}
+            </button>
+          ))}
+        </div>
+        <div
+          id="ranking-panel"
+          role="tabpanel"
+          aria-labelledby={`ranking-tab-${activeTab}`}
+          className="min-w-0 p-4 sm:p-6"
+        >
+          {feedback && !editingItem ? (
+            <div className="mb-5">{feedbackMessage}</div>
+          ) : null}
+
+          {activeTab === "draft" && !draft ? (
+            <div className="py-14 text-center">
+              <PencilLine className="mx-auto h-8 w-8 text-neutral-300" />
+              <h3 className="mt-4 text-base font-semibold">{t.noDraft}</h3>
+              <p className={`mx-auto mt-2 max-w-md ${muted}`}>
+                {t.noDraftDescription}
+              </p>
               <button
                 type="button"
-                onClick={() => void handleCreateDraft()}
-                disabled={Boolean(busyAction) || isPending}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
+                onClick={() => setActiveTab("create")}
+                className={`${primaryButton} mt-6`}
               >
                 <Plus className="h-4 w-4" />
-                Create Empty Draft
+                {t.createButton}
               </button>
-            </article>
+            </div>
+          ) : null}
 
-            <article className="rounded-[28px] border border-neutral-200/80 bg-white/88 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/84">
-              <h3 className="text-2xl font-black tracking-tight text-neutral-900 dark:text-white">Create From AI Output</h3>
-              <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                Copy an AI version into a draft, review it, then publish it.
+          {activeTab === "draft" && draft && section ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-semibold">
+                    {versionName(draft.name, draftVersion?.sourceType)}
+                  </h3>
+                  <p className={`mt-1 ${muted}`}>
+                    {t.updated}: {date(draft.updatedAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void publish(draft.id)}
+                  className={primaryButton}
+                >
+                  {spinner(`publish-${draft.id}`) || (
+                    <Rocket className="h-4 w-4" />
+                  )}
+                  {t.publish}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2" aria-label={t.groups}>
+                {sections.map((group) => (
+                  <button
+                    type="button"
+                    key={group.key}
+                    aria-pressed={section.key === group.key}
+                    onClick={() => setActiveSection(group.key)}
+                    className={`rounded-xl border px-3.5 py-2 text-sm transition ${section.key === group.key ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-900"}`}
+                  >
+                    {groupTitle(group.key)}
+                    <span className="ml-2 opacity-60">
+                      {count(group.items.length)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-base font-semibold">
+                    {groupTitle(section.key)}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void addItem()}
+                  className={button}
+                >
+                  {spinner("add") || <Plus className="h-4 w-4" />}
+                  {t.addItem}
+                </button>
+              </div>
+              {!section.items.length ? (
+                <div className="rounded-xl border border-dashed border-neutral-200 py-12 text-center dark:border-neutral-700">
+                  <h4 className="font-medium">{t.emptyGroup}</h4>
+                  <p className={`mx-auto mt-2 max-w-sm px-4 ${muted}`}>
+                    {t.emptyGroupDescription}
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+                  <table className="w-full min-w-[780px] text-left text-sm">
+                    <thead className="bg-neutral-50 text-xs text-neutral-500 dark:bg-neutral-900">
+                      <tr>
+                        <th scope="col" className="w-12 px-4 py-3">
+                          #
+                        </th>
+                        <th scope="col" className="px-4 py-3 font-medium">
+                          {t.title}
+                        </th>
+                        <th scope="col" className="px-4 py-3 font-medium">
+                          {t.query}
+                        </th>
+                        <th scope="col" className="px-4 py-3 font-medium">
+                          {t.score}
+                        </th>
+                        <th scope="col" className="px-4 py-3 font-medium">
+                          {t.status}
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-4 py-3 text-right font-medium"
+                        >
+                          {t.actions}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                      {section.items.map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="transition hover:bg-neutral-50/70 dark:hover:bg-neutral-900/40"
+                        >
+                          <td className="px-4 py-4 tabular-nums text-neutral-400">
+                            {count(index + 1)}
+                          </td>
+                          <td className="max-w-64 px-4 py-4">
+                            <div
+                              className="truncate font-medium"
+                              title={itemTitle(item.title)}
+                            >
+                              {itemTitle(item.title)}
+                            </div>
+                            {item.displayTime ? (
+                              <div className="mt-1 text-xs text-neutral-500">
+                                {item.displayTime}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td
+                            className="max-w-52 truncate px-4 py-4 text-neutral-500"
+                            title={
+                              item.query === "New Ranking Item"
+                                ? t.newItem
+                                : item.query
+                            }
+                          >
+                            {item.query === "New Ranking Item"
+                              ? t.newItem
+                              : item.query}
+                          </td>
+                          <td className="px-4 py-4 font-semibold tabular-nums">
+                            {new Intl.NumberFormat(locale, {
+                              maximumFractionDigits: 1,
+                            }).format(item.score)}
+                          </td>
+                          <td className="px-4 py-4">
+                            <span
+                              className={`whitespace-nowrap rounded-md px-2 py-1 text-xs ${item.hidden ? "bg-neutral-100 text-neutral-500 dark:bg-neutral-800" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"}`}
+                            >
+                              {item.hidden ? t.hidden : t.visible}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex justify-end gap-1">
+                              <button
+                                type="button"
+                                disabled={busy || index === 0}
+                                onClick={() => void move(item.id, "up")}
+                                className={`${button} min-h-8 p-2`}
+                                title={t.moveUp}
+                                aria-label={`${t.moveUp}: ${itemTitle(item.title)}`}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={
+                                  busy || index === section.items.length - 1
+                                }
+                                onClick={() => void move(item.id, "down")}
+                                className={`${button} min-h-8 p-2`}
+                                title={t.moveDown}
+                                aria-label={`${t.moveDown}: ${itemTitle(item.title)}`}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => editItem(item)}
+                                className={`${button} min-h-8 p-2`}
+                                title={t.edit}
+                                aria-label={`${t.edit}: ${itemTitle(item.title)}`}
+                              >
+                                <PencilLine className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void remove(item.id)}
+                                className={`${button} min-h-8 p-2 text-red-600 hover:border-red-200 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30`}
+                                title={t.delete}
+                                aria-label={`${t.delete}: ${itemTitle(item.title)}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="text-xs text-neutral-400">
+                {itemCount(section.items.length)}
               </p>
-              <div className="mt-6 rounded-[24px] border border-neutral-200 bg-neutral-50/80 p-5 dark:border-neutral-800 dark:bg-neutral-900/55">
+            </div>
+          ) : null}
+
+          {activeTab === "published" ? (
+            liveVersion ? (
+              <div className="min-w-0">
+                <div className="space-y-5">
+                  <div className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600">
+                    <CheckCircle2 className="h-4 w-4" />
+                    {t.published}
+                  </div>
+                  <h3 className="text-xl font-semibold tracking-tight">
+                    {versionName(liveVersion.name, liveVersion.sourceType)}
+                  </h3>
+                  <dl className="space-y-4">
+                    {[
+                      [t.generated, date(liveVersion.generatedAt)],
+                      [t.publishedAt, date(liveVersion.publishedAt)],
+                      [t.operator, liveVersion.operator || t.system],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-xs text-neutral-500">{label}</dt>
+                        <dd className="mt-1 break-words text-sm">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={`/rankings?lang=${language}`}
+                      className={button}
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {t.preview}
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void clone(liveVersion.id)}
+                      className={primaryButton}
+                    >
+                      {spinner(`clone-${liveVersion.id}`) || (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {t.clone}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="py-14 text-center">
+                <Rocket className="mx-auto h-8 w-8 text-neutral-300" />
+                <h3 className="mt-4 font-semibold">{t.noLive}</h3>
+                <p className={`mx-auto mt-2 max-w-md ${muted}`}>
+                  {t.noLiveDescription}
+                </p>
+                <button
+                  type="button"
+                  className={`${primaryButton} mt-6`}
+                  onClick={() => setActiveTab("create")}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t.createButton}
+                </button>
+              </div>
+            )
+          ) : null}
+
+          {activeTab === "versions" ? (
+            <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
+              <div>
+                <div className="mb-5 flex items-center gap-3">
+                  <History className="h-5 w-5 shrink-0 text-neutral-400" />
+                  <div>
+                    <h3 className="font-semibold">{t.versions}</h3>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {versions.length ? (
+                    versions.map((version) => (
+                      <button
+                        type="button"
+                        key={version.id}
+                        onClick={() => setSelectedVersionId(version.id)}
+                        aria-pressed={selectedVersion?.id === version.id}
+                        className={`block w-full rounded-xl border p-4 text-left transition ${selectedVersion?.id === version.id ? "border-emerald-400 bg-emerald-50/40 dark:border-emerald-800 dark:bg-emerald-950/20" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"}`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="min-w-0 break-words text-sm font-semibold">
+                            {versionName(version.name, version.sourceType)}
+                          </span>
+                          {badge(version.statusCode)}
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-500">
+                          <span>{sourceLabel(version.sourceType)}</span>
+                          <span>{date(version.updatedAt)}</span>
+                        </div>
+                      </button>
+                    ))
+                  ) : (
+                    <div
+                      className={`rounded-xl border border-dashed border-neutral-200 p-8 text-center dark:border-neutral-700 ${muted}`}
+                    >
+                      {t.noVersions}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {selectedVersion ? (
+                <aside className="rounded-xl bg-neutral-50 p-5 dark:bg-neutral-900">
+                  <p className="text-xs font-medium text-neutral-500">
+                    {t.details}
+                  </p>
+                  <h4 className="mt-3 break-words text-lg font-semibold">
+                    {versionName(
+                      selectedVersion.name,
+                      selectedVersion.sourceType,
+                    )}
+                  </h4>
+                  <dl className="mt-5 space-y-4">
+                    {[
+                      [t.source, sourceLabel(selectedVersion.sourceType)],
+                      [t.status, statusLabel(selectedVersion.statusCode)],
+                      [
+                        t.period,
+                        new Intl.DateTimeFormat(locale, {
+                          year: "numeric",
+                          month: "long",
+                        }).format(
+                          new Date(
+                            selectedVersion.year,
+                            selectedVersion.month - 1,
+                            1,
+                          ),
+                        ),
+                      ],
+                      [t.generated, date(selectedVersion.generatedAt)],
+                      [t.publishedAt, date(selectedVersion.publishedAt)],
+                      [t.operator, selectedVersion.operator || t.system],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-xs text-neutral-500">{label}</dt>
+                        <dd className="mt-1 break-words text-sm">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="mt-6 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void clone(selectedVersion.id)}
+                      className={button}
+                    >
+                      {spinner(`clone-${selectedVersion.id}`) || (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {t.clone}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        busy || selectedVersion.statusCode === "published"
+                      }
+                      onClick={() => void publish(selectedVersion.id)}
+                      className={primaryButton}
+                    >
+                      {spinner(`publish-${selectedVersion.id}`) || (
+                        <Rocket className="h-4 w-4" />
+                      )}
+                      {t.publish}
+                    </button>
+                  </div>
+                </aside>
+              ) : null}
+            </div>
+          ) : null}
+
+          {activeTab === "create" ? (
+            <div className="grid gap-8 lg:grid-cols-2">
+              <form
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  createDraft();
+                }}
+              >
+                <div className="mb-6 flex items-center gap-3">
+                  <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 dark:bg-emerald-950/40">
+                    <Plus className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{t.createManual}</h3>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <label
+                    className="block text-sm font-medium"
+                    htmlFor="ranking-version-name"
+                  >
+                    {t.versionName}
+                    <input
+                      id="ranking-version-name"
+                      value={createName}
+                      onChange={(event) => setCreateName(event.target.value)}
+                      placeholder={t.versionPlaceholder}
+                      className={`mt-2 ${input}`}
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <label
+                      className="block text-sm font-medium"
+                      htmlFor="ranking-year"
+                    >
+                      {t.year}
+                      <input
+                        id="ranking-year"
+                        type="number"
+                        min="2000"
+                        max="2100"
+                        step="1"
+                        value={createYear}
+                        onChange={(event) => setCreateYear(event.target.value)}
+                        className={`mt-2 ${input}`}
+                      />
+                    </label>
+                    <label
+                      className="block text-sm font-medium"
+                      htmlFor="ranking-month"
+                    >
+                      {t.month}
+                      <Select
+                        id="ranking-month"
+                        value={createMonth}
+                        onValueChange={value => setCreateMonth(value)}
+                        className={`mt-2 ${input}`}
+                      >
+                        {Array.from({ length: 12 }, (_, month) => (
+                          <option key={month} value={month + 1}>
+                            {new Intl.DateTimeFormat(locale, {
+                              month: "long",
+                            }).format(new Date(2026, month, 1))}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className={`${primaryButton} mt-2`}
+                  >
+                    {spinner("create") || <Plus className="h-4 w-4" />}
+                    {t.createButton}
+                  </button>
+                </div>
+              </form>
+              <article className="rounded-xl border border-neutral-200 bg-neutral-50 p-5 dark:border-neutral-800 dark:bg-neutral-900">
+                <div className="flex items-center gap-3">
+                  <Sparkles className="h-5 w-5 shrink-0 text-emerald-600" />
+                  <div>
+                    <h3 className="font-semibold">{t.createAi}</h3>
+                  </div>
+                </div>
                 {latestAiVersion ? (
-                  <>
-                    <div className="text-base font-semibold text-neutral-900 dark:text-white">{latestAiVersion.name}</div>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                      Generated at {latestAiVersion.generatedAt}. Cloning it will create a new editable draft and will not change the live version.
+                  <div className="mt-6 border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                    <h4 className="font-medium">
+                      {versionName(
+                        latestAiVersion.name,
+                        latestAiVersion.sourceType,
+                      )}
+                    </h4>
+                    <p className={`mt-2 ${muted}`}>
+                      {t.generated}: {date(latestAiVersion.generatedAt)}
                     </p>
                     <button
                       type="button"
-                      onClick={() => void handleClone(latestAiVersion.id)}
-                      disabled={!isPersistedId(latestAiVersion.id) || Boolean(busyAction) || isPending}
-                      className="mt-5 inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-60 dark:border-neutral-800 dark:text-neutral-200"
+                      disabled={busy}
+                      onClick={() => void clone(latestAiVersion.id)}
+                      className={`${button} mt-5`}
                     >
-                      <Copy className="h-4 w-4" />
-                      Clone Into Draft
+                      {spinner(`clone-${latestAiVersion.id}`) || (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {t.clone}
                     </button>
-                  </>
+                  </div>
                 ) : (
-                  <p className="text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                    No AI-generated version is available yet. Run the ranking sync first, then return here to clone it into a draft.
+                  <p
+                    className={`mt-6 rounded-xl border border-dashed border-neutral-300 p-4 dark:border-neutral-700 ${muted}`}
+                  >
+                    {t.noAi}
                   </p>
                 )}
-              </div>
-            </article>
-          </motion.section>
-        ) : null}
-      </AnimatePresence>
+              </article>
+            </div>
+          ) : null}
+        </div>
+      </section>
 
-      <AnimatePresence>
-        {editingItem ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/45 px-4 py-6"
+      {editingItem ? (
+        <dialog
+          ref={dialogRef}
+          aria-labelledby="ranking-edit-title"
+          onCancel={() => setEditingItem(null)}
+          className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-black/50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+        >
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveItem();
+            }}
           >
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 20, opacity: 0 }}
-              className="mx-auto max-w-2xl rounded-[32px] border border-neutral-200/80 bg-white/96 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/94"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-neutral-500 dark:text-neutral-400">Edit Draft Item</p>
-                  <h3 className="mt-2 text-2xl font-black tracking-tight text-neutral-900 dark:text-white">{editingItem.title || "Draft Item"}</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingItem(null)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-neutral-200 text-neutral-700 dark:border-neutral-800 dark:text-neutral-200"
+            <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-5 dark:border-neutral-800">
+              <h3 id="ranking-edit-title" className="text-lg font-semibold">
+                {editingItem.id === "new" ? t.addItem : t.editItem}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                disabled={busy}
+                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                aria-label={t.close}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-4 p-6">
+              {feedback?.tone === "error" ? feedbackMessage : null}
+              <label
+                className="block text-sm font-medium"
+                htmlFor="ranking-item-title"
+              >
+                {t.title}
+                <input
+                  ref={firstFieldRef}
+                  id="ranking-item-title"
+                  value={editingItem.title}
+                  onChange={(event) =>
+                    setEditingItem({
+                      ...editingItem,
+                      title: event.target.value,
+                    })
+                  }
+                  className={`mt-2 ${input}`}
+                />
+              </label>
+              <label
+                className="block text-sm font-medium"
+                htmlFor="ranking-item-query"
+              >
+                {t.query}
+                <input
+                  id="ranking-item-query"
+                  value={editingItem.query}
+                  onChange={(event) =>
+                    setEditingItem({
+                      ...editingItem,
+                      query: event.target.value,
+                    })
+                  }
+                  className={`mt-2 ${input}`}
+                />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="ranking-item-score"
                 >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold text-neutral-700 dark:text-neutral-200">Title</label>
+                  {t.score}
                   <input
-                    value={editingItem.title}
-                    onChange={(event) =>
-                      setEditingItem((current) => (current ? { ...current, title: event.target.value } : current))
-                    }
-                    className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold text-neutral-700 dark:text-neutral-200">Query</label>
-                  <input
-                    value={editingItem.query}
-                    onChange={(event) =>
-                      setEditingItem((current) => (current ? { ...current, query: event.target.value } : current))
-                    }
-                    className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-neutral-700 dark:text-neutral-200">Score</label>
-                  <input
+                    id="ranking-item-score"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
                     value={editingItem.score}
                     onChange={(event) =>
-                      setEditingItem((current) => (current ? { ...current, score: event.target.value } : current))
+                      setEditingItem({
+                        ...editingItem,
+                        score: event.target.value,
+                      })
                     }
-                    className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
+                    className={`mt-2 ${input}`}
                   />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-neutral-700 dark:text-neutral-200">Display Time</label>
+                </label>
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="ranking-item-time"
+                >
+                  {t.displayTime}
                   <input
+                    id="ranking-item-time"
+                    placeholder={t.optional}
                     value={editingItem.displayTime}
                     onChange={(event) =>
-                      setEditingItem((current) => (current ? { ...current, displayTime: event.target.value } : current))
+                      setEditingItem({
+                        ...editingItem,
+                        displayTime: event.target.value,
+                      })
                     }
-                    className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                    placeholder="Optional"
+                    className={`mt-2 ${input}`}
                   />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold text-neutral-700 dark:text-neutral-200">Source URL</label>
-                  <input
-                    value={editingItem.sourceUrl}
-                    onChange={(event) =>
-                      setEditingItem((current) => (current ? { ...current, sourceUrl: event.target.value } : current))
-                    }
-                    className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
-                    placeholder="https://..."
-                  />
-                </div>
+                </label>
               </div>
-
-              <label className="mt-5 flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/80 px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900/55">
+              <label
+                className="block text-sm font-medium"
+                htmlFor="ranking-item-url"
+              >
+                {t.sourceUrl}
+                <input
+                  id="ranking-item-url"
+                  type="url"
+                  placeholder="https://…"
+                  value={editingItem.sourceUrl}
+                  onChange={(event) =>
+                    setEditingItem({
+                      ...editingItem,
+                      sourceUrl: event.target.value,
+                    })
+                  }
+                  className={`mt-2 ${input}`}
+                />
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-neutral-50 p-4 text-sm leading-6 dark:bg-neutral-900">
                 <input
                   type="checkbox"
                   checked={editingItem.hidden}
                   onChange={(event) =>
-                    setEditingItem((current) => (current ? { ...current, hidden: event.target.checked } : current))
+                    setEditingItem({
+                      ...editingItem,
+                      hidden: event.target.checked,
+                    })
                   }
+                  className="mt-1 accent-emerald-600"
                 />
-                Hide this item from the public live dataset after publish
+                {t.hideItem}
               </label>
-
-              <div className="mt-6 flex flex-wrap justify-end gap-3">
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-6 py-4 dark:border-neutral-800">
+              {editingItem.id !== "new" ? (
                 <button
                   type="button"
-                  onClick={() => void handleDeleteItem(editingItem.id)}
-                  disabled={!isPersistedId(editingItem.id) || Boolean(busyAction) || isPending}
-                  className="inline-flex items-center gap-2 rounded-full border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 disabled:opacity-60 dark:border-red-500/25 dark:text-red-300"
+                  disabled={busy}
+                  onClick={() => void remove(editingItem.id)}
+                  className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-red-600 disabled:opacity-40 dark:text-red-400"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete
+                  {t.delete}
                 </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => setEditingItem(null)}
-                  className="rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 dark:border-neutral-800 dark:text-neutral-200"
+                  className={button}
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveItem()}
-                  disabled={!editingItem || !isPersistedId(editingItem.id) || Boolean(busyAction) || isPending}
-                  className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
-                >
-                  <Save className="h-4 w-4" />
-                  Save Item
+                <button type="submit" disabled={busy} className={primaryButton}>
+                  {spinner(`save-${editingItem.id}`) || (
+                    <Save className="h-4 w-4" />
+                  )}
+                  {t.save}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            </div>
+          </form>
+        </dialog>
+      ) : null}
     </div>
   );
 }

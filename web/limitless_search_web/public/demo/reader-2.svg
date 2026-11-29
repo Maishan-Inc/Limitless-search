@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" fill="none">
+  <!-- Original illustration for the Limitless Search reader demo. -->
+  <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V8" stroke="#111" stroke-width="1" opacity=".22"/></pattern></defs>
+  <rect width="700" height="980" fill="#fff"/>
+  <g stroke="#171717" stroke-width="3" stroke-linejoin="round">
+    <rect x="28" y="28" width="644" height="280" fill="#fff"/>
+    <path d="m30 30 220 50 204 9 218-44v263H28z" fill="url(#hatch)"/>
+    <path d="M44 172c49-33 92-58 148-68l169 21 41 31-40 11-88-7-56 36-69 44-105 10" fill="#fff"/>
+    <path d="m219 131 89 4m-102 20 78 1m-90 14 59-1m-79 20 35-4" stroke-width="2"/>
+    <path d="m392 77 29-9 46 25 3 90-67 19-24-28 21-40-2-23-27-11" fill="#fff"/>
+    <circle cx="431" cy="140" r="22" fill="#171717"/>
+    <path d="m440 121 14-42m-7 78 18 52" stroke-width="6"/>
+    <rect x="28" y="330" width="644" height="420" fill="#171717"/>
+    <g stroke="#fff" stroke-width="1">
+      <path d="m42 347 237 95m-230 61 204 12m-196 149 202-101m402-214-235 96m231 56-187 13m190 160-205-109m-98-216 19 76m-2 300 1 62"/>
+      <path d="m107 385 13 0m-6-7v14m443 224h16m-8-8v16m-438 95h15m-7-7v14m450-337h12m-6-6v12m-47 68h7m-3-3v7m-394 83h7m-3-3v7"/>
+      <circle cx="566" cy="445" r="2" fill="#fff"/><circle cx="121" cy="596" r="2" fill="#fff"/><circle cx="477" cy="692" r="2" fill="#fff"/>
+    </g>
+    <path d="m212 652 4-213 136-45 144 48 9 210-149-40z" fill="#fff" stroke="#fff" stroke-width="7"/>
+    <path d="m352 415 1 174m-118-132 97-30v161l-97 28zm139-29 102 28v161l-102-27z" fill="#171717"/>
+    <path d="m249 476 55-17m-55 43 55-17m-55 43 55-17m-55 43 55-17m84-75 68 19m-68 7 68 19m-68 7 68 19m-68 7 68 19" stroke="#fff" stroke-width="1.5"/>
+    <path d="m319 718 5-87 14-21 31 1 10 22 6 85m-49-61-4 60m35-59 4 59" fill="#171717" stroke="#fff"/>
+    <circle cx="354" cy="592" r="18" fill="#fff"/>
+    <path d="m337 580 8-9 20 2 7 12-20-5-15 6" fill="#171717"/>
+    <rect x="28" y="772" width="644" height="180" fill="#fff"/>
+    <path d="M114 866c49-51 120-57 176-1-62 34-119 33-176 1zm292-1c50-50 115-53 170 2-59 33-120 32-170-2z" fill="url(#hatch)"/>
+    <path d="M134 865c40-29 81-34 130 0-39 25-85 26-130 0zm294 1c40-31 84-33 125 1-38 24-78 23-125-1z" fill="#fff"/>
+    <ellipse cx="201" cy="861" rx="16" ry="24" fill="#171717"/><ellipse cx="489" cy="862" rx="16" ry="24" fill="#171717"/>
+    <circle cx="207" cy="852" r="6" fill="#fff" stroke="none"/><circle cx="495" cy="853" r="6" fill="#fff" stroke="none"/>
+    <path d="m343 848-8 43 18 3M132 820c33-12 69-12 112-1m189 2c32-12 70-12 110 1"/>
+  </g>
+</svg>

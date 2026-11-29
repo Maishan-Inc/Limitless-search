@@ -1,0 +1,126 @@
+[
+  {
+    "file": "dongman-positive.html",
+    "sourceFile": "dongman-positive.body",
+    "requestedUrl": "https://www.dongmanmanhua.cn/search?keyword=女儿",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "be52704fa341665cc5a2d6b6e1f29719cde9dd34bc4c99e30e7ebe9e66472131",
+    "fixtureSha256": "6f5f2bf7b487ad96cd1023cf10ad6dc450ab4b9c68852b9b10e975327b0254c2",
+    "extraction": "Real search container; dongman retains two real ranking entries outside it. Scripts, event handlers, tracking attributes and image signatures removed."
+  },
+  {
+    "file": "dongman-empty.html",
+    "sourceFile": "dongman-empty.body",
+    "requestedUrl": "https://www.dongmanmanhua.cn/search?keyword=zzLimitlessMangaNoMatch20261122zz",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "c6e4ef79d56b78bfbaa4e6054aac4ae94578b975c10ebb3933c19a27bb3408d5",
+    "fixtureSha256": "084dc64775d86a0d715d830afb8e8578e04cd2c20afea2c3eecd705f6366c76e",
+    "extraction": "Real search container; dongman retains two real ranking entries outside it. Scripts, event handlers, tracking attributes and image signatures removed."
+  },
+  {
+    "file": "tonarinoyj-positive.html",
+    "sourceFile": "tonarinoyj-positive.body",
+    "requestedUrl": "https://tonarinoyj.jp/search?q=ワンパンマン",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "48b5eea90ad93f0e9b24d36e71831833e366133e1abdc6ff6e32fe4039e2abc0",
+    "fixtureSha256": "9af4b3d898b33740740c9c3e50cec78c5b00fe7f46b0d98773244596de74e279",
+    "extraction": "Real series-search result container and real keyword/no-match structure. Scripts, event handlers, tracking attributes and image query signatures removed."
+  },
+  {
+    "file": "tonarinoyj-empty.html",
+    "sourceFile": "tonarinoyj-empty.body",
+    "requestedUrl": "https://tonarinoyj.jp/search?q=zzLimitlessMangaNoMatch20261122zz",
+    "status": 404,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "7a4be121f67130151238b38db2f6814ce9cd2cbee929692990c64dbe18a1ac5b",
+    "fixtureSha256": "5326f0af65a980d231230c591af24bf67edcfd5b087df90f012fcfedf3e8b1a8",
+    "extraction": "Real series-search result container and real keyword/no-match structure. Scripts, event handlers, tracking attributes and image query signatures removed."
+  },
+  {
+    "file": "ganganonline-index.html",
+    "sourceFile": "ganganonline-index.body",
+    "requestedUrl": "https://www.ganganonline.com/search",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "b29bbd1a61f70c935abc51838170ff25ab298ab49d777065704a48258ded9902",
+    "fixtureSha256": "f1a03c4b7aaf89042acb9583124251470668088ef80395a5e2b1c9ee9d741a70",
+    "extraction": "Complete real titleLinks index. Unrelated Next configuration removed; signed image query strings removed. Catalog size is an observation, not an implementation constant."
+  },
+  {
+    "file": "ganma-positive.html",
+    "sourceFile": "ganma-positive.body",
+    "requestedUrl": "https://ganma.jp/web/search?keyword=おうち彼氏",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "78ebab35bc6ab87baf71102f0ae5397ff7be35c99eb86cbdc02fd9bef528ba6a",
+    "fixtureSha256": "87abb8ccef5953935ae72506e7acbaf2876ab0cf64bd08dd178f1a6205373750",
+    "extraction": "Real search script path, Flight component search-promise reference and actual SearchComicResultsConnection. Only public Magazine search fields retained; signed image query strings removed. Cursor retained as an opaque public pagination value."
+  },
+  {
+    "file": "ganma-empty.html",
+    "sourceFile": "ganma-empty.body",
+    "requestedUrl": "https://ganma.jp/web/search?keyword=zzLimitlessMangaNoMatch20261122zz",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "4636d4778705602c35ab06d7557754226b5975f949fbc035f5e4543d6c4fa37d",
+    "fixtureSha256": "88bfed7b3e087faaf005606d1b186c1f956797c69a355c5f3ed085e0ca64290b",
+    "extraction": "Real search script path, Flight component search-promise reference and actual SearchComicResultsConnection. Only public Magazine search fields retained; signed image query strings removed. Cursor retained as an opaque public pagination value."
+  },
+  {
+    "file": "ganma-search-action.js.txt",
+    "sourceFile": "ganma-search-page.js",
+    "capturedOn": "2026-11-22",
+    "originalSha256": "2abc69e4c43d30a127ea0039df5659cb2aadbcca14622e49f652c47c52abfd60",
+    "fixtureSha256": "571a2adca12fbe10e1ac7abfd0c875c416ef4a83e094e9c4355ba69d1526699d",
+    "extraction": "Actual createServerReference expression from the official search client chunk; data text only, never executed."
+  },
+  {
+    "file": "ganma-action-first.txt",
+    "sourceFile": "ganma-action-first.body",
+    "capturedOn": "2026-11-22",
+    "originalSha256": "d6eac00da66a5d32c352eeb898c4b3abfc19b65124ef136faf999ff7aa7b951b",
+    "fixtureSha256": "8bf09dbea557be6b5d25bc03ba972e34b5bf58cdcaeccfc56529b99d0ff30a1e",
+    "extraction": "Actual public Server Action return-reference and connection; unrelated Flight data removed, only public search fields retained, signed image query strings removed."
+  },
+  {
+    "file": "ganma-action-next.txt",
+    "sourceFile": "ganma-action-next.body",
+    "capturedOn": "2026-11-22",
+    "originalSha256": "8351f95c58c6bab35828a84fdef414865bd3934096fc1dea89dacc7471bb55a8",
+    "fixtureSha256": "58968b3429e6a902bc5a5ad58553ebcc2b2c7479d358bdae3efece6e8d31617e",
+    "extraction": "Actual public Server Action return-reference and connection; unrelated Flight data removed, only public search fields retained, signed image query strings removed."
+  },
+  {
+    "file": "mangaplus-eng-geo.bin",
+    "sourceFile": "mangaplus-eng.bin",
+    "requestedUrl": "https://jumpg-webapi.tokyo-cdn.com/api/title_list/all_v3?avif_enable=no&type=serializing&lang=eng&clang=eng",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "fixtureSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "extraction": "Unmodified real 4-byte Protobuf GEOIP_BLOCKING response. No successful live catalog was available in this network."
+  },
+  {
+    "file": "mangaplus-fra-geo.bin",
+    "sourceFile": "mangaplus-fra.bin",
+    "requestedUrl": "https://jumpg-webapi.tokyo-cdn.com/api/title_list/all_v3?avif_enable=no&type=serializing&lang=fra&clang=fra",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "fixtureSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "extraction": "Unmodified real 4-byte Protobuf GEOIP_BLOCKING response. No successful live catalog was available in this network."
+  },
+  {
+    "file": "mangaplus-rus-geo.bin",
+    "sourceFile": "mangaplus-rus.bin",
+    "requestedUrl": "https://jumpg-webapi.tokyo-cdn.com/api/title_list/all_v3?avif_enable=no&type=serializing&lang=rus&clang=rus",
+    "status": 200,
+    "capturedOn": "2026-11-22",
+    "originalSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "fixtureSha256": "f0a6ee7bee5460b97612d2045ac7d6a5541c4b3c9731301ce52d57eb49a6f625",
+    "extraction": "Unmodified real 4-byte Protobuf GEOIP_BLOCKING response. No successful live catalog was available in this network."
+  }
+]

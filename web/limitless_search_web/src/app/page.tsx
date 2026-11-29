@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import HomeClient from "@/components/home-client";
-import { LanguageInitializer } from "@/components/language-initializer";
-import { getSettingValue, settingDefinitions } from "@/lib/app-settings";
-import { detectPreferredLanguage, languageToLocale, normalizeLanguage } from "@/lib/i18n";
+import HomeClient from "@/components/unified-home-client";
+import { getAdminPath, getSettingValue, settingDefinitions } from "@/lib/app-settings";
+import { novelBasePath, novelHref } from "@/lib/novels/routes";
+import { mangaBasePath } from "@/lib/manga/routes";
+import { LANGUAGE_STORAGE_KEY, languageToLocale, resolveLanguagePreference } from "@/lib/i18n";
+import { getPublicCopy } from "@/lib/public-i18n";
 import { isInstalled } from "@/lib/install-state";
 import { readRankingDataset } from "@/lib/rankings";
-import { rankingsEnabled, rankingsNavEnabled } from "@/lib/rankings-config";
+import { rankingsEnabled } from "@/lib/rankings-config";
+import { novelCopy } from "@/lib/novels/copy";
+import { mangaCopy } from "@/lib/manga-i18n";
+import { siteCopy } from "@/lib/site-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -20,106 +25,122 @@ type LangConfig = {
   ogLocale: string;
 };
 
+type HomeSearchParams = { book?: string; chapter?: string; lang?: string; q?: string; auto?: string; type?: string; contentLanguage?: string; draft?: string };
+
 const langMap: Record<string, LangConfig> = {
   "zh-CN": {
-    title: "Limitless Search | 无限搜索",
-    description: "免费搜索动漫与网盘资源，无需登录，快速聚合多平台结果。",
-    keywords: ["免费搜索动漫", "搜索动漫", "免费动漫", "无需登录", "网盘搜索", "动漫搜索"],
+    title: "Limitless Search 无限搜索",
+    description: "免费搜索网盘资源与多语漫画 无需登录 内置在线阅读器与本地书架",
+    keywords: ["网盘搜索", "漫画搜索", "免费漫画", "无需登录", "在线阅读器", "本地书架"],
     ogLocale: "zh_CN",
   },
   "zh-TW": {
-    title: "Limitless Search | 無限搜尋",
-    description: "免費搜尋動漫與網盤資源，無需登入，快速聚合多平台結果。",
-    keywords: ["免費搜尋動漫", "搜尋動漫", "免費動漫", "無需登入", "網盤搜尋", "動漫搜尋"],
+    title: "Limitless Search 無限搜尋",
+    description: "免費搜尋網盤資源與多語漫畫 無需登入 內建線上閱讀器與本地書架",
+    keywords: ["網盤搜尋", "漫畫搜尋", "免費漫畫", "無需登入", "線上閱讀器", "本地書架"],
     ogLocale: "zh_TW",
   },
   en: {
-    title: "Limitless Search | Anime Search",
-    description: "Free anime and netdisk search with no login required, fast multi-source results.",
-    keywords: ["anime search", "free anime", "no login", "netdisk search", "anime resources"],
+    title: "Limitless Search Cloud and Manga Search",
+    description: "Search cloud resources and multilingual manga without logging in Read online and keep a local bookshelf",
+    keywords: ["manga search", "cloud search", "online reader", "no login", "local bookshelf"],
     ogLocale: "en_US",
   },
   ja: {
-    title: "Limitless Search | アニメ検索",
-    description: "無料でアニメとクラウド資源を検索、ログイン不要、複数ソースを高速統合。",
-    keywords: ["アニメ検索", "無料アニメ", "ログイン不要", "クラウド検索"],
+    title: "Limitless Search 漫画 クラウド検索",
+    description: "ログイン不要でクラウド資料と多言語の漫画を検索 オンラインリーダーと端末の本棚を利用できます",
+    keywords: ["漫画検索", "オンラインリーダー", "ログイン不要", "クラウド検索"],
     ogLocale: "ja_JP",
   },
   ru: {
-    title: "Limitless Search | Поиск аниме",
-    description: "Бесплатный поиск аниме и облачных ресурсов без входа, быстрые результаты.",
-    keywords: ["поиск аниме", "бесплатное аниме", "без входа", "поиск облака"],
+    title: "Limitless Search Поиск манги и облачных ресурсов",
+    description: "Поиск облачных ресурсов и манги на разных языках без входа Онлайн-чтение и локальная книжная полка",
+    keywords: ["поиск манги", "чтение онлайн", "без входа", "облачный поиск"],
     ogLocale: "ru_RU",
   },
   fr: {
-    title: "Limitless Search | Recherche Anime",
-    description: "Recherche gratuite d'anime et de ressources cloud sans connexion, résultats rapides.",
-    keywords: ["recherche anime", "anime gratuit", "sans connexion", "recherche cloud"],
+    title: "Limitless Search Recherche cloud et manga",
+    description: "Recherchez des ressources cloud et des mangas multilingues sans connexion Lecteur en ligne et bibliothèque locale",
+    keywords: ["recherche manga", "lecture en ligne", "sans connexion", "recherche cloud"],
     ogLocale: "fr_FR",
   },
 };
 
-const resolveLang = (value?: string) => languageToLocale(normalizeLanguage(value));
-
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams?: Promise<{ lang?: string; q?: string; auto?: string }>;
+  searchParams?: Promise<HomeSearchParams>;
 }): Promise<Metadata> {
   const params = await searchParams;
   const requestHeaders = await headers();
-  const lang = params?.lang
-    ? resolveLang(params.lang)
-    : languageToLocale(detectPreferredLanguage(requestHeaders.get("accept-language")));
+  const cookieStore = await cookies();
+  const language = resolveLanguagePreference(params?.lang, cookieStore.get(LANGUAGE_STORAGE_KEY)?.value, requestHeaders.get("accept-language"));
+  const lang = languageToLocale(language);
   const config = langMap[lang];
-  const langParam = `?lang=${encodeURIComponent(lang)}`;
+  const mangaMode = params?.type === "manga";
+  const novelMode = params?.type === "novel";
+  const modeSuffix = novelMode ? "&type=novel" : mangaMode ? "&type=manga" : "";
+  const defaultTitle = novelMode ? `${novelCopy[language].name} · Limitless Search` : mangaMode ? `${mangaCopy[language].manga} Limitless Search` : config.title;
+  const defaultDescription = mangaMode || novelMode ? siteCopy[language].intro : config.description;
+  const canonicalParams = new URLSearchParams({ lang });
+  if (novelMode) canonicalParams.set("type", "novel");
+  if (mangaMode) canonicalParams.set("type", "manga");
+  const langParam = `?${canonicalParams}`;
   const q = params?.q?.trim();
 
   if (q) {
+    const description = mangaMode || novelMode ? `${q} ${siteCopy[language].intro}` : getPublicCopy(language).searchDescription.replace("{query}", q);
+    const resultParams = new URLSearchParams({ q });
+    if (novelMode) resultParams.set("type", "novel");
+    if (mangaMode) {
+      resultParams.set("type", "manga");
+      if (params?.contentLanguage) resultParams.set("contentLanguage", params.contentLanguage);
+    }
+    const resultUrl = `/?${resultParams}`;
     return {
-      title: `${q} | Limitless Search`,
-      description: `${q} - 进入 Limitless Search 首页并快速搜索相关动漫资源。`,
+      title: `${q} Limitless Search`,
+      description,
       robots: {
-        index: true,
+        index: !mangaMode && !novelMode,
         follow: true,
       },
       alternates: {
-        canonical: `/?q=${encodeURIComponent(q)}`,
+        canonical: resultUrl,
       },
       openGraph: {
-        title: `${q} | Limitless Search`,
-        description: `${q} - 进入 Limitless Search 首页并快速搜索相关动漫资源。`,
-        url: `${siteUrl}/?q=${encodeURIComponent(q)}`,
+        title: `${q} Limitless Search`,
+        description,
+        url: `${siteUrl}${resultUrl}`,
         siteName: "Limitless Search",
         locale: config.ogLocale,
         type: "website",
       },
       twitter: {
         card: "summary",
-        title: `${q} | Limitless Search`,
-        description: `${q} - 进入 Limitless Search 首页并快速搜索相关动漫资源。`,
+        title: `${q} Limitless Search`,
+        description,
       },
     };
   }
 
   return {
-    title: config.title,
-    description: config.description,
+    title: defaultTitle,
+    description: defaultDescription,
     keywords: config.keywords,
     alternates: {
       canonical: `/${langParam}`,
       languages: {
-        "zh-CN": `/?lang=zh-CN`,
-        "zh-TW": `/?lang=zh-TW`,
-        en: `/?lang=en`,
-        ja: `/?lang=ja`,
-        ru: `/?lang=ru`,
-        fr: `/?lang=fr`,
+        "zh-CN": `/?lang=zh-CN${modeSuffix}`,
+        "zh-TW": `/?lang=zh-TW${modeSuffix}`,
+        en: `/?lang=en${modeSuffix}`,
+        ja: `/?lang=ja${modeSuffix}`,
+        ru: `/?lang=ru${modeSuffix}`,
+        fr: `/?lang=fr${modeSuffix}`,
       },
     },
     openGraph: {
-      title: config.title,
-      description: config.description,
+      title: defaultTitle,
+      description: defaultDescription,
       url: `${siteUrl}/${langParam}`,
       siteName: "Limitless Search",
       locale: config.ogLocale,
@@ -130,8 +151,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary",
-      title: config.title,
-      description: config.description,
+      title: defaultTitle,
+      description: defaultDescription,
     },
   };
 }
@@ -139,19 +160,20 @@ export async function generateMetadata({
 export default async function Page({
   searchParams,
 }: {
-  searchParams?: Promise<{ lang?: string; q?: string; auto?: string }>;
+  searchParams?: Promise<HomeSearchParams>;
 }) {
   if (!(await isInstalled())) {
     redirect("/install");
   }
 
   const params = await searchParams;
-  const requestHeaders = await headers();
-  const initialLanguage = params?.lang
-    ? normalizeLanguage(params.lang)
-    : detectPreferredLanguage(requestHeaders.get("accept-language"));
-  const rankingDataset = (await rankingsEnabled()) ? await readRankingDataset() : null;
-  const showRankings = await rankingsNavEnabled();
+  const adminPath = await getAdminPath();
+  const novelPath = novelBasePath(adminPath);
+  if (params?.type === "novel" && typeof params.book === "string" && params.book) {
+    redirect(novelHref(novelPath, params, params.book, params.chapter));
+  }
+  const cloudQuery = params?.q && params.type !== "manga" && params.type !== "novel";
+  const rankingDataset = cloudQuery && await rankingsEnabled() ? await readRankingDataset() : null;
   const captchaProvider = String(await getSettingValue(settingDefinitions.captchaProvider) || "none");
   const runtimeConfig = {
     captchaProvider:
@@ -165,16 +187,15 @@ export default async function Page({
 
   return (
     <>
-      <LanguageInitializer initialLanguage={initialLanguage} />
-      <HomeClient showRankings={showRankings} runtimeConfig={runtimeConfig} />
-      {rankingDataset && params?.q ? (
+      <HomeClient runtimeConfig={runtimeConfig} mangaPath={mangaBasePath(adminPath)} novelPath={novelPath} />
+      {rankingDataset && params?.q && params.type !== "manga" && params.type !== "novel" ? (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SearchResultsPage",
-              name: `${params.q} | Limitless Search`,
+              name: `${params.q} Limitless Search`,
               url: `${siteUrl}/?q=${encodeURIComponent(params.q)}`,
               mainEntity: {
                 "@type": "Thing",

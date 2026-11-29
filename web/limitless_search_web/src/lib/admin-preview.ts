@@ -21,8 +21,26 @@ export type AdminActivity = {
 };
 
 export type AdminDashboardPreview = {
-  summary: AdminSummaryCard[];
-  activities: AdminActivity[];
+  totalVersions: number;
+  draftCount: number;
+  pendingCount: number;
+  liveVersion: {
+    name: string;
+    sourceType: "ai" | "manual" | "clone";
+    publishedAt: string | null;
+    operator: string | null;
+  } | null;
+  recentVersions: Array<{
+    id: string;
+    name: string;
+    sourceType: "ai" | "manual" | "clone";
+    statusCode: "published" | "draft" | "generated";
+    updatedAt: string;
+  }>;
+  lastLoginAt: string | null;
+  aiState: "enabled" | "disabled" | "needsConfiguration";
+  captchaState: "enabled" | "disabled" | "needsConfiguration";
+  automationEnabled: boolean;
 };
 
 export type AdminRankingEntry = {
@@ -82,51 +100,10 @@ export const getAdminBootstrapPreview = (): AdminBootstrapState => {
     captchaProvider: "none",
     siteKeyPresent: true,
     siteKey: "",
-    helperText: "Captcha is managed from PostgreSQL settings after installation.",
+    helperText:
+      "Captcha is managed from PostgreSQL settings after installation.",
   };
 };
-
-export const getAdminDashboardPreview = (): AdminDashboardPreview => ({
-  summary: [
-    {
-      label: "Current Live Version",
-      value: "Spring 2026 Board",
-      hint: "Published. The public /rankings page reads this version.",
-    },
-    {
-      label: "Latest AI Run",
-      value: "Today 03:00",
-      hint: "New runs stay pending review and do not overwrite live data.",
-    },
-    {
-      label: "Drafts",
-      value: "2",
-      hint: "Includes one AI clone and one manual draft.",
-    },
-    {
-      label: "Admin State",
-      value: "PostgreSQL Connected",
-      hint: "Admin auth, sessions, drafts, and published ranking versions persist in PostgreSQL.",
-    },
-  ],
-  activities: [
-    {
-      title: "Monthly draft updated",
-      time: "10 minutes ago",
-      detail: "Added Lazarus and raised Mobile Suit Gundam GQuuuuuuX.",
-    },
-    {
-      title: "AI generation finished",
-      time: "Today 03:08",
-      detail: "Generated four ranking groups and fetched the Bilibili board successfully.",
-    },
-    {
-      title: "Live version published",
-      time: "Yesterday 21:32",
-      detail: "Published by admin@freeanime.org, replacing the previous 2026-03-14 draft.",
-    },
-  ],
-});
 
 export const getAdminRankingWorkspace = (): AdminRankingWorkspace => ({
   currentPublished: {
@@ -144,49 +121,185 @@ export const getAdminRankingWorkspace = (): AdminRankingWorkspace => ({
       {
         key: "yearly",
         title: "Yearly Upcoming",
-        description: "Focuses on high-attention upcoming titles and can be manually corrected.",
+        description:
+          "Focuses on high-attention upcoming titles and can be manually corrected.",
         items: [
-          { id: "y1", title: "Chainsaw Man Reze Arc", score: 94.6, query: "Chainsaw Man Reze Arc", status: "draft", sourceType: "clone" },
-          { id: "y2", title: "Demon Slayer Infinity Castle", score: 93.9, query: "Demon Slayer Infinity Castle", status: "draft", sourceType: "clone" },
-          { id: "y3", title: "Bocchi the Rock Season 2", score: 90.8, query: "Bocchi the Rock Season 2", status: "generated", sourceType: "ai" },
+          {
+            id: "y1",
+            title: "Chainsaw Man Reze Arc",
+            score: 94.6,
+            query: "Chainsaw Man Reze Arc",
+            status: "draft",
+            sourceType: "clone",
+          },
+          {
+            id: "y2",
+            title: "Demon Slayer Infinity Castle",
+            score: 93.9,
+            query: "Demon Slayer Infinity Castle",
+            status: "draft",
+            sourceType: "clone",
+          },
+          {
+            id: "y3",
+            title: "Bocchi the Rock Season 2",
+            score: 90.8,
+            query: "Bocchi the Rock Season 2",
+            status: "generated",
+            sourceType: "ai",
+          },
         ],
       },
       {
         key: "monthly",
         title: "Monthly Seasonal",
-        description: "Focuses on current-month airing shows and allows manual fine tuning.",
+        description:
+          "Focuses on current-month airing shows and allows manual fine tuning.",
         items: [
-          { id: "m1", title: "Mobile Suit Gundam GQuuuuuuX", score: 91.4, query: "Mobile Suit Gundam GQuuuuuuX", status: "draft", sourceType: "clone" },
-          { id: "m2", title: "Lazarus", score: 89.2, query: "Lazarus", status: "published", sourceType: "clone" },
-          { id: "m3", title: "Apocalypse Hotel", score: 86.7, query: "Apocalypse Hotel", status: "generated", sourceType: "ai" },
+          {
+            id: "m1",
+            title: "Mobile Suit Gundam GQuuuuuuX",
+            score: 91.4,
+            query: "Mobile Suit Gundam GQuuuuuuX",
+            status: "draft",
+            sourceType: "clone",
+          },
+          {
+            id: "m2",
+            title: "Lazarus",
+            score: 89.2,
+            query: "Lazarus",
+            status: "published",
+            sourceType: "clone",
+          },
+          {
+            id: "m3",
+            title: "Apocalypse Hotel",
+            score: 86.7,
+            query: "Apocalypse Hotel",
+            status: "generated",
+            sourceType: "ai",
+          },
         ],
       },
       {
         key: "daily",
         title: "Daily Hot",
-        description: "Keeps only released or currently airing titles and supports manual cleanup.",
+        description:
+          "Keeps only released or currently airing titles and supports manual cleanup.",
         items: [
-          { id: "d1", title: "The Apothecary Diaries Season 2", score: 92.8, query: "The Apothecary Diaries Season 2", status: "published", sourceType: "clone" },
-          { id: "d2", title: "Solo Leveling Season 2", score: 90.5, query: "Solo Leveling Season 2", status: "draft", sourceType: "clone" },
-          { id: "d3", title: "BanG Dream! Ave Mujica", score: 88.3, query: "BanG Dream! Ave Mujica", status: "generated", sourceType: "ai" },
+          {
+            id: "d1",
+            title: "The Apothecary Diaries Season 2",
+            score: 92.8,
+            query: "The Apothecary Diaries Season 2",
+            status: "published",
+            sourceType: "clone",
+          },
+          {
+            id: "d2",
+            title: "Solo Leveling Season 2",
+            score: 90.5,
+            query: "Solo Leveling Season 2",
+            status: "draft",
+            sourceType: "clone",
+          },
+          {
+            id: "d3",
+            title: "BanG Dream! Ave Mujica",
+            score: 88.3,
+            query: "BanG Dream! Ave Mujica",
+            status: "generated",
+            sourceType: "ai",
+          },
         ],
       },
       {
         key: "bili_rank",
         title: "Bilibili Board",
-        description: "Auto-fetched results that can be hidden or supplemented manually.",
+        description:
+          "Auto-fetched results that can be hidden or supplemented manually.",
         items: [
-          { id: "b1", title: "Ling Cage Season 2", score: 98.0, query: "Ling Cage Season 2", status: "generated", sourceType: "ai" },
-          { id: "b2", title: "A Record of a Mortal's Journey", score: 94.2, query: "A Record of a Mortal's Journey", status: "generated", sourceType: "ai" },
-          { id: "b3", title: "Tales of Herding Gods", score: 90.4, query: "Tales of Herding Gods", status: "generated", sourceType: "ai" },
+          {
+            id: "b1",
+            title: "Ling Cage Season 2",
+            score: 98.0,
+            query: "Ling Cage Season 2",
+            status: "generated",
+            sourceType: "ai",
+          },
+          {
+            id: "b2",
+            title: "A Record of a Mortal's Journey",
+            score: 94.2,
+            query: "A Record of a Mortal's Journey",
+            status: "generated",
+            sourceType: "ai",
+          },
+          {
+            id: "b3",
+            title: "Tales of Herding Gods",
+            score: 90.4,
+            query: "Tales of Herding Gods",
+            status: "generated",
+            sourceType: "ai",
+          },
         ],
       },
     ],
   },
   versions: [
-    { id: "v20260315-published", name: "Spring 2026 Live", source: "AI Clone", status: "Published", updatedAt: "2026-03-15 09:20", sourceType: "clone", statusCode: "published", year: 2026, month: 3, generatedAt: "2026-03-15 03:08", publishedAt: "2026-03-15 09:20", operator: "admin@freeanime.org" },
-    { id: "v20260315-draft", name: "Spring 2026 Review Draft", source: "AI Clone", status: "Draft", updatedAt: "2026-03-15 10:18", sourceType: "clone", statusCode: "draft", year: 2026, month: 3, generatedAt: "2026-03-15 03:08", operator: "admin@freeanime.org" },
-    { id: "v20260315-ai", name: "AI Run 2026-03-15 03:08", source: "AI Generated", status: "Pending", updatedAt: "2026-03-15 03:08", sourceType: "ai", statusCode: "generated", year: 2026, month: 3, generatedAt: "2026-03-15 03:08" },
-    { id: "v20260314-manual", name: "Manual Monthly Experiment", source: "Handmade", status: "Draft", updatedAt: "2026-03-14 18:46", sourceType: "manual", statusCode: "draft", year: 2026, month: 3, generatedAt: "2026-03-14 18:46", operator: "admin@freeanime.org" },
+    {
+      id: "v20260315-published",
+      name: "Spring 2026 Live",
+      source: "AI Clone",
+      status: "Published",
+      updatedAt: "2026-03-15 09:20",
+      sourceType: "clone",
+      statusCode: "published",
+      year: 2026,
+      month: 3,
+      generatedAt: "2026-03-15 03:08",
+      publishedAt: "2026-03-15 09:20",
+      operator: "admin@freeanime.org",
+    },
+    {
+      id: "v20260315-draft",
+      name: "Spring 2026 Review Draft",
+      source: "AI Clone",
+      status: "Draft",
+      updatedAt: "2026-03-15 10:18",
+      sourceType: "clone",
+      statusCode: "draft",
+      year: 2026,
+      month: 3,
+      generatedAt: "2026-03-15 03:08",
+      operator: "admin@freeanime.org",
+    },
+    {
+      id: "v20260315-ai",
+      name: "AI Run 2026-03-15 03:08",
+      source: "AI Generated",
+      status: "Pending",
+      updatedAt: "2026-03-15 03:08",
+      sourceType: "ai",
+      statusCode: "generated",
+      year: 2026,
+      month: 3,
+      generatedAt: "2026-03-15 03:08",
+    },
+    {
+      id: "v20260314-manual",
+      name: "Manual Monthly Experiment",
+      source: "Handmade",
+      status: "Draft",
+      updatedAt: "2026-03-14 18:46",
+      sourceType: "manual",
+      statusCode: "draft",
+      year: 2026,
+      month: 3,
+      generatedAt: "2026-03-14 18:46",
+      operator: "admin@freeanime.org",
+    },
   ],
 });

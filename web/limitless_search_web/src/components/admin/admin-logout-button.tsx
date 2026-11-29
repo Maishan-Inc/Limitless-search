@@ -1,23 +1,54 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { Loader2, LogOut } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { getAdminCopy } from "@/lib/admin-i18n";
 
-export function AdminLogoutButton() {
+export function AdminLogoutButton({
+  adminBasePath = "/admin",
+}: {
+  adminBasePath?: string;
+}) {
+  const { language } = useLanguage();
+  const copy = getAdminCopy(language);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const handleLogout = async () => {
-    await fetch("/api/admin/logout", {
-      method: "POST",
-    });
-    window.location.href = "/admin";
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw new Error("logout");
+      window.location.href = adminBasePath;
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
   };
-
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600"
-    >
-      <LogOut className="h-4 w-4" />
-      Sign Out
-    </button>
+    <div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void handleLogout()}
+        className="inline-flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-60 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
+      >
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+        )}
+        {busy ? copy.signingOut : copy.signOut}
+      </button>
+      {failed && (
+        <p
+          role="alert"
+          className="mt-2 px-3 text-xs text-red-600 dark:text-red-400"
+        >
+          {copy.logoutError}
+        </p>
+      )}
+    </div>
   );
 }

@@ -5,10 +5,27 @@ import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Sparkles, Trophy, CalendarDays, Flame, Tv } from "lucide-react";
 import type { RankingDataset, RankingKey, RankingLocale } from "@/lib/rankings";
-import { useLanguage } from "@/lib/i18n";
+import { languageToLocale, type Language, useLanguage } from "@/lib/i18n";
+import { getPublicCopy } from "@/lib/public-i18n";
 
 type RankingsClientProps = {
   dataset: RankingDataset;
+};
+
+type RankingCopy = {
+  pageTitle: string;
+  pageDesc: string;
+  yearly: (year: number) => string;
+  monthly: (month: number) => string;
+  daily: string;
+  bili: string;
+  biliRank: string;
+  name: string;
+  score: string;
+  rank: string;
+  expand: string;
+  collapse: string;
+  empty: string;
 };
 
 const copy = {
@@ -46,7 +63,7 @@ const copy = {
     pageTitle: "AI Anime Rankings",
     pageDesc: "AI-curated upcoming, monthly seasonal, and daily hot anime charts. Click any title to return home with the query prefilled.",
     yearly: (year: number) => `${year} Upcoming`,
-    monthly: (month: number) => `${month} Seasonal`,
+    monthly: (month: number) => `${new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(2000, month - 1, 1))} seasonal anime`,
     daily: "Daily Hot",
     bili: "BiliBili Rank",
     biliRank: "BiliBili Rank",
@@ -73,10 +90,10 @@ const copy = {
     empty: "ランキングデータはまだありません",
   },
   ru: {
-    pageTitle: "AI Рейтинг Аниме",
-    pageDesc: "Автоматические подборки AI: ожидаемые релизы года, новинки месяца и дневной топ. По клику откроется главная страница с готовым запросом.",
+    pageTitle: "Рейтинги аниме от ИИ",
+    pageDesc: "Автоматические подборки ИИ: ожидаемые релизы года, новинки месяца и дневной топ. По клику откроется главная страница с готовым запросом.",
     yearly: (year: number) => `${year} Ожидаемые`,
-    monthly: (month: number) => `${month} Новинки`,
+    monthly: (month: number) => `Новинки: ${new Intl.DateTimeFormat("ru", { month: "long" }).format(new Date(2000, month - 1, 1))}`,
     daily: "Топ дня",
     bili: "Рейтинг BiliBili",
     biliRank: "Рейтинг BiliBili",
@@ -89,9 +106,9 @@ const copy = {
   },
   fr: {
     pageTitle: "Classements Anime IA",
-    pageDesc: "Classements IA des sorties attendues, des nouveautés du mois et des tendances du jour. Cliquez pour revenir a l'accueil avec la recherche pre-remplie.",
-    yearly: (year: number) => `${year} A venir`,
-    monthly: (month: number) => `${month} Nouveautes`,
+    pageDesc: "Classements IA des sorties attendues, des nouveautés du mois et des tendances du jour. Cliquez pour revenir à l’accueil avec la recherche préremplie.",
+    yearly: (year: number) => `${year} À venir`,
+    monthly: (month: number) => `Nouveautés : ${new Intl.DateTimeFormat("fr", { month: "long" }).format(new Date(2000, month - 1, 1))}`,
     daily: "Tendance du jour",
     bili: "Classement BiliBili",
     biliRank: "Classement BiliBili",
@@ -99,10 +116,10 @@ const copy = {
     score: "Score",
     rank: "Rang",
     expand: "Afficher plus",
-    collapse: "Reduire",
-    empty: "Pas encore de donnees de classement",
+    collapse: "Réduire",
+    empty: "Pas encore de données de classement",
   },
-} as const;
+} satisfies Record<Language, RankingCopy>;
 
 const icons = {
   yearly: Trophy,
@@ -113,8 +130,10 @@ const icons = {
 
 export function RankingsClient({ dataset }: RankingsClientProps) {
   const { language } = useLanguage();
-  const lang = (language === "zh" ? "zh" : language) as keyof typeof copy;
-  const ui = copy[lang];
+  const ui = copy[language];
+  const publicUi = getPublicCopy(language);
+  const numberFormat = new Intl.NumberFormat(languageToLocale(language));
+  const scoreFormat = new Intl.NumberFormat(languageToLocale(language), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const titleLocale: RankingLocale = language === "zh" ? "zh-CN" : language;
   const [activeKey, setActiveKey] = useState<RankingKey>("yearly");
   const [expanded, setExpanded] = useState<Record<RankingKey, boolean>>({
@@ -138,12 +157,12 @@ export function RankingsClient({ dataset }: RankingsClientProps) {
   const visibleItems = expanded[activeKey] ? bucket.items : bucket.items.slice(0, 10);
 
   return (
-    <section className="container mx-auto px-4 pt-28 pb-20">
+    <section className="container mx-auto px-4 pt-12 pb-20">
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 px-4 py-1.5 text-xs uppercase tracking-[0.24em] text-neutral-500">
             <Sparkles className="w-4 h-4" />
-            AI Ranking
+            {publicUi.rankingBadge}
           </div>
           <h1 className="mt-5 text-4xl md:text-5xl font-black tracking-tight text-neutral-900 dark:text-white">
             {ui.pageTitle}
@@ -162,6 +181,7 @@ export function RankingsClient({ dataset }: RankingsClientProps) {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveKey(tab.key)}
+                aria-pressed={active}
                 className={`relative inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all ${
                   active
                     ? "bg-black text-white dark:bg-white dark:text-black shadow-lg"
@@ -177,6 +197,7 @@ export function RankingsClient({ dataset }: RankingsClientProps) {
           <button
             type="button"
             onClick={() => setActiveKey("bili_rank")}
+            aria-pressed={activeKey === "bili_rank"}
             className={`relative inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all ${
               activeKey === "bili_rank"
                 ? "bg-black text-white dark:bg-white dark:text-black shadow-lg"
@@ -216,13 +237,13 @@ export function RankingsClient({ dataset }: RankingsClientProps) {
                     className="grid grid-cols-[1fr_auto] gap-4 px-6 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-950/30 transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm text-neutral-500 mb-1">#{index + 1}</div>
+                      <div className="text-sm text-neutral-500 mb-1">#{numberFormat.format(index + 1)}</div>
                       <div className="text-base md:text-lg font-semibold text-neutral-900 dark:text-white truncate">
                         {localizedQuery}
                       </div>
                     </div>
                     <div className="self-center text-lg font-black text-neutral-900 dark:text-white">
-                      {isBiliRanking ? index + 1 : item.score.toFixed(1)}
+                      {isBiliRanking ? numberFormat.format(index + 1) : scoreFormat.format(item.score)}
                     </div>
                   </Link>
                   );
@@ -240,6 +261,7 @@ export function RankingsClient({ dataset }: RankingsClientProps) {
                       [activeKey]: !prev[activeKey],
                     }))
                   }
+                  aria-expanded={expanded[activeKey]}
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 px-5 py-2.5 text-sm font-semibold text-neutral-700 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
                 >
                   {expanded[activeKey] ? ui.collapse : ui.expand}

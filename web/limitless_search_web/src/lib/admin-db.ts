@@ -1,6 +1,8 @@
 import "server-only";
 
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { memberSchema } from "./member-schema";
+import { mangaSearchLogSchema } from "./manga-search-log-schema";
 
 type SqlParam = string | number | boolean | null;
 type SqlRow = Record<string, unknown>;
@@ -127,9 +129,29 @@ const normalizeRows = <T extends QueryResultRow>(rows: T[]): SqlRow[] =>
 
 export const ensureSchema = async () => {
   if (!schemaReady) {
-    schemaReady = getPool().query(schema).then(() => undefined);
+    schemaReady = (async () => {
+      const client = await getPool().connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(726419, 2)");
+        await client.query(schema);
+        await client.query(memberSchema);
+        await client.query(mangaSearchLogSchema);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally { client.release(); }
+    })().catch((error) => { schemaReady = null; throw error; });
   }
   return schemaReady;
+};
+
+// Used by local maintenance and isolated integration tests after work completes.
+export const closeDatabase = async () => {
+  if (pool) await pool.end();
+  pool = null;
+  schemaReady = null;
 };
 
 const ensureAndTranslate = async (sql: string) => {

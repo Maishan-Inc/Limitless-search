@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { renderAdminPath } from "@/lib/admin-pages";
+import { getAdminMetadata } from "@/lib/admin-metadata";
 
-export const metadata: Metadata = {
-  title: "Admin Overview",
-  description: "Limitless Search admin overview page.",
-};
+export const generateMetadata = () => getAdminMetadata("dashboard");
 
-export default async function AdminDashboardPage() {
+export default async function AdminPage() {
   return renderAdminPath("/admin", ["dashboard"]);
 }

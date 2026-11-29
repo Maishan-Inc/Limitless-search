@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { renderAdminPath } from "@/lib/admin-pages";
+import { getAdminMetadata } from "@/lib/admin-metadata";
 
-export const metadata: Metadata = {
-  title: "AI Ranking Management",
-  description: "Manage AI ranking versions, drafts, publishing, and creation flow.",
-};
+export const generateMetadata = () => getAdminMetadata("rankings");
 
-export default async function AdminRankingsPage() {
+export default async function AdminPage() {
   return renderAdminPath("/admin", ["rankings"]);
 }

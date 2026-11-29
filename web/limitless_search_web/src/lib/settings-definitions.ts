@@ -1,4 +1,7 @@
 import { DEFAULT_ENABLED_PLUGINS, DEFAULT_SEARCH_CHANNELS } from "@/lib/default-search-sources";
+import { defaultMangaSources, MANGA_SOURCE_SETTING_KEY } from "./manga/source-settings";
+import { DEFAULT_MANGA_LOG_RETENTION_DAYS, MANGA_LOG_RETENTION_KEY } from "./manga/search-log-settings";
+import { NOVEL_SETTING_KEYS } from "./novels/settings";
 
 export type SettingValue = string | number | boolean | string[] | Record<string, unknown> | null;
 
@@ -12,7 +15,20 @@ export type AppSettingDefinition<T extends SettingValue = SettingValue> = {
 export const DEFAULT_ADMIN_PATH = "/admin";
 
 export const settingDefinitions = {
+  novelEnabled: { key: NOVEL_SETTING_KEYS.enabled, category: "novel", defaultValue: true },
+  novelFulltextEnabled: { key: NOVEL_SETTING_KEYS.fullTextEnabled, category: "novel", defaultValue: true },
+  novelFulltextApiUrl: { key: NOVEL_SETTING_KEYS.apiUrl, category: "novel", defaultValue: "" },
+  novelFulltextApiToken: { key: NOVEL_SETTING_KEYS.apiToken, category: "novel", defaultValue: "", secret: true },
+  mangaSources: { key: MANGA_SOURCE_SETTING_KEY, category: "manga", defaultValue: { ...defaultMangaSources() } },
+  mangaLogRetention: { key: MANGA_LOG_RETENTION_KEY, category: "manga", defaultValue: DEFAULT_MANGA_LOG_RETENTION_DAYS },
   adminPath: { key: "admin.path", category: "core", defaultValue: DEFAULT_ADMIN_PATH },
+  oauthEnabled: { key: "oauth.enabled", category: "oauth", defaultValue: false },
+  oauthProviderName: { key: "oauth.provider_name", category: "oauth", defaultValue: "FREEANIME.ORG" },
+  oauthIssuer: { key: "oauth.issuer", category: "oauth", defaultValue: "https://freeanime.org" },
+  oauthSiteUrl: { key: "oauth.site_url", category: "oauth", defaultValue: "https://search.freeanime.org" },
+  oauthClientId: { key: "oauth.client_id", category: "oauth", defaultValue: "" },
+  oauthClientSecret: { key: "oauth.client_secret", category: "oauth", defaultValue: "", secret: true },
+  oauthScopes: { key: "oauth.scopes", category: "oauth", defaultValue: ["openid", "profile", "email", "groups", "level"] },
   aiSuggestEnabled: { key: "ai.suggest.enabled", category: "ai", defaultValue: true },
   aiSuggestBaseUrl: { key: "ai.suggest.base_url", category: "ai", defaultValue: "" },
   aiSuggestModel: { key: "ai.suggest.model", category: "ai", defaultValue: "" },

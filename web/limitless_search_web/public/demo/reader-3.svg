@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" fill="none">
+  <!-- Original illustration for the Limitless Search reader demo. -->
+  <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V8" stroke="#111" stroke-width="1" opacity=".22"/></pattern></defs>
+  <rect width="700" height="980" fill="#fff"/>
+  <g stroke="#171717" stroke-width="3" stroke-linejoin="round">
+    <rect x="28" y="28" width="644" height="288" fill="#171717"/>
+    <circle cx="536" cy="125" r="62" fill="#fff"/>
+    <path d="M499 75c40-12 90 16 89 69-11 30-32 42-59 43 39-34 35-80-30-112" fill="url(#hatch)" stroke="none"/>
+    <g stroke="#fff" stroke-width="1"><path d="m70 64h15m-7-7v14m100 45h11m-5-5v10m147-45h14m-7-7v14m92 107h9m-4-4v8m-216 6h14m-7-7v14m-56 42h11m-5-5v10m315 32h10m-5-5v10"/></g>
+    <path d="m88 290 91-95 76 43 97-89 80 106 88-63 79 107" fill="#fff"/>
+    <path d="m90 306 79-79 50 38 115-67 65 94 122-60 91 74" fill="url(#hatch)"/>
+    <rect x="28" y="338" width="644" height="210" fill="#fff"/>
+    <path d="m60 520 170-112 113 28-162 107zm184-102 83-58 91 16-73 62zm122 92 160-91 102 34-159 93z" fill="#fff"/>
+    <path d="m75 518 146-91 81 19m-92 41 85-40m85 64 137-76 87 26m-144 58 88-53" stroke-width="1"/>
+    <path d="m268 339 8 44 26 38-10 10-31-34-26-58" fill="url(#hatch)"/>
+    <path d="m292 418 30 13 17 1 4 12-58 1-6-17" fill="#171717"/>
+    <rect x="28" y="570" width="644" height="382" fill="#fff"/>
+    <path d="M31 698c37-73 67-47 96-65 17-51 97-53 119 0 42-18 87 26 91 51m28-24c39-50 90-25 104-11 13-56 63-70 93-29 50-13 102 14 109 42" stroke-width="1.5"/>
+    <path d="m28 930 126-132 146 82 132-104 80 43 156-91" fill="url(#hatch)"/>
+    <path d="m123 858 180-73 125 17-178 83zm174-119 135-51 96 15-132 58zm131-83 94-30 72 7-91 38zm107-59 53-14 51 7-53 18z" fill="#fff"/>
+    <path d="m146 857 152-58 97 9m-76-69 105-37 79 8m-61-54 78-19 52 6" stroke-width="1"/>
+    <path d="m324 783-5-64 15-25 24 1 16 22-4 63m-36-20-8 26m30-28 9 26" fill="#171717"/>
+    <circle cx="344" cy="680" r="15" fill="#fff"/>
+    <path d="m331 669 6-8 18 3 5 13-18-7-12 5" fill="#171717"/>
+    <path d="m324 721-20 27m66-33 21-16" stroke-width="5"/>
+    <path d="m577 894-31-22 8-33 26-6 31 26-3 30z" fill="#fff"/>
+    <path d="m550 855 31 18 27-11m-27 11v19" stroke-width="1"/>
+    <path d="m67 738 26-28 20 20-24 28z" fill="#fff"/>
+    <path d="m82 724 17 18m-12-25 17 18" stroke-width="1"/>
+  </g>
+</svg>

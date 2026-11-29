@@ -992,8 +992,8 @@ func mergeResultsByType(results []model.SearchResult, keyword string, cloudTypes
 	// 用于去重的映射，键为URL
 	uniqueLinks := make(map[string]model.MergedLink)
 
-	// 将关键词转为小写，用于不区分大小写的匹配
-	lowerKeyword := strings.ToLower(keyword)
+	// Normalize title formatting once per query without shortening the work name.
+	keywordMatcher := util.NewTitleKeywordMatcher(keyword)
 
 	// 遍历所有搜索结果
 	for _, result := range results {
@@ -1093,7 +1093,7 @@ func mergeResultsByType(results []model.SearchResult, keyword string, cloudTypes
 			// 关键词过滤：现在我们有了准确的链接-标题对应关系，只需检查每个链接的具体标题
 			if !skipKeywordFilter && keyword != "" {
 				// 只检查链接的具体标题，无论是TG来源还是插件来源
-				if !strings.Contains(strings.ToLower(title), lowerKeyword) {
+				if !keywordMatcher.Matches(title) {
 					continue
 				}
 			}

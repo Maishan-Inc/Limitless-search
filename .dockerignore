@@ -1,5 +1,14 @@
 .git
 .github
+.superpowers
+outputs
+tasks
+downloads
+**/.env
+**/.env.*
+**/*.dump
+**/*.pem
+**/*.key
 **/node_modules
 **/.next
 **/dist

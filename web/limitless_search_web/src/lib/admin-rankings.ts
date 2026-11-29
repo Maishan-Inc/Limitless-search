@@ -24,7 +24,7 @@ type VersionRow = {
   notes: string | null;
 };
 
-type RankingItemPatch = {
+export type RankingItemPatch = {
   title: string;
   query: string;
   score: number;
@@ -626,7 +626,7 @@ export const cloneRankingVersionToDraft = async (input: {
     const sourceVersion = mapVersionRow(row);
     return copyVersionIntoDraft(db, sourceVersion, {
       name: `${sourceVersion.name} Draft`,
-      sourceType: sourceVersion.source_type === "manual" ? "manual" : "clone",
+      sourceType: "clone",
       createdByEmail: input.createdByEmail || sourceVersion.created_by_email,
       notes: `Cloned from version #${sourceVersion.id}`,
     });
@@ -635,6 +635,7 @@ export const cloneRankingVersionToDraft = async (input: {
 export const createRankingItem = async (input: {
   versionId: number;
   listKey: RankingKey;
+  patch?: RankingItemPatch;
 }) =>
   mutate(async (db) => {
     const versionRow = await queryFirstRow(
@@ -662,17 +663,34 @@ export const createRankingItem = async (input: {
 
     const listId = toNumber(listRow.id);
     const nextPosition =
-      toNumber(await queryScalar(db, "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM ranking_items WHERE list_id = ?", [listId])) || 1;
-    const title = "New Ranking Item";
+      toNumber(
+        await queryScalar(
+          db,
+          "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM ranking_items WHERE list_id = ?",
+          [listId],
+        ),
+      ) || 1;
+    const title = input.patch?.title || "New Ranking Item";
+    const query = input.patch?.query || title;
 
     const itemId = await insertAndReturnId(
       db,
       `
       INSERT INTO ranking_items
         (list_id, position, query, title, score, display_time, source_url, hidden, source_type, titles_json)
-      VALUES (?, ?, ?, ?, ?, NULL, NULL, FALSE, 'manual', ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?)
       `,
-      [listId, nextPosition, title, title, 50, encodeTitles(undefined, title)],
+      [
+        listId,
+        nextPosition,
+        query,
+        title,
+        normalizeScore(input.patch?.score ?? 50),
+        input.patch?.displayTime || null,
+        input.patch?.sourceUrl || null,
+        Boolean(input.patch?.hidden),
+        encodeTitles(undefined, title),
+      ],
     );
 
     await recountListTotal(db, listId);

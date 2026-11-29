@@ -1,81 +1,82 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { detectPreferredLanguage, languageToLocale } from "@/lib/i18n";
+import {
+  getTranslations,
+  LANGUAGE_STORAGE_KEY,
+  languageToLocale,
+  resolveLanguagePreference,
+} from "@/lib/i18n";
+import { LanguageProvider } from "@/components/language-provider";
+import { MangaDownloadProvider } from "@/components/manga/download/provider";
 
 const siteUrl = "https://search.freeanime.org";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Limitless Search | 无限搜索",
-    template: "%s | Limitless Search",
-  },
-  description:
-    "Limitless Search（无限搜索）- 免费搜索动漫与网盘资源，无需登录，快速聚合多平台结果。",
-  keywords: [
-    "Limitless Search",
-    "无限搜索",
-    "免费搜索动漫",
-    "搜索动漫",
-    "免费动漫",
-    "无需登录",
-    "动漫搜索",
-    "网盘搜索",
-    "anime search",
-    "free anime search",
-    "anime resources",
-    "anime streaming search",
-    "netdisk search",
-    "アニメ検索",
-    "無料アニメ",
-    "бесплатный поиск аниме",
-    "recherche anime gratuite",
-  ],
-  alternates: {
-    canonical: "/",
-    languages: {
-      "zh-CN": "/",
-      "zh-TW": "/",
-      en: "/",
-      ja: "/",
-      ru: "/",
-      fr: "/",
-    },
-  },
-  openGraph: {
-    title: "Limitless Search | 无限搜索",
-    description:
-      "免费搜索动漫与网盘资源，无需登录，快速聚合多平台结果。",
-    url: siteUrl,
-    siteName: "Limitless Search",
-    locale: "zh_CN",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "Limitless Search | 无限搜索",
-    description:
-      "免费搜索动漫与网盘资源，无需登录，快速聚合多平台结果。",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  other: {
-    "theme-color": "#ffffff",
-  },
+const getRequestLanguage = async () => {
+  const [requestHeaders, cookieStore] = await Promise.all([
+    headers(),
+    cookies(),
+  ]);
+  return resolveLanguagePreference(
+    requestHeaders.get("x-limitless-language"),
+    cookieStore.get(LANGUAGE_STORAGE_KEY)?.value,
+    requestHeaders.get("accept-language"),
+  );
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await getRequestLanguage();
+  const copy = getTranslations(language);
+  const locale = {
+    zh: "zh_CN",
+    "zh-TW": "zh_TW",
+    en: "en_US",
+    ja: "ja_JP",
+    ru: "ru_RU",
+    fr: "fr_FR",
+  }[language];
+  const title = copy.about.title;
+  const description = copy.hero.title;
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: title, template: "%s | Limitless Search" },
+    description,
+    keywords: ["Limitless Search", copy.hero.title, copy.drives.title],
+    alternates: {
+      canonical: "/",
+      languages: {
+        "zh-CN": "/?lang=zh",
+        "zh-TW": "/?lang=zh-TW",
+        en: "/?lang=en",
+        ja: "/?lang=ja",
+        ru: "/?lang=ru",
+        fr: "/?lang=fr",
+      },
+    },
+    openGraph: {
+      title,
+      description,
+      url: siteUrl,
+      siteName: "Limitless Search",
+      locale,
+      type: "website",
+    },
+    twitter: { card: "summary", title, description },
+    robots: { index: true, follow: true },
+    other: { "theme-color": "#ffffff" },
+  };
+}
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const requestHeaders = await headers();
-  const htmlLang = languageToLocale(detectPreferredLanguage(requestHeaders.get("accept-language")));
+  const initialLanguage = await getRequestLanguage();
+  const htmlLang = languageToLocale(initialLanguage);
+  const copy = getTranslations(initialLanguage);
 
   return (
     <html lang={htmlLang} suppressHydrationWarning>
@@ -87,12 +88,16 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "WebSite",
               name: "Limitless Search",
-              alternateName: "无限搜索",
+              alternateName:
+                initialLanguage === "zh"
+                  ? "无限搜索"
+                  : initialLanguage === "zh-TW"
+                    ? "無限搜尋"
+                    : "Limitless Search",
               url: siteUrl,
-              description:
-                "免费搜索动漫与网盘资源，无需登录，快速聚合多平台结果。",
+              description: copy.hero.title,
               sameAs: ["https://github.com/maishaninc/limitless-search"],
-              inLanguage: ["zh-CN", "zh-TW", "en", "ja", "ru", "fr"],
+              inLanguage: htmlLang,
             }),
           }}
         />
@@ -104,7 +109,9 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <LanguageProvider initialLanguage={initialLanguage}>
+            <MangaDownloadProvider>{children}</MangaDownloadProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

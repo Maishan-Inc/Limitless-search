@@ -1,15 +1,14 @@
 "use client";
 
-import React, { useState, useRef } from "react";
-import { Search, ExternalLink, Lock, AlertCircle, Loader2, Clock, FileText, CheckCircle2, Filter, HardDrive, Magnet, Link as LinkIcon, X, ChevronLeft, ChevronRight, ChevronDown, Github } from "lucide-react";
+import React, { useState, useRef, useEffectEvent } from "react";
+import { ExternalLink, Lock, AlertCircle, Loader2, Clock, FileText, CheckCircle2, Filter, X, ChevronLeft, ChevronRight, ChevronDown, Github } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSearchParams } from "next/navigation";
+import type { SearchStatusListener } from "@/lib/home-search";
+import { ContentSkeleton } from "./ui/content-skeleton";
 
-import { Navbar } from "@/components/navbar";
-import { Hero } from "@/components/hero";
-import { About } from "@/components/about";
-import { Footer } from "@/components/footer";
-import { useLanguage } from "@/lib/i18n";
+import { languageToLocale, useLanguage } from "@/lib/i18n";
+import { formatRegion, getPublicCopy } from "@/lib/public-i18n";
+import { PROJECT_REPOSITORY } from "@/lib/site-links";
 
 declare global {
   interface Window {
@@ -126,6 +125,7 @@ type SearchStats = {
   latencyMs: number;
   clientIp?: string;
   country?: string;
+  completedAt: number;
 };
 
 type ClientInfo = {
@@ -137,11 +137,11 @@ type CaptchaProvider = "turnstile" | "hcaptcha" | "none";
 
 // --- Helper Functions ---
 
-const formatDate = (value?: string) => {
+const formatDate = (value: string | undefined, locale: string) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString();
+  return date.toLocaleString(locale);
 };
 
 function normalizeResults(data: SearchResponse): SearchResult[] {
@@ -154,7 +154,7 @@ function normalizeResults(data: SearchResponse): SearchResult[] {
           entry?.title ||
           entry?.content?.slice?.(0, 80) ||
           entry?.links?.[0]?.url ||
-          "Untitled",
+          "",
         content: entry?.content,
         links: Array.isArray(entry?.links) ? entry.links : [],
         channel: entry?.channel,
@@ -203,7 +203,8 @@ function normalizeResults(data: SearchResponse): SearchResult[] {
 // --- Main Component ---
 
 type ErrorModalState = {
-  translation: string;
+  key: "emptyQuery" | "verificationMissing" | "backendUnavailable" | "generic" | "missingCaptcha" | "captchaFailed" | "captchaRequired";
+  provider?: string;
   details?: string;
 };
 
@@ -215,8 +216,11 @@ type AiSuggestion = {
   raw?: unknown;
 };
 
-type HomeClientProps = {
-  showRankings?: boolean;
+export type HomeClientProps = {
+  keyword: string;
+  onSuggestion: (keyword: string) => void;
+  skipAi: boolean;
+  onStatus: SearchStatusListener;
   runtimeConfig?: {
     captchaProvider: CaptchaProvider;
     turnstileSiteKey: string;
@@ -227,9 +231,11 @@ type HomeClientProps = {
   };
 };
 
-export default function HomeClient({ showRankings = false, runtimeConfig }: HomeClientProps) {
-  const searchParams = useSearchParams();
+export default function CloudResults({ runtimeConfig, keyword: query, onStatus, onSuggestion, skipAi }: HomeClientProps) {
   const { t, language } = useLanguage();
+  const ui = getPublicCopy(language);
+  const locale = languageToLocale(language);
+  const numberFormat = new Intl.NumberFormat(locale);
   
   const CAPTCHA_PROVIDER = runtimeConfig?.captchaProvider || "none";
   const TURNSTILE_SITE_KEY = runtimeConfig?.turnstileSiteKey || "";
@@ -237,7 +243,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
   const AI_ENABLED = runtimeConfig?.aiEnabled ?? true;
   const AI_REQUIRE_CAPTCHA = runtimeConfig?.aiRequireCaptcha || false;
   
-  const [query, setQuery] = useState("");
+  const searchAbort = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [selectedSource, setSelectedSource] = useState<string>("all");
@@ -258,7 +264,6 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
   const [aiToastProgress, setAiToastProgress] = useState(0);
   const [aiToastCollapsed, setAiToastCollapsed] = useState(false);
   const [aiToastRunId, setAiToastRunId] = useState(0);
-  const [skipAiNext, setSkipAiNext] = useState(false); // 一键替换后本次搜索不再触发 AI
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
   const [showSourcePicker, setShowSourcePicker] = useState(false);
@@ -279,23 +284,24 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
     "AACI",
   ];
 
-  const showErrorModal = (translation: string, details?: string) => {
-    setErrorModal({
-      translation,
-      details,
-    });
+  const showErrorModal = (key: ErrorModalState["key"], details?: string, provider?: string) => {
+    setErrorModal({ key, details, provider });
   };
 
-  const interpretErrorMessage = (message?: string) => {
-    if (!message) return t.search.errors.generic;
+  const interpretErrorMessage = (message?: string): ErrorModalState["key"] => {
+    if (!message) return "generic";
     const normalized = message.toLowerCase();
+
+    if (normalized.includes("captcha token missing")) return "captchaRequired";
+    if (normalized.includes("captcha validation failed")) return "captchaFailed";
 
     if (
       message.includes("验证服务未配置") ||
       normalized.includes("turnstile") ||
+      normalized.includes("captcha secret") ||
       normalized.includes("verification service")
     ) {
-      return t.search.errors.verificationMissing;
+      return "verificationMissing";
     }
 
     if (
@@ -304,18 +310,22 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
       normalized.includes("timeout") ||
       normalized.includes("fetch")
     ) {
-      return t.search.errors.backendUnavailable;
+      return "backendUnavailable";
     }
 
-    return t.search.errors.generic;
+    return "generic";
   };
 
   const performSearch = async (token?: string) => {
     const keyword = query.trim();
     if (!keyword) {
-      showErrorModal(t.search.emptyQuery);
+      showErrorModal("emptyQuery");
       return;
     }
+
+    searchAbort.current?.abort();
+    const controller = new AbortController();
+    searchAbort.current = controller;
 
     // 重置 AI 状态
     setAiSuggestion(null);
@@ -327,6 +337,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
     setHasSearched(true);
     setStarRunId((value) => value + 1);
  
+    let responseStatus: number | undefined;
     try {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -353,7 +364,9 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         headers,
         body: JSON.stringify(payload),
         cache: "no-store",
+        signal: controller.signal,
       });
+      responseStatus = response.status;
 
       if (!response.ok) {
         const contentType = response.headers.get("content-type");
@@ -370,6 +383,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
       }
 
       const parsed = (await response.json()) as ApiEnvelope | SearchResponse;
+      if (controller.signal.aborted) return;
       const { data, code: respCode, message: respMessage } = extractSearchData(parsed);
 
       if (
@@ -397,29 +411,30 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         latencyMs: Math.round(latencyMs),
         clientIp: clientInfo.ip || undefined,
         country: clientInfo.country || undefined,
+        completedAt: Date.now(),
       });
 
-      if (skipAiNext) {
-        setSkipAiNext(false);
-      } else if (AI_ENABLED) {
+      if (!skipAi && AI_ENABLED) {
         const disableAbove = 100;
         if (totalCount >= disableAbove) {
           setShowAiModal(false);
         } else {
           setShowAiModal(false);
-          void requestAiSuggestion(totalCount);
+          void requestAiSuggestion(totalCount, controller.signal);
         }
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       const rawMessage = err instanceof Error ? err.message : "";
       const translated = interpretErrorMessage(rawMessage);
-      showErrorModal(translated, rawMessage || undefined);
+      console.error("Search failed", err);
+      showErrorModal(translated, responseStatus ? `HTTP ${responseStatus}` : undefined);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
-  const requestAiSuggestion = async (currentCount: number) => {
+  const requestAiSuggestion = async (currentCount: number, signal: AbortSignal) => {
     if (!AI_ENABLED) return;
     const activeToken = captchaTokenRef.current;
     if (AI_REQUIRE_CAPTCHA && !activeToken) {
@@ -429,6 +444,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
 
     try {
       const resp = await fetch("/api/ai-suggest", {
+        signal,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -457,35 +473,33 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
       }
     } catch (err) {
       setShowAiModal(false);
-      console.error("Failed to request AI suggestion", err);
+      if (!signal.aborted) console.error("Failed to request AI suggestion", err);
     }
   };
 
   const applySuggestionToQuery = (value?: string) => {
     const next = value || aiSuggestion?.best_query || aiSuggestion?.alternates?.[0];
     if (!next) return;
-    setQuery(next);
+    onSuggestion(next);
     setShowAiModal(false);
-    setSkipAiNext(true);
   };
 
-  const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const beginSearch = useEffectEvent(() => {
     setErrorModal(null);
     setShowCaptchaModal(false);
 
     const keyword = query.trim();
     if (!keyword) {
-      showErrorModal(t.search.emptyQuery);
+      showErrorModal("emptyQuery");
       return;
     }
 
     if (CAPTCHA_PROVIDER === "turnstile" && !TURNSTILE_SITE_KEY) {
-      showErrorModal("未配置 Turnstile 站点密钥");
+      showErrorModal("missingCaptcha", undefined, "Turnstile");
       return;
     }
     if (CAPTCHA_PROVIDER === "hcaptcha" && !HCAPTCHA_SITE_KEY) {
-      showErrorModal("未配置 hCaptcha 站点密钥");
+      showErrorModal("missingCaptcha", undefined, "hCaptcha");
       return;
     }
 
@@ -495,9 +509,9 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
       captchaTokenRef.current = null;
       setCaptchaLoading(true);
       setShowCaptchaModal(true);
-      setTimeout(renderCaptcha, 100);
+
     }
-  };
+  });
 
   // Filter results based on selected source
   const normalizedDriveType = (value?: string) =>
@@ -553,12 +567,14 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
   ).filter((type) => driveLabels[type]);
 
   React.useEffect(() => {
-    const initialQuery = searchParams.get("q")?.trim() || "";
-
-    if (!initialQuery) return;
-
-    setQuery((current) => (current ? current : initialQuery));
-  }, [searchParams]);
+    const start = window.setTimeout(() => beginSearch(), 0);
+    return () => { window.clearTimeout(start); searchAbort.current?.abort(); };
+  }, []);
+  const showChallenge = useEffectEvent(() => { void renderCaptcha(); });
+  React.useEffect(() => { if (showCaptchaModal) showChallenge(); }, [showCaptchaModal]);
+  const found = results.length > 0;
+  const started = hasSearched || showCaptchaModal || !!errorModal;
+  React.useEffect(() => { if (started) onStatus(loading, found); }, [started, loading, found, onStatus]);
 
   React.useEffect(() => {
     setCurrentPage(1);
@@ -694,6 +710,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                setCaptchaLoading(false);
             },
             theme: "auto",
+            language: locale,
           });
           setCaptchaLoading(false);
         }
@@ -701,6 +718,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         if (window.hcaptcha) {
           window.hcaptcha.render(captchaContainerRef.current, {
             sitekey: HCAPTCHA_SITE_KEY,
+            hl: locale,
             callback: (token: string) => {
               captchaTokenRef.current = token;
               setShowCaptchaModal(false);
@@ -748,13 +766,15 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
             <button
               key={p}
               onClick={() => goTo(p)}
+              aria-label={ui.page.replace("{page}", numberFormat.format(p))}
+              aria-current={p === currentPage ? "page" : undefined}
               className={`px-3 py-1.5 rounded-lg border text-sm ${
                 p === currentPage
                   ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
                   : "border-neutral-200 dark:border-neutral-800 hover:border-indigo-500"
               }`}
             >
-              {p}
+              {numberFormat.format(p)}
             </button>
           ))}
 
@@ -774,13 +794,15 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
               <button
                 key={p}
                 onClick={() => goTo(p)}
+                aria-label={ui.page.replace("{page}", numberFormat.format(p))}
+                aria-current={p === currentPage ? "page" : undefined}
                 className={`px-3 py-1.5 rounded-lg border text-sm ${
                   p === currentPage
                     ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
                     : "border-neutral-200 dark:border-neutral-800 hover:border-indigo-500"
                 }`}
               >
-                {p}
+                {numberFormat.format(p)}
               </button>
             ))}
           </div>
@@ -805,24 +827,8 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
     );
   };
 
-  const supportedDrives = [
-    { name: t.drives.baidu, icon: HardDrive },
-    { name: t.drives.aliyun, icon: HardDrive },
-    { name: t.drives.quark, icon: HardDrive },
-    { name: t.drives.tianyi, icon: HardDrive },
-    { name: t.drives.pan115, icon: HardDrive },
-    { name: t.drives.xunlei, icon: HardDrive },
-    { name: t.drives.uc, icon: HardDrive },
-    { name: t.drives.yidong, icon: HardDrive },
-    { name: t.drives.pikpak, icon: HardDrive },
-    { name: t.drives.pan123, icon: HardDrive },
-    { name: t.drives.google, icon: HardDrive },
-    { name: t.drives.magnet, icon: Magnet },
-    { name: t.drives.ed2k, icon: LinkIcon },
-  ];
-
   return (
-    <main className="min-h-screen bg-white dark:bg-black text-black dark:text-white overflow-x-hidden selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black">
+    <>
       <AnimatePresence>
         {errorModal && (
           <motion.div
@@ -863,7 +869,9 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                     <X className="w-4 h-4 text-neutral-600 dark:text-neutral-300" />
                   </button>
                 </div>
-                <p className="text-base text-neutral-700 dark:text-neutral-200 leading-relaxed">{errorModal.translation}</p>
+                <p className="text-base text-neutral-700 dark:text-neutral-200 leading-relaxed">
+                  {errorModal.key === "emptyQuery" ? t.search.emptyQuery : errorModal.key === "missingCaptcha" ? ui.missingCaptcha.replace("{provider}", errorModal.provider || "") : errorModal.key === "captchaFailed" || errorModal.key === "captchaRequired" ? ui[errorModal.key] : t.search.errors[errorModal.key]}
+                </p>
                 {errorModal.details && (
                   <div className="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
                     <p className="font-semibold uppercase tracking-[0.2em] text-xs text-neutral-500">{t.search.errors.detailsLabel}</p>
@@ -916,7 +924,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                   <button
                     onClick={() => setShowCaptchaModal(false)}
                     className="p-2 rounded-full bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition-colors border border-white/40 dark:border-white/10"
-                    aria-label="关闭"
+                    aria-label={t.search.errors.close}
                   >
                     <X className="w-4 h-4 text-neutral-600 dark:text-neutral-300" />
                   </button>
@@ -967,6 +975,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                   </div>
                   <button
                     onClick={() => setShowAiModal(false)}
+                    aria-label={t.search.suggest.close}
                     className="p-1.5 rounded-full border border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                   >
                     <X className="w-4 h-4" />
@@ -1011,7 +1020,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
           type="button"
           onClick={() => setAiToastCollapsed(false)}
           className="fixed top-16 left-1/2 -translate-x-1/2 translate-y-1/2 z-40 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-black/85 backdrop-blur-xl border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 shadow-lg hover:text-neutral-900 dark:hover:text-white"
-          aria-label="展开 AI 推荐"
+          aria-label={ui.expandAi}
         >
           <ChevronDown className="w-4 h-4" />
         </button>
@@ -1129,54 +1138,6 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         )}
       </AnimatePresence>
 
-      <Navbar showRankings={showRankings} />
-      
-      <Hero>
-        <form onSubmit={handleSearch} className="relative w-full" id="search-anchor-inline">
-          <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
-            <div className="relative bg-white dark:bg-neutral-900 rounded-2xl shadow-xl flex items-center p-2 border border-neutral-200 dark:border-neutral-800 transition-colors">
-              <Search className="ml-4 text-neutral-400 w-6 h-6" />
-              <input 
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.search.placeholder}
-                className="w-full bg-transparent border-none focus:outline-none px-4 py-3 text-lg placeholder:text-neutral-400 dark:placeholder:text-neutral-600 text-black dark:text-white"
-              />
-              <button 
-                type="submit"
-                disabled={loading}
-                className="bg-black text-white dark:bg-white dark:text-black px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {loading ? (
-                  <Loader2 className="animate-spin w-5 h-5" />
-                ) : (
-                  <span className="whitespace-nowrap">{t.search.cta}</span>
-                )}
-              </button>
-            </div>
-          </div>
-          
-
-          {/* Loading Animation */}
-          <AnimatePresence>
-            {loading && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="absolute top-full left-0 right-0 mt-4 flex items-center justify-center gap-2 text-neutral-500"
-              >
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span className="text-sm font-medium animate-pulse">{t.search.loading}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          
-        </form>
-      </Hero>
-
       <AnimatePresence>
         {hasSearched && !starCollapsed ? (
           <motion.div
@@ -1189,7 +1150,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
           >
             <div className="text-sm font-semibold text-neutral-900 dark:text-white">{t.search.starCallout}</div>
             <a
-              href="https://github.com/maishaninc/limitless-search"
+              href={PROJECT_REPOSITORY}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-3 inline-flex items-center justify-center w-full rounded-lg bg-black text-white dark:bg-white dark:text-black text-sm font-semibold px-4 py-2 hover:opacity-90"
@@ -1206,10 +1167,10 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         ) : hasSearched ? (
           <motion.a
             key="star-icon"
-            href="https://github.com/maishaninc/limitless-search"
+            href={PROJECT_REPOSITORY}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="GitHub"
+            aria-label={ui.githubRepository}
             className="fixed right-4 bottom-4 z-40 h-12 w-12 rounded-full bg-white/90 dark:bg-black/85 backdrop-blur-xl shadow-xl border border-neutral-200 dark:border-neutral-800 inline-flex items-center justify-center text-neutral-900 dark:text-white"
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -1222,7 +1183,8 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
       </AnimatePresence>
 
       {/* Results Section */}
-      <section className="container mx-auto px-4 pb-20">
+      <section className="container mx-auto px-4 pb-12 home-results">
+        {loading && <ContentSkeleton shape="cloud" label={t.search.loading} />}
         <AnimatePresence mode="wait">
           {hasSearched && !loading && (
             <motion.div
@@ -1235,20 +1197,20 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-2 text-2xl font-bold">
                       <CheckCircle2 className="w-6 h-6 text-green-500" />
-                      {t.search.resultsCount.replace("{count}", filteredResults.length.toString())}
+                      {t.search.resultsCount.replace("{count}", numberFormat.format(filteredByTags.length))}
                     </div>
                   <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600 dark:text-neutral-300">
                     <span className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
-                        {t.search.statsPlatformsLabel}：{sources.length}
+                        {t.search.statsPlatformsLabel}: {numberFormat.format(sources.length)}
                       </span>
                       <span className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
-                        {t.search.statsIpLabel}：{stats?.clientIp || t.search.statsNotProvided}
+                        {t.search.statsIpLabel}: {stats?.clientIp && stats.clientIp !== "unknown" ? stats.clientIp : t.search.statsNotProvided}
                       </span>
                       <span className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
-                        {t.search.statsCountryLabel}：{stats?.country || t.search.statsNotProvided}
+                        {t.search.statsCountryLabel}: {formatRegion(stats?.country, language, t.search.statsNotProvided)}
                       </span>
                       <span className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
-                        {t.search.statsLatencyLabel}：{stats ? `${stats.latencyMs}ms` : t.search.statsMeasuring}
+                        {t.search.statsLatencyLabel}: {stats ? new Intl.NumberFormat(locale, { style: "unit", unit: "millisecond", unitDisplay: "short" }).format(stats.latencyMs) : t.search.statsMeasuring}
                       </span>
                     </div>
                   </div>
@@ -1274,7 +1236,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                       </div>
                     )}
                     <span className="text-sm text-neutral-500">
-                      {t.search.lastUpdated}: {new Date().toLocaleTimeString()}
+                      {t.search.lastUpdated}: {stats ? new Date(stats.completedAt).toLocaleTimeString(locale) : t.search.statsNotProvided}
                     </span>
                   </div>
                 </div>
@@ -1285,6 +1247,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                     <button
                       key={tag}
                       onClick={() => toggleTag(tag)}
+                      aria-pressed={selectedTags.includes(tag)}
                       className={`px-3 py-1 rounded-full text-sm border transition-colors ${
                         selectedTags.includes(tag)
                           ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
@@ -1301,18 +1264,16 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                 {paginatedResults.length > 0 ? (
                   <div className="grid grid-cols-1 gap-6 mt-4">
                   {paginatedResults.map((item, idx) => (
-                    <motion.article
+                    <article
                       key={`${item.title}-${(currentPage - 1) * pageSize + idx}`}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.02 }}
-                      className="group bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 hover:shadow-xl transition-all duration-300 hover:bg-white dark:hover:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700"
+                      style={{ animationDelay: `${Math.min(idx, 6) * 32}ms` }}
+                      className="search-result-card group min-w-0 bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 hover:shadow-xl transition-all duration-300 hover:bg-white dark:hover:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700"
                     >
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                        <div className="flex-1 space-y-2">
+                        <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                              {item.title}
+                            <h3 className="max-w-full wrap-anywhere text-xl font-bold text-neutral-900 dark:text-neutral-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              {item.title || ui.untitled}
                             </h3>
                             {(item.channel || item.source) && (
                               <button 
@@ -1327,12 +1288,12 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                           {item.datetime && (
                             <div className="flex items-center gap-2 text-xs text-neutral-500">
                               <Clock className="w-3 h-3" />
-                              {formatDate(item.datetime)}
+                              {formatDate(item.datetime, locale)}
                             </div>
                           )}
 
                           {item.content && (
-                            <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed line-clamp-3">
+                            <p className="wrap-anywhere text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed line-clamp-3">
                               {item.content}
                             </p>
                           )}
@@ -1348,15 +1309,15 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                             rel="noreferrer"
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:shadow-sm min-w-0 w-full sm:w-auto"
                           >
-                            <ExternalLink className="w-4 h-4" />
-                            <span className="uppercase tracking-wider text-xs font-bold text-neutral-500 group-hover/link:text-indigo-500">
-                              {link.type || "LINK"}
+                            <ExternalLink className="w-4 h-4 shrink-0" />
+                            <span className="shrink-0 uppercase tracking-wider text-xs font-bold text-neutral-500 group-hover/link:text-indigo-500">
+                              {driveLabels[normalizedDriveType(link.type)] || link.type || ui.link}
                             </span>
                             <span className="max-w-full sm:max-w-[220px] truncate opacity-70 min-w-0">
                                 {link.url}
                             </span>
                             {link.password && (
-                              <span className="ml-2 flex items-center gap-1 text-xs bg-neutral-100 dark:bg-neutral-900 px-2 py-0.5 rounded text-neutral-600 dark:text-neutral-400">
+                              <span className="ml-2 flex shrink-0 items-center gap-1 text-xs bg-neutral-100 dark:bg-neutral-900 px-2 py-0.5 rounded text-neutral-600 dark:text-neutral-400">
                                 <Lock className="w-3 h-3" />
                                 {link.password}
                               </span>
@@ -1364,7 +1325,7 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
                           </a>
                         ))}
                       </div>
-                    </motion.article>
+                    </article>
                   ))}
                   </div>
                 ) : (
@@ -1381,24 +1342,6 @@ export default function HomeClient({ showRankings = false, runtimeConfig }: Home
         </AnimatePresence>
       </section>
 
-      {/* Supported Drives Section */}
-      <section className="container mx-auto px-4 mb-20">
-        <div className="text-center mb-10">
-          <h2 className="text-xl font-bold mb-6 text-neutral-400 uppercase tracking-widest text-sm">{t.drives.title}</h2>
-          <div className="flex flex-wrap justify-center gap-4 md:gap-8">
-            {supportedDrives.map((drive, index) => (
-              <div key={index} className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors">
-                <drive.icon className="w-4 h-4" />
-                <span className="text-sm font-medium">{drive.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <About />
-      <Footer />
-
-    </main>
+    </>
   );
 }

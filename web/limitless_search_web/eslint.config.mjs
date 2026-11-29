@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/manga-adapter-check.js",
+    "public/manga-zip-worker.js",
   ]),
 ]);
 

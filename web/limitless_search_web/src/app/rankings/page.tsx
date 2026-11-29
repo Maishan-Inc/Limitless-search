@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Footer } from "@/components/footer";
-import { LanguageInitializer } from "@/components/language-initializer";
 import { Navbar } from "@/components/navbar";
 import { RankingsClient } from "@/components/rankings-client";
 import { RankingsUnavailable } from "@/components/rankings-unavailable";
-import { detectPreferredLanguage, normalizeLanguage } from "@/lib/i18n";
+import { LANGUAGE_STORAGE_KEY, resolveLanguagePreference } from "@/lib/i18n";
 import { ensureRankingDataset } from "@/lib/rankings";
-import { rankingsEnabled, rankingsNavEnabled } from "@/lib/rankings-config";
+import { rankingsEnabled } from "@/lib/rankings-config";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +19,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const requestHeaders = await headers();
-  const initialLanguage = params?.lang
-    ? normalizeLanguage(params.lang)
-    : detectPreferredLanguage(requestHeaders.get("accept-language"));
+  const cookieStore = await cookies();
+  const initialLanguage = resolveLanguagePreference(params?.lang, cookieStore.get(LANGUAGE_STORAGE_KEY)?.value, requestHeaders.get("accept-language"));
 
   const metadataByLang = {
     zh: {
@@ -47,7 +45,7 @@ export async function generateMetadata({
     },
     fr: {
       title: "Classements Anime IA | Limitless Search",
-      description: "Consultez les classements IA: sorties attendues, nouveautes du mois, tendances du jour et classement BiliBili. Chaque titre renvoie vers l'accueil avec recherche pre-remplie.",
+      description: "Consultez les classements IA : sorties attendues, nouveautés du mois, tendances du jour et classement BiliBili. Chaque titre renvoie vers l’accueil avec la recherche préremplie.",
     },
   } as const;
 
@@ -75,24 +73,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function RankingsPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ lang?: string }>;
-}) {
-  const params = await searchParams;
-  const requestHeaders = await headers();
-  const initialLanguage = params?.lang
-    ? normalizeLanguage(params.lang)
-    : detectPreferredLanguage(requestHeaders.get("accept-language"));
+export default async function RankingsPage() {
   const enabled = await rankingsEnabled();
-  const showRankings = await rankingsNavEnabled();
   const dataset = enabled ? await ensureRankingDataset() : null;
 
   return (
     <>
-      <LanguageInitializer initialLanguage={initialLanguage} />
-      <Navbar showRankings={showRankings} />
+      <Navbar />
       {enabled && dataset ? <RankingsClient dataset={dataset} /> : <RankingsUnavailable />}
       <Footer />
     </>

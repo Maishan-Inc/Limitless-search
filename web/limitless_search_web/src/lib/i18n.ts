@@ -1,6 +1,5 @@
-import { create } from "zustand";
-
-export type Language = "zh" | "zh-TW" | "en" | "ja" | "ru" | "fr";
+import type { Language } from "./locale";
+export { languageToLocale, type Language } from "./locale";
 
 export const defaultLanguage: Language = "zh";
 export const LANGUAGE_STORAGE_KEY = "limitless-search-language";
@@ -38,22 +37,33 @@ export const normalizeLanguage = (value?: string | null): Language => {
 export const detectPreferredLanguage = (value?: string | string[] | null): Language => {
   if (!value) return defaultLanguage;
 
-  const candidates = Array.isArray(value)
-    ? value
-    : value
-        .split(",")
-        .map((entry) => entry.split(";")[0]?.trim())
-        .filter(Boolean) as string[];
+  const candidates = (Array.isArray(value) ? value : value.split(","))
+    .map((entry) => {
+      const [code, quality] = entry.trim().split(";");
+      return { code, quality: quality?.startsWith("q=") ? Number(quality.slice(2)) : 1 };
+    })
+    .filter((entry) => entry.quality > 0)
+    .sort((a, b) => b.quality - a.quality);
 
   for (const candidate of candidates) {
-    const resolved = normalizeLanguage(candidate);
-    if (candidate) return resolved;
+    if (/^(zh|en|ja|jp|ru|fr)(-|$)/i.test(candidate.code)) {
+      return normalizeLanguage(candidate.code);
+    }
   }
 
   return defaultLanguage;
 };
 
-export const languageToLocale = (language: Language) => (language === "zh" ? "zh-CN" : language);
+
+export const resolveLanguagePreference = (
+  explicitLanguage?: string | null,
+  savedLanguage?: string | null,
+  acceptLanguage?: string | string[] | null,
+): Language => {
+  if (explicitLanguage) return normalizeLanguage(explicitLanguage);
+  if (savedLanguage) return normalizeLanguage(savedLanguage);
+  return detectPreferredLanguage(acceptLanguage);
+};
 
 type Translations = {
  nav: {
@@ -180,11 +190,11 @@ const translations: Record<Language, Translations> = {
       title: "无需登录即可搜索全部动漫资源",
     },
     search: {
-      placeholder: "搜索动漫…",
+      placeholder: "搜索动漫",
       cta: "搜索",
-      loading: "正在查找更多资源…",
+      loading: "正在查找更多资源",
       emptyQuery: "请输入搜索关键词",
-      errorGeneric: "搜索失败，请稍后重试",
+      errorGeneric: "搜索失败 请稍后重试",
       resultsCount: "找到 {count} 条结果",
       lastUpdated: "最后更新",
       noResults: "暂无相关结果",
@@ -196,8 +206,8 @@ const translations: Record<Language, Translations> = {
       cancel: "取消",
       prevPage: "上一页",
       nextPage: "下一页",
-      starCallout: "如果你觉得 Limitless-search 很好用请给我们一个 star",
-      starCta: "GitHub Star",
+      starCallout: "如果 Limitless Search 对你有帮助 请在 GitHub 上为我们点赞",
+      starCta: "在 GitHub 上点赞",
       statsPlatformsLabel: "平台来源",
       statsIpLabel: "请求IP",
       statsCountryLabel: "国家/地区",
@@ -207,9 +217,9 @@ const translations: Record<Language, Translations> = {
       errors: {
         title: "搜索异常",
         headline: "暂时无法完成搜索请求",
-        verificationMissing: "未检测到人机验证配置，请在后台启用或关闭验证后重试。",
-        backendUnavailable: "搜索服务暂不可用，请确认后端容器是否已经启动。",
-        generic: "发生未知错误，请稍后再试。",
+        verificationMissing: "未检测到人机验证配置 请在后台启用或关闭验证后重试",
+        backendUnavailable: "搜索服务暂不可用 请确认后端容器是否已经启动",
+        generic: "发生未知错误 请稍后再试",
         detailsLabel: "详细信息",
         close: "我知道了",
       },
@@ -219,21 +229,21 @@ const translations: Record<Language, Translations> = {
       },
       suggest: {
         modalTitle: "没有你想要的资源尝试原版名称",
-        modalDesc: "AI 正在为你匹配日文或英文原版名称，点击一键替换后再次搜索。",
+        modalDesc: "AI 正在为你匹配日文或英文原版名称 点击一键替换后再次搜索",
         recommend: "推荐名称",
         apply: "一键替换",
         search: "重新搜索",
-        floatingTitle: "没有想要的结果？",
-        floatingDesc: "试试原版名称（AI 推荐）",
-        loading: "AI 正在分析…",
-        failed: "AI 推荐失败，请稍后重试",
+        floatingTitle: "没有想要的结果",
+        floatingDesc: "试试原版名称 AI 推荐",
+        loading: "AI 正在分析",
+        failed: "AI 推荐失败 请稍后重试",
         close: "关闭",
         captchaRequired: "请完成人机验证后再试 AI 推荐",
       },
     },
     donate: {
       title: "捐助 Freeanime.org",
-      description: "当然你也可以捐助我们，你的捐助将利用于完善社区和组织延续，感谢！",
+      description: "当然你也可以捐助我们 你的捐助将利用于完善社区和组织延续 感谢",
       noAds: "我们不需要商业的广告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技术与资金支持",
       supportedMethods: "支持的捐助方式",
@@ -274,9 +284,9 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "关于 Limitless Search",
       content:
-        "Limitless Search 由 Maishan Inc. 与 SMV 维护，统一接口聚合网盘动漫资源，免登录即可快速搜索。",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search 采用 CC BY-NC 4.0 (署名-非商业性使用 4.0 国际) 许可证",
+        "Limitless Search 由 Maishan Inc. 与 SMV 维护 统一接口聚合网盘动漫资源 免登录即可快速搜索",
+      contact: "Limitless Search 由 Maishan Inc. 提供支持",
+      license: "Limitless Search 采用 CC BY-NC 4.0 署名-非商业性使用 4.0 国际 许可证",
     },
     footer: {
       terms: "用户协议",
@@ -286,7 +296,7 @@ const translations: Record<Language, Translations> = {
       cookies: "管理 Cookies",
       doNotShare: "不分享我的个人信息",
       rights:
-        "Copyright © {year} Maishan Inc. All rights reserved Limitless Search",
+        "版权所有 © {year} Maishan Inc. 保留所有权利 Limitless Search",
     },
   },
   "zh-TW": {
@@ -300,11 +310,11 @@ const translations: Record<Language, Translations> = {
       title: "免登入即可搜尋全部動漫資源",
     },
     search: {
-      placeholder: "搜尋動漫…",
+      placeholder: "搜尋動漫",
       cta: "搜尋",
-      loading: "正在尋找更多資源…",
+      loading: "正在尋找更多資源",
       emptyQuery: "請輸入搜尋關鍵字",
-      errorGeneric: "搜尋失敗，請稍後重試",
+      errorGeneric: "搜尋失敗 請稍後重試",
       resultsCount: "找到 {count} 筆結果",
       lastUpdated: "最後更新",
       noResults: "暫無相關結果",
@@ -316,8 +326,8 @@ const translations: Record<Language, Translations> = {
       cancel: "取消",
       prevPage: "上一頁",
       nextPage: "下一頁",
-      starCallout: "如果你覺得 Limitless-search 很好用請給我們一個 star",
-      starCta: "GitHub Star",
+      starCallout: "如果 Limitless Search 對你有幫助 請在 GitHub 上給我們一顆星",
+      starCta: "在 GitHub 上給星",
       statsPlatformsLabel: "平台來源",
       statsIpLabel: "請求IP",
       statsCountryLabel: "國家/地區",
@@ -327,9 +337,9 @@ const translations: Record<Language, Translations> = {
       errors: {
         title: "搜尋異常",
         headline: "暫時無法完成搜尋請求",
-        verificationMissing: "未偵測到人機驗證設定，請在後端啟用或停用驗證後再試。",
-        backendUnavailable: "搜尋服務暫不可用，請確認後端容器是否已啟動。",
-        generic: "發生未知錯誤，請稍後重試。",
+        verificationMissing: "未偵測到人機驗證設定 請在後端啟用或停用驗證後再試",
+        backendUnavailable: "搜尋服務暫不可用 請確認後端容器是否已啟動",
+        generic: "發生未知錯誤 請稍後重試",
         detailsLabel: "詳細資訊",
         close: "知道了",
       },
@@ -338,22 +348,22 @@ const translations: Record<Language, Translations> = {
         description: "請完成人機驗證以繼續搜尋",
       },
       suggest: {
-        modalTitle: "結果不足？試試原版名稱",
-        modalDesc: "AI 會推測日文/英文官方名稱，套用後再次搜尋。",
+        modalTitle: "結果不足 試試原版名稱",
+        modalDesc: "AI 會推測日文/英文官方名稱 套用後再次搜尋",
         recommend: "推薦名稱",
         apply: "一鍵替換",
         search: "重新搜尋",
-        floatingTitle: "找不到想要的？",
-        floatingDesc: "試試原版名稱（AI）",
-        loading: "AI 分析中…",
-        failed: "AI 推薦失敗，稍後再試",
+        floatingTitle: "找不到想要的",
+        floatingDesc: "試試原版名稱 AI",
+        loading: "AI 分析中",
+        failed: "AI 推薦失敗 稍後再試",
         close: "關閉",
         captchaRequired: "完成人機驗證後再試 AI 推薦",
       },
     },
     donate: {
       title: "贊助 Freeanime.org",
-      description: "當然你也可以捐助我們，你的捐助將利用於完善社群和組織延續，感謝！",
+      description: "當然你也可以捐助我們 你的捐助將利用於完善社群和組織延續 感謝",
       noAds: "我們不需要商業的廣告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技術與資金支持",
       supportedMethods: "支援的贊助方式",
@@ -394,9 +404,9 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "關於 Limitless Search",
       content:
-        "Limitless Search 由 Maishan Inc. 與 SMV 維護，統一介面聚合網盤動漫資源，免登入即可快速搜尋。",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search 採用 CC BY-NC 4.0 (署名-非商業性使用 4.0 國際) 許可證",
+        "Limitless Search 由 Maishan Inc. 與 SMV 維護 統一介面聚合網盤動漫資源 免登入即可快速搜尋",
+      contact: "Limitless Search 由 Maishan Inc. 提供支援",
+      license: "Limitless Search 採用 CC BY-NC 4.0 署名-非商業性使用 4.0 國際 許可證",
     },
     footer: {
       terms: "使用者條款",
@@ -406,7 +416,7 @@ const translations: Record<Language, Translations> = {
       cookies: "管理 Cookies",
       doNotShare: "不要分享我的個人資訊",
       rights:
-        "Copyright © {year} Maishan Inc. All rights reserved Limitless Search",
+        "版權所有 © {year} Maishan Inc. 保留所有權利 Limitless Search",
     },
   },
   en: {
@@ -420,11 +430,11 @@ const translations: Record<Language, Translations> = {
       title: "Search all anime resources without login",
     },
     search: {
-      placeholder: "Search anime…",
+      placeholder: "Search anime",
       cta: "Search",
-      loading: "Searching for more resources…",
+      loading: "Searching for more resources",
       emptyQuery: "Please enter a search term",
-      errorGeneric: "Search failed, please try again later",
+      errorGeneric: "Search failed please try again later",
       resultsCount: "Found {count} results",
       lastUpdated: "Last updated",
       noResults: "No results found",
@@ -436,8 +446,8 @@ const translations: Record<Language, Translations> = {
       cancel: "Cancel",
       prevPage: "Previous",
       nextPage: "Next",
-      starCallout: "If Limitless-search helps you, please give us a star",
-      starCta: "GitHub Star",
+      starCallout: "If Limitless-search helps you please give us a star",
+      starCta: "Star on GitHub",
       statsPlatformsLabel: "Platforms",
       statsIpLabel: "Client IP",
       statsCountryLabel: "Country/Region",
@@ -448,10 +458,10 @@ const translations: Record<Language, Translations> = {
         title: "Search issue",
         headline: "Unable to complete the search request",
         verificationMissing:
-          "Verification service is not configured. Enable or disable it on the backend and try again.",
+          "Verification service is not configured Enable or disable it on the backend and try again",
         backendUnavailable:
-          "Search service is unreachable. Please make sure the backend container is running.",
-        generic: "An unknown error occurred. Please try again later.",
+          "Search service is unreachable Please make sure the backend container is running",
+        generic: "An unknown error occurred Please try again later",
         detailsLabel: "Technical details",
         close: "Dismiss",
       },
@@ -460,22 +470,22 @@ const translations: Record<Language, Translations> = {
         description: "Please complete the captcha to continue searching",
       },
       suggest: {
-        modalTitle: "Not enough results? Try original title",
-        modalDesc: "AI can infer Japanese/English official names. Apply and search again.",
+        modalTitle: "Not enough results Try original title",
+        modalDesc: "AI can infer Japanese/English official names Apply and search again",
         recommend: "Recommended",
         apply: "Apply",
         search: "Search again",
-        floatingTitle: "Missing the title?",
-        floatingDesc: "Try original name (AI)",
-        loading: "AI thinking…",
-        failed: "AI suggestion failed, retry later",
+        floatingTitle: "Missing the title",
+        floatingDesc: "Try original name AI",
+        loading: "AI thinking",
+        failed: "AI suggestion failed retry later",
         close: "Close",
         captchaRequired: "Complete captcha before AI suggestion",
       },
     },
     donate: {
       title: "Donate to Freeanime.org",
-      description: "You can also donate to us. Your donation will be used to improve the community and sustain the organization. Thank you!",
+      description: "You can also donate to us Your donation will be used to improve the community and sustain the organization Thank you",
       noAds: "We don't need commercial advertising",
       poweredBy: "Freeanime.org is powered by Maishan Inc. with technical and financial support",
       supportedMethods: "Supported Donation Methods",
@@ -516,9 +526,9 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "About Limitless Search",
       content:
-        "Limitless Search, maintained by Maishan Inc. & SMV, unifies cloud search so you can find anime resources quickly without logging in.",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search is licensed under CC BY-NC 4.0 (Attribution-NonCommercial 4.0 International)",
+        "Limitless Search maintained by Maishan Inc. & SMV unifies cloud search so you can find anime resources quickly without logging in",
+      contact: "Limitless Search is powered by Maishan Inc.",
+      license: "Limitless Search is licensed under CC BY-NC 4.0 Attribution-NonCommercial 4.0 International",
     },
     footer: {
       terms: "Terms of Use",
@@ -542,11 +552,11 @@ const translations: Record<Language, Translations> = {
       title: "ログインなしで全アニメを検索",
     },
     search: {
-      placeholder: "アニメを検索…",
+      placeholder: "アニメを検索",
       cta: "検索",
-      loading: "さらにリソースを検索中…",
+      loading: "さらにリソースを検索中",
       emptyQuery: "検索キーワードを入力してください",
-      errorGeneric: "検索に失敗しました。後でもう一度お試しください",
+      errorGeneric: "検索に失敗しました 後でもう一度お試しください",
       resultsCount: "{count} 件見つかりました",
       lastUpdated: "最終更新",
       noResults: "結果がありません",
@@ -558,8 +568,8 @@ const translations: Record<Language, Translations> = {
       cancel: "キャンセル",
       prevPage: "前へ",
       nextPage: "次へ",
-      starCallout: "Limitless-search が役立ったら、スターをお願いします",
-      starCta: "GitHub Star",
+      starCallout: "Limitless-search が役立ったら スターをお願いします",
+      starCta: "GitHub でスターを付ける",
       statsPlatformsLabel: "プラットフォーム数",
       statsIpLabel: "リクエストIP",
       statsCountryLabel: "国/地域",
@@ -570,10 +580,10 @@ const translations: Record<Language, Translations> = {
         title: "検索エラー",
         headline: "検索リクエストを完了できません",
         verificationMissing:
-          "人間認証の設定がありません。バックエンドで有効化するか無効化してから再試行してください。",
+          "人間認証の設定がありません バックエンドで有効化するか無効化してから再試行してください",
         backendUnavailable:
-          "検索サービスに接続できません。バックエンドコンテナが起動しているか確認してください。",
-        generic: "不明なエラーが発生しました。時間を置いて再度お試しください。",
+          "検索サービスに接続できません バックエンドコンテナが起動しているか確認してください",
+        generic: "不明なエラーが発生しました 時間を置いて再度お試しください",
         detailsLabel: "詳細",
         close: "閉じる",
       },
@@ -582,14 +592,14 @@ const translations: Record<Language, Translations> = {
         description: "検索を続けるには認証を完了してください",
       },
       suggest: {
-        modalTitle: "結果が少ない？ 原題で検索",
-        modalDesc: "AI が日本語/英語の公式名を推測します。適用して再検索。",
+        modalTitle: "結果が少ない 原題で検索",
+        modalDesc: "AI が日本語/英語の公式名を推測します 適用して再検索",
         recommend: "おすすめ",
         apply: "適用",
         search: "再検索",
-        floatingTitle: "欲しい結果がない？",
-        floatingDesc: "原題を試す（AI）",
-        loading: "AI が分析中…",
+        floatingTitle: "欲しい結果がない",
+        floatingDesc: "原題を試す AI",
+        loading: "AI が分析中",
         failed: "AI 推薦に失敗しました",
         close: "閉じる",
         captchaRequired: "認証後に AI 推薦を再試行してください",
@@ -597,9 +607,9 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Freeanime.org に寄付",
-      description: "寄付していただくことも可能です。あなたの寄付はコミュニティの改善と組織の継続に使用されます。ありがとうございます！",
+      description: "寄付していただくことも可能です あなたの寄付はコミュニティの改善と組織の継続に使用されます ありがとうございます",
       noAds: "私たちは商業広告を必要としません",
-      poweredBy: "Freeanime.org は Maishan Inc. の技術的・資金的支援により運営されています",
+      poweredBy: "Freeanime.org は Maishan Inc. の技術的 資金的支援により運営されています",
       supportedMethods: "対応している寄付方法",
       methodDesc: "現在は Solana ブロックチェーン経由での USDT 送金のみ対応しています",
       addressNote: "寄付者リストは寄付ページにて随時更新されます",
@@ -621,26 +631,26 @@ const translations: Record<Language, Translations> = {
     },
     drives: {
       title: "Limitless Search が対応",
-      baidu: "Baidu Netdisk",
-      aliyun: "Aliyun Drive",
-      quark: "Quark Drive",
-      tianyi: "Tianyi Cloud",
+      baidu: "Baidu クラウド",
+      aliyun: "Aliyun ドライブ",
+      quark: "Quark ドライブ",
+      tianyi: "Tianyi クラウド",
       pikpak: "PikPak",
-      pan115: "115 Drive",
-      xunlei: "Xunlei Drive",
-      uc: "UC Drive",
-      yidong: "Mobile Cloud",
-      pan123: "123 Drive",
-      magnet: "Magnet Link",
-      ed2k: "eDonkey Link",
+      pan115: "115 ドライブ",
+      xunlei: "Xunlei ドライブ",
+      uc: "UC ドライブ",
+      yidong: "China Mobile クラウド",
+      pan123: "123 ドライブ",
+      magnet: "マグネットリンク",
+      ed2k: "eDonkey リンク",
       google: "Google ドライブ",
     },
     about: {
       title: "Limitless Search とは",
       content:
-        "Limitless Search は Maishan Inc. と SMV が運営し、ログイン不要でアニメ資源を素早く見つけられる統合クラウド検索です。",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search は CC BY-NC 4.0 (表示-非営利 4.0 国際) ライセンスの下で提供されています",
+        "Limitless Search は Maishan Inc. と SMV が運営し ログイン不要でアニメ資源を素早く見つけられる統合クラウド検索です",
+      contact: "Limitless Search は Maishan Inc. の支援により運営されています",
+      license: "Limitless Search は CC BY-NC 4.0 表示-非営利 4.0 国際 ライセンスの下で提供されています",
     },
     footer: {
       terms: "利用規約",
@@ -650,7 +660,7 @@ const translations: Record<Language, Translations> = {
       cookies: "Cookie の管理",
       doNotShare: "個人情報を共有しない",
       rights:
-        "Copyright © {year} Maishan Inc. All rights reserved Limitless Search",
+        "© {year} Maishan Inc. 無断転載を禁じます Limitless Search",
     },
   },
   ru: {
@@ -664,11 +674,11 @@ const translations: Record<Language, Translations> = {
       title: "Ищите все аниме без входа в систему",
     },
     search: {
-      placeholder: "Поиск аниме…",
+      placeholder: "Поиск аниме",
       cta: "Искать",
-      loading: "Поиск дополнительных ресурсов…",
+      loading: "Поиск дополнительных ресурсов",
       emptyQuery: "Введите поисковый запрос",
-      errorGeneric: "Поиск не удался, попробуйте позже",
+      errorGeneric: "Поиск не удался попробуйте позже",
       resultsCount: "Найдено {count} результатов",
       lastUpdated: "Последнее обновление",
       noResults: "Результатов нет",
@@ -680,8 +690,8 @@ const translations: Record<Language, Translations> = {
       cancel: "Отмена",
       prevPage: "Назад",
       nextPage: "Вперед",
-      starCallout: "Если Limitless-search помогает вам, пожалуйста, поставьте звезду",
-      starCta: "GitHub Star",
+      starCallout: "Если Limitless-search помогает вам пожалуйста поставьте звезду",
+      starCta: "Поставить звезду на GitHub",
       statsPlatformsLabel: "Платформы",
       statsIpLabel: "IP клиента",
       statsCountryLabel: "Страна/регион",
@@ -692,34 +702,34 @@ const translations: Record<Language, Translations> = {
         title: "Проблема с поиском",
         headline: "Не удалось выполнить запрос",
         verificationMissing:
-          "Сервис проверки не настроен. Включите или отключите его на сервере и повторите попытку.",
+          "Сервис проверки не настроен Включите или отключите его на сервере и повторите попытку",
         backendUnavailable:
-          "Поисковый сервис недоступен. Убедитесь, что контейнер backend запущен.",
-        generic: "Произошла неизвестная ошибка. Повторите попытку позже.",
+          "Поисковый сервис недоступен Убедитесь что контейнер backend запущен",
+        generic: "Произошла неизвестная ошибка Повторите попытку позже",
         detailsLabel: "Подробности",
         close: "Закрыть",
       },
       captcha: {
         title: "Проверка безопасности",
-        description: "Пожалуйста, пройдите проверку, чтобы продолжить поиск",
+        description: "Пожалуйста пройдите проверку чтобы продолжить поиск",
       },
       suggest: {
-        modalTitle: "Мало результатов? Попробуйте оригинал",
-        modalDesc: "AI подскажет официальное название на японском/английском. Примените и ищите снова.",
+        modalTitle: "Мало результатов Попробуйте оригинал",
+        modalDesc: "ИИ подскажет официальное название на японском/английском Примените и ищите снова",
         recommend: "Рекомендация",
         apply: "Применить",
         search: "Искать снова",
-        floatingTitle: "Нет нужного?",
-        floatingDesc: "Попробуйте оригинальное имя (AI)",
-        loading: "AI думает…",
-        failed: "Сбой AI-рекомендации",
+        floatingTitle: "Нет нужного",
+        floatingDesc: "Попробуйте оригинальное имя AI",
+        loading: "ИИ думает",
+        failed: "Сбой ИИ-рекомендации",
         close: "Закрыть",
-        captchaRequired: "Пройдите капчу перед AI-рекомендацией",
+        captchaRequired: "Пройдите капчу перед ИИ-рекомендацией",
       },
     },
     donate: {
       title: "Пожертвовать Freeanime.org",
-      description: "Вы также можете сделать пожертвование. Ваше пожертвование будет использовано для улучшения сообщества и поддержания организации. Спасибо!",
+      description: "Вы также можете сделать пожертвование Ваше пожертвование будет использовано для улучшения сообщества и поддержания организации Спасибо",
       noAds: "Нам не нужна коммерческая реклама",
       poweredBy: "Freeanime.org работает при технической и финансовой поддержке Maishan Inc.",
       supportedMethods: "Поддерживаемые способы пожертвования",
@@ -743,26 +753,26 @@ const translations: Record<Language, Translations> = {
     },
     drives: {
       title: "Limitless Search поддерживает",
-      baidu: "Baidu Netdisk",
-      aliyun: "Aliyun Drive",
-      quark: "Quark Drive",
-      tianyi: "Tianyi Cloud",
+      baidu: "Облако Baidu",
+      aliyun: "Диск Aliyun",
+      quark: "Диск Quark",
+      tianyi: "Облако Tianyi",
       pikpak: "PikPak",
-      pan115: "115 Drive",
-      xunlei: "Xunlei Drive",
-      uc: "UC Drive",
-      yidong: "Mobile Cloud",
-      pan123: "123 Drive",
-      magnet: "Magnet Link",
-      ed2k: "eDonkey Link",
+      pan115: "Диск 115",
+      xunlei: "Диск Xunlei",
+      uc: "Диск UC",
+      yidong: "Облако China Mobile",
+      pan123: "Диск 123",
+      magnet: "Магнет-ссылка",
+      ed2k: "Ссылка eDonkey",
       google: "Google Диск",
     },
     about: {
       title: "О Limitless Search",
       content:
-        "Limitless Search, поддерживаемый Maishan Inc. и SMV, объединяет облачные поиски, позволяя быстро находить аниме без входа.",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search распространяется под лицензией CC BY-NC 4.0 (Attribution-NonCommercial 4.0 International)",
+        "Limitless Search поддерживаемый Maishan Inc. и SMV объединяет облачные поиски позволяя быстро находить аниме без входа",
+      contact: "Limitless Search работает при поддержке Maishan Inc.",
+      license: "Limitless Search распространяется по лицензии CC BY-NC 4.0 С указанием авторства Некоммерческая 4.0 Международная",
     },
     footer: {
       terms: "Условия использования",
@@ -772,7 +782,7 @@ const translations: Record<Language, Translations> = {
       cookies: "Управление Cookies",
       doNotShare: "Не передавать мои персональные данные",
       rights:
-        "Copyright © {year} Maishan Inc. All rights reserved Limitless Search",
+        "© {year} Maishan Inc. Все права защищены Limitless Search",
     },
   },
   fr: {
@@ -786,11 +796,11 @@ const translations: Record<Language, Translations> = {
       title: "Recherchez tous les animés sans connexion",
     },
     search: {
-      placeholder: "Rechercher un animé…",
+      placeholder: "Rechercher un animé",
       cta: "Rechercher",
-      loading: "Recherche de nouvelles ressources…",
+      loading: "Recherche de nouvelles ressources",
       emptyQuery: "Veuillez saisir un terme de recherche",
-      errorGeneric: "Échec de la recherche, réessayez plus tard",
+      errorGeneric: "Échec de la recherche réessayez plus tard",
       resultsCount: "{count} résultats trouvés",
       lastUpdated: "Dernière mise à jour",
       noResults: "Aucun résultat",
@@ -802,8 +812,8 @@ const translations: Record<Language, Translations> = {
       cancel: "Annuler",
       prevPage: "Précédent",
       nextPage: "Suivant",
-      starCallout: "Si Limitless-search vous aide, merci de nous donner une étoile",
-      starCta: "GitHub Star",
+      starCallout: "Si Limitless-search vous aide merci de nous donner une étoile",
+      starCta: "Ajouter une étoile sur GitHub",
       statsPlatformsLabel: "Plateformes",
       statsIpLabel: "IP de la requête",
       statsCountryLabel: "Pays/Région",
@@ -814,10 +824,10 @@ const translations: Record<Language, Translations> = {
         title: "Problème de recherche",
         headline: "Impossible de terminer la recherche",
         verificationMissing:
-          "Le service de vérification n'est pas configuré. Activez-le ou désactivez-le côté backend puis réessayez.",
+          "Le service de vérification n'est pas configuré Activez-le ou désactivez-le côté backend puis réessayez",
         backendUnavailable:
-          "Le service de recherche est indisponible. Vérifiez que le conteneur backend est en cours d'exécution.",
-        generic: "Une erreur inconnue s’est produite. Veuillez réessayer plus tard.",
+          "Le service de recherche est indisponible Vérifiez que le conteneur backend est en cours d'exécution",
+        generic: "Une erreur inconnue s’est produite Veuillez réessayer plus tard",
         detailsLabel: "Détails techniques",
         close: "Fermer",
       },
@@ -826,14 +836,14 @@ const translations: Record<Language, Translations> = {
         description: "Veuillez compléter le captcha pour continuer la recherche",
       },
       suggest: {
-        modalTitle: "Pas assez de résultats ? Essaye le titre original",
-        modalDesc: "L’IA peut deviner le nom officiel japonais/anglais. Appliquez puis relancez la recherche.",
+        modalTitle: "Pas assez de résultats Essaye le titre original",
+        modalDesc: "L’IA peut deviner le nom officiel japonais/anglais Appliquez puis relancez la recherche",
         recommend: "Recommandation",
         apply: "Appliquer",
         search: "Relancer",
-        floatingTitle: "Rien de trouvé ?",
-        floatingDesc: "Essayer le nom original (IA)",
-        loading: "IA en réflexion…",
+        floatingTitle: "Rien de trouvé",
+        floatingDesc: "Essayer le nom original IA",
+        loading: "IA en réflexion",
         failed: "Suggestion IA échouée",
         close: "Fermer",
         captchaRequired: "Validez le captcha avant l’IA",
@@ -841,11 +851,11 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Faire un don à Freeanime.org",
-      description: "Vous pouvez également nous faire un don. Votre don sera utilisé pour améliorer la communauté et soutenir l'organisation. Merci !",
+      description: "Vous pouvez également nous faire un don Votre don sera utilisé pour améliorer la communauté et soutenir l'organisation Merci",
       noAds: "Nous n'avons pas besoin de publicité commerciale",
       poweredBy: "Freeanime.org est soutenu par Maishan Inc. avec un support technique et financier",
       supportedMethods: "Méthodes de don prises en charge",
-      methodDesc: "Actuellement, seul l'envoi d'USDT via la blockchain Solana est pris en charge",
+      methodDesc: "Actuellement seul l'envoi d'USDT via la blockchain Solana est pris en charge",
       addressNote: "Nous mettrons continuellement à jour la liste des dons sur la page de dons",
       advantagesTitle: "Les atouts de Freeanime.org",
       advantages: [
@@ -865,16 +875,16 @@ const translations: Record<Language, Translations> = {
     },
     drives: {
       title: "Limitless Search prend en charge",
-      baidu: "Baidu Netdisk",
-      aliyun: "Aliyun Drive",
-      quark: "Quark Drive",
-      tianyi: "Tianyi Cloud",
+      baidu: "Stockage Baidu",
+      aliyun: "Stockage Aliyun",
+      quark: "Stockage Quark",
+      tianyi: "Stockage Tianyi",
       pikpak: "PikPak",
-      pan115: "115 Drive",
-      xunlei: "Xunlei Drive",
-      uc: "UC Drive",
-      yidong: "Mobile Cloud",
-      pan123: "123 Drive",
+      pan115: "Stockage 115",
+      xunlei: "Stockage Xunlei",
+      uc: "Stockage UC",
+      yidong: "Stockage China Mobile",
+      pan123: "Stockage 123",
       magnet: "Lien Magnet",
       ed2k: "Lien eDonkey",
       google: "Google Drive",
@@ -882,9 +892,9 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "À propos de Limitless Search",
       content:
-        "Limitless Search, maintenu par Maishan Inc. et SMV, unifie la recherche cloud pour trouver rapidement des animés sans connexion.",
-      contact: "Limitless Search Powered by Maishan Inc.",
-      license: "Limitless Search est sous licence CC BY-NC 4.0 (Attribution-Pas d'Utilisation Commerciale 4.0 International)",
+        "Limitless Search maintenu par Maishan Inc. et SMV unifie la recherche cloud pour trouver rapidement des animés sans connexion",
+      contact: "Limitless Search est soutenu par Maishan Inc.",
+      license: "Limitless Search est sous licence CC BY-NC 4.0 Attribution-Pas d'Utilisation Commerciale 4.0 International",
     },
     footer: {
       terms: "Conditions d'utilisation",
@@ -894,27 +904,11 @@ const translations: Record<Language, Translations> = {
       cookies: "Gérer les cookies",
       doNotShare: "Ne pas partager mes informations personnelles",
       rights:
-        "Copyright © {year} Maishan Inc. All rights reserved Limitless Search",
+        "© {year} Maishan Inc. Tous droits réservés Limitless Search",
     },
   },
 };
 
 export const getTranslations = (language: Language) => translations[language];
 
-interface LanguageState {
-  language: Language;
-  setLanguage: (lang: Language) => void;
-  t: Translations;
-}
-
-export const useLanguage = create<LanguageState>((set) => ({
-  language: defaultLanguage,
-  setLanguage: (lang) => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-    }
-
-    set({ language: lang, t: getTranslations(lang) });
-  },
-  t: getTranslations(defaultLanguage),
-}));
+export { useLanguage } from "@/components/language-provider";

@@ -1,4 +1,7 @@
 import "server-only";
+import { MANGA_SOURCE_SETTING_KEY, parseMangaSourceSettings } from "./manga/source-settings";
+import { MANGA_LOG_RETENTION_KEY, validMangaLogRetention } from "./manga/search-log-settings";
+import { validNovelSettingValues } from "./novels/settings";
 
 import { allRows, checkDatabase, firstRow, mutate, runStatement, scalar, toBooleanValue, toNumber, toStringValue } from "@/lib/admin-db";
 import {
@@ -42,7 +45,7 @@ export const normalizeAdminPath = (input: string) => {
 
 export const validateAdminPath = (input: string) => {
   const path = normalizeAdminPath(input);
-  const reserved = ["/install", "/api", "/rankings", "/_next", "/favicon.ico", "/robots.txt", "/sitemap.xml"];
+  const reserved = ["/install", "/api", "/rankings", "/login", "/account", "/_next", "/favicon.ico", "/robots.txt", "/sitemap.xml"];
 
   if (!/^\/[a-zA-Z0-9][a-zA-Z0-9/_-]*$/.test(path)) {
     return { ok: false as const, path, message: "Admin path can only use letters, numbers, slash, dash, and underscore." };
@@ -128,6 +131,9 @@ export const updateSettingValues = async (
   values: Record<string, SettingValue>,
   options?: { adminId?: number | null; preserveBlankSecrets?: boolean },
 ) => {
+  if (!validNovelSettingValues(values)) throw new Error("invalid_novel_settings");
+  if (MANGA_SOURCE_SETTING_KEY in values && !parseMangaSourceSettings(values[MANGA_SOURCE_SETTING_KEY])) throw new Error("invalid_manga_sources");
+  if (MANGA_LOG_RETENTION_KEY in values && !validMangaLogRetention(values[MANGA_LOG_RETENTION_KEY])) throw new Error("invalid_manga_log_retention");
   const definitionMap = new Map(definitions.map((definition) => [definition.key, definition]));
   const timestamp = nowIso();
 
@@ -175,6 +181,10 @@ export const updateSettingValues = async (
           definition.secret ? "[secret]" : JSON.stringify(value).slice(0, 280),
         ],
       );
+    }
+    if (MANGA_LOG_RETENTION_KEY in values) {
+      await runStatement(db, "UPDATE manga_search_logs SET expires_at = created_at + (? * INTERVAL '1 day')", [values[MANGA_LOG_RETENTION_KEY] as number]);
+      await runStatement(db, "DELETE FROM manga_search_logs WHERE expires_at <= NOW()");
     }
   });
 };
@@ -224,10 +234,11 @@ export const completeInstallState = async (input: {
       db,
       `
       INSERT INTO install_state (id, license_accepted_at, installed_at, schema_version, admin_path, updated_at)
-      VALUES (1, ?, ?, 1, ?, ?)
+      VALUES (1, ?, ?, 2, ?, ?)
       ON CONFLICT (id) DO UPDATE
       SET license_accepted_at = EXCLUDED.license_accepted_at,
           installed_at = EXCLUDED.installed_at,
+          schema_version = GREATEST(install_state.schema_version, EXCLUDED.schema_version),
           admin_path = EXCLUDED.admin_path,
           updated_at = EXCLUDED.updated_at
       `,

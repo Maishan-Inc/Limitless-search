@@ -1,8 +1,10 @@
 "use client";
+import { Select } from "@/components/ui/select";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { type Language, languages } from "@/lib/i18n";
+import { Check, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { type Language, languages, useLanguage } from "@/lib/i18n";
+import { adminAuthCopy, classifyAdminError, getAdminPathError, isValidAdminEmail, type AdminErrorKey } from "@/lib/admin-auth-i18n";
 
 type InstallWizardProps = {
   initialLanguage: Language;
@@ -52,7 +54,7 @@ const copies: Record<Language, InstallCopy> = {
     environmentItems: [
       { label: "Next.js 前端", detail: "当前页面已成功渲染。" },
       { label: "管理数据库", detail: "管理员存储可用，安装状态可写入。" },
-      { label: "Docker 双服务", detail: "前端与 Go 后端保持双服务结构。" },
+      { label: "前后端服务", detail: "前端与 Go 后端保持双服务结构。" },
     ],
     adminTitle: "管理员账号",
     adminPath: "管理员后台地址，例如 /manage",
@@ -90,7 +92,7 @@ const copies: Record<Language, InstallCopy> = {
     environmentItems: [
       { label: "Next.js 前端", detail: "目前頁面已成功渲染。" },
       { label: "管理資料庫", detail: "管理員儲存可用，安裝狀態可寫入。" },
-      { label: "Docker 雙服務", detail: "前端與 Go 後端保留雙服務結構。" },
+      { label: "前後端服務", detail: "前端與 Go 後端保留雙服務結構。" },
     ],
     adminTitle: "管理員帳號",
     adminPath: "管理員後台地址，例如 /manage",
@@ -126,9 +128,9 @@ const copies: Record<Language, InstallCopy> = {
     agree: "I have read and accept the license",
     environmentTitle: "Environment Check",
     environmentItems: [
-      { label: "Next.js frontend", detail: "This page rendered successfully." },
+      { label: "Клиентская часть Next.js", detail: "This page rendered successfully." },
       { label: "Admin database", detail: "Admin storage is available for installation state." },
-      { label: "Docker dual service", detail: "The frontend and Go backend remain separate services." },
+      { label: "Application services", detail: "The frontend and Go backend remain separate services." },
     ],
     adminTitle: "Admin Account",
     adminPath: "Admin backend path, for example /manage",
@@ -166,7 +168,7 @@ const copies: Record<Language, InstallCopy> = {
     environmentItems: [
       { label: "Next.js フロントエンド", detail: "このページは正常に表示されています。" },
       { label: "管理データベース", detail: "管理者情報を保存できます。" },
-      { label: "Docker 二重サービス", detail: "フロントエンドと Go バックエンドは分離されています。" },
+      { label: "アプリケーションサービス", detail: "フロントエンドと Go バックエンドは分離されています。" },
     ],
     adminTitle: "管理者アカウント",
     adminPath: "管理画面パス、例 /manage",
@@ -202,9 +204,9 @@ const copies: Record<Language, InstallCopy> = {
     agree: "Я прочитал и принимаю лицензию",
     environmentTitle: "Проверка окружения",
     environmentItems: [
-      { label: "Next.js frontend", detail: "Страница успешно отрисована." },
+      { label: "Клиентская часть Next.js", detail: "Страница успешно отрисована." },
       { label: "База администратора", detail: "Хранилище администратора доступно." },
-      { label: "Docker dual service", detail: "Frontend и Go backend остаются отдельными сервисами." },
+      { label: "Application services", detail: "Клиентская часть и сервер Go работают как отдельные сервисы." },
     ],
     adminTitle: "Учетная запись администратора",
     adminPath: "Путь панели администратора, например /manage",
@@ -240,9 +242,9 @@ const copies: Record<Language, InstallCopy> = {
     agree: "J’ai lu et j’accepte la licence",
     environmentTitle: "Vérification de l’environnement",
     environmentItems: [
-      { label: "Frontend Next.js", detail: "Cette page s’est rendue correctement." },
+      { label: "Interface Next.js", detail: "Cette page s’est rendue correctement." },
       { label: "Base administrateur", detail: "Le stockage administrateur est disponible." },
-      { label: "Double service Docker", detail: "Le frontend et le backend Go restent séparés." },
+      { label: "Services de l’application", detail: "L’interface et le serveur Go restent des services distincts." },
     ],
     adminTitle: "Compte administrateur",
     adminPath: "Chemin d’administration, par exemple /manage",
@@ -270,7 +272,8 @@ const copies: Record<Language, InstallCopy> = {
 };
 
 export function InstallWizard({ initialLanguage }: InstallWizardProps) {
-  const [language, setLanguage] = useState<Language>(initialLanguage);
+  const { language: selectedLanguage, setLanguage } = useLanguage();
+  const language = selectedLanguage || initialLanguage;
   const [licenseScrolled, setLicenseScrolled] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [adminPath, setAdminPath] = useState("/manage");
@@ -278,7 +281,7 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ local: keyof InstallCopy["errors"] } | { server: AdminErrorKey } | null>(null);
   const licenseRef = useRef<HTMLDivElement | null>(null);
 
   const copy = copies[language];
@@ -303,23 +306,32 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
     setError(null);
 
     if (!licenseScrolled) {
-      setError(copy.errors.scroll);
+      setError({ local: "scroll" });
       return;
     }
     if (!accepted) {
-      setError(copy.errors.agree);
+      setError({ local: "agree" });
       return;
     }
     if (!email.trim()) {
-      setError(copy.errors.email);
+      setError({ local: "email" });
+      return;
+    }
+    if (!isValidAdminEmail(email)) {
+      setError({ server: "invalidEmail" });
+      return;
+    }
+    const pathError = getAdminPathError(adminPath);
+    if (pathError) {
+      setError({ server: pathError });
       return;
     }
     if (password.length < 8) {
-      setError(copy.errors.password);
+      setError({ local: "password" });
       return;
     }
     if (password !== confirmPassword) {
-      setError(copy.errors.mismatch);
+      setError({ local: "mismatch" });
       return;
     }
 
@@ -339,12 +351,12 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
       });
       const json = (await response.json().catch(() => ({}))) as { message?: string; adminPath?: string };
       if (!response.ok) {
-        setError(json.message || copy.errors.failed);
+        setError({ server: classifyAdminError(json.message, response.status) });
         return;
       }
       window.location.href = `${json.adminPath || adminPath}/dashboard`;
-    } catch (installError) {
-      setError(installError instanceof Error ? installError.message : copy.errors.failed);
+    } catch {
+      setError({ server: "network" });
     } finally {
       setLoading(false);
     }
@@ -361,9 +373,9 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
 
           <label className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm dark:border-neutral-800 dark:bg-neutral-950">
             <span className="text-neutral-500">{copy.language}</span>
-            <select
+            <Select
               value={language}
-              onChange={(event) => setLanguage(event.target.value as Language)}
+              onValueChange={value => setLanguage(value as Language)}
               className="bg-transparent font-semibold outline-none"
               aria-label={copy.language}
             >
@@ -372,13 +384,12 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
                   {entry.name}
                 </option>
               ))}
-            </select>
-            <ChevronDown className="h-4 w-4 text-neutral-400" />
+            </Select>
           </label>
         </div>
 
         <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-[8px] border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
+          <div className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
             <h1 className="text-3xl font-black tracking-tight md:text-4xl">{copy.title}</h1>
             <p className="mt-4 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{copy.subtitle}</p>
 
@@ -386,7 +397,7 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
               {copy.steps.map((step, index) => (
                 <div
                   key={step}
-                  className={`flex items-center gap-3 rounded-[8px] border px-4 py-3 text-sm ${
+                  className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
                     index <= activeStep
                       ? "border-black bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black"
                       : "border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
@@ -400,12 +411,12 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
               ))}
             </div>
 
-            <div className="mt-8 rounded-[8px] border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               {copy.locked}
             </div>
           </div>
 
-          <form onSubmit={submit} className="rounded-[8px] border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
+          <form noValidate onSubmit={submit} className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
             <div className="grid gap-6">
               <section>
                 <div className="flex items-end justify-between gap-4">
@@ -416,7 +427,7 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
                 </div>
                 <div
                   ref={licenseRef}
-                  className="mt-4 h-44 overflow-y-auto rounded-[8px] border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+                  className="mt-4 h-44 overflow-y-auto rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
                 >
                   {copy.licenseText.flatMap((line) => [line, ""]).map((line, index) => (
                     <p key={`${line}-${index}`} className="mb-4 last:mb-0">
@@ -441,7 +452,7 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
                 <h2 className="text-xl font-black">{copy.environmentTitle}</h2>
                 <div className="mt-4 grid gap-3">
                   {copy.environmentItems.map((item) => (
-                    <div key={item.label} className="flex gap-3 rounded-[8px] border border-neutral-200 p-4 dark:border-neutral-800">
+                    <div key={item.label} className="flex gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
                       <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-500" />
                       <div>
                         <p className="text-sm font-semibold">{item.label}</p>
@@ -456,45 +467,56 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
                 <h2 className="text-xl font-black">{copy.adminTitle}</h2>
                 <div className="mt-4 grid gap-4">
                   <input
+                    id="install-path"
+                    aria-label={copy.adminPath}
                     value={adminPath}
                     onChange={(event) => setAdminPath(event.target.value)}
                     placeholder={copy.adminPath}
-                    className="w-full rounded-[8px] border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
                   />
                   <input
                     type="email"
+                    autoComplete="username"
+                    id="install-email"
+                    aria-label={copy.email}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder={copy.email}
-                    className="w-full rounded-[8px] border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
                   />
                   <input
                     type="password"
+                    autoComplete="new-password"
+                    id="install-password"
+                    aria-label={copy.password}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder={copy.password}
-                    className="w-full rounded-[8px] border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
                   />
                   <input
                     type="password"
+                    autoComplete="new-password"
+                    id="install-confirm"
+                    aria-label={copy.repeatPassword}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder={copy.repeatPassword}
-                    className="w-full rounded-[8px] border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
                   />
                 </div>
               </section>
 
               {error ? (
-                <div className="rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-                  {error}
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                  {"local" in error ? copy.errors[error.local] : adminAuthCopy[language].errors[error.server]}
                 </div>
               ) : null}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center justify-center gap-2 rounded-[8px] bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 {loading ? copy.submitting : copy.submit}

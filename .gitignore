@@ -1,0 +1,16 @@
+/downloads/
+/outputs/
+/tasks/
+/.superpowers/
+
+# Local credentials and runtime artifacts
+**/.env
+**/.env.*
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
+*.dump
+*.pem
+*.key
+*.log
+.DS_Store

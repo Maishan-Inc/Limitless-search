@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漫画 V2 节点访问核验</title>
+<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:40px auto;padding:0 20px;background:#f6f7f9;color:#17202e}button,input{font:inherit;padding:10px;margin:8px 8px 8px 0}pre{white-space:pre-wrap;background:white;border:1px solid #ddd;padding:18px;border-radius:8px}p{line-height:1.6}</style>
+<h1>漫画 V2 节点访问核验</h1>
+<p>浏览器 → Limitless 同源接口 → 漫画节点 → 六站已知搜索入口。此页只验证真实搜索正文取数，不展示示例作品，不宣称完成阅读或 ZIP。</p>
+<p>节点 Key 保存在服务器配置中。点击后逐源请求一次，返回正文只作为文本处理，不执行来源脚本。</p>
+<label>关键词 <input id="keyword" value="史莱姆" maxlength="100"></label><button id="run">核验六站</button><button id="cancel" disabled>取消</button>
+<p id="status" role="status">尚未发送请求</p><pre id="results">[]</pre>
+<script>
+const providers=['tuku','dm5','dumanwu','rumanhua','manben','manhuagui'];
+const names={tuku:'图库漫画',dm5:'动漫屋',dumanwu:'读漫屋',rumanhua:'如漫画',manben:'漫本',manhuagui:'漫画柜'};
+let controller;
+document.getElementById('cancel').onclick=()=>controller?.abort();
+document.getElementById('run').onclick=async()=>{
+ const run=document.getElementById('run'),cancel=document.getElementById('cancel'),status=document.getElementById('status'),out=document.getElementById('results');
+ const keyword=document.getElementById('keyword').value.trim();if(!keyword)return;
+ run.disabled=true;cancel.disabled=false;controller=new AbortController();const results=[];
+ for(const providerId of providers){
+  if(controller.signal.aborted)break;
+  status.textContent='正在核验 '+names[providerId];const startedAt=new Date().toISOString();
+  try{
+   const response=await fetch('/api/manga/search-document',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocol:'freeanime-manga-access/v2',providerId,keyword,pagination:{kind:'page',page:1}}),signal:controller.signal,mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store'});
+   const data=await response.json();
+   const result={providerId,name:names[providerId],origin:location.origin,method:'POST',startedAt,completedAt:new Date().toISOString(),status:response.status,readableDocument:response.ok&&data.protocol==='freeanime-manga-access/v2'&&typeof data.document==='string',protocol:data.protocol||null,error:data.error||null};
+   if(result.readableDocument){result.sourceUrl=data.sourceUrl;result.contentType=data.contentType;result.documentBytes=new TextEncoder().encode(data.document).length;result.fetchedAt=data.fetchedAt;result.parsedSearchVerified=false;}
+   results.push(result);
+  }catch(error){results.push({providerId,name:names[providerId],origin:location.origin,startedAt,completedAt:new Date().toISOString(),status:null,readableDocument:false,error:controller.signal.aborted?'cancelled':'browser_request_failed'});}
+  out.textContent=JSON.stringify(results,null,2);
+ }
+ const success=results.filter(r=>r.readableDocument).length;status.textContent=controller.signal.aborted?'已取消':'已完成：'+success+'/6 个来源读取到搜索正文；作品解析、阅读和 ZIP 另行验收。';cancel.disabled=true;
+};
+</script></html>
