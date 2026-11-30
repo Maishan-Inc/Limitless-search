@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: DynamicAdminPageProps) {
   }
   const section = adminPath[state.adminPath.split("/").filter(Boolean).length];
   return getAdminMetadata(
-    section === "dashboard" || section === "rankings" || section === "settings" || section === "users" || section === "oauth" || section === "manga-logs"
+    section === "dashboard" || section === "rankings" || section === "settings" || section === "users" || section === "oauth" || section === "manga-logs" || section === "novel-logs"
       ? section
       : "login",
   );

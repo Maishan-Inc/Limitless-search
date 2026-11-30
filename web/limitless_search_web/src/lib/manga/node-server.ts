@@ -21,10 +21,15 @@ import {
 type Environment = {
   MANGA_NODE_URL?: string;
   MANGA_NODE_KEY?: string;
+  MANGA_NODE_LOOPBACK?: string;
   MANGA_SITE_ORIGIN?: string;
   NODE_ENV?: string;
 };
 type GatewayKind = "search-document" | "source-document" | "image-bytes";
+function nodeEnvironment(): Environment {
+  const { MANGA_NODE_URL, MANGA_NODE_KEY, MANGA_NODE_LOOPBACK, MANGA_SITE_ORIGIN, NODE_ENV } = process.env;
+  return { MANGA_NODE_URL, MANGA_NODE_KEY, MANGA_NODE_LOOPBACK, MANGA_SITE_ORIGIN, NODE_ENV };
+}
 const headers = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -46,9 +51,12 @@ function configuration(
       env.NODE_ENV !== "production" &&
       ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname) &&
       u.protocol === "http:";
+    const loopbackNode = env.MANGA_NODE_LOOPBACK === "1" && url.protocol === "http:" &&
+      ["127.0.0.1", "[::1]"].includes(url.hostname);
+    const validNode = url.protocol === "https:" || local(url) || loopbackNode;
+    const validSite = site.protocol === "https:" || local(site) || (loopbackNode && site.protocol === "http:");
     if (
-      (!local(url) && url.protocol !== "https:") ||
-      (!local(site) && site.protocol !== "https:") ||
+      !validNode || !validSite ||
       [url, site].some(
         (u) =>
           u.username || u.password || u.search || u.hash || u.pathname !== "/",
@@ -65,17 +73,12 @@ function configuration(
     return;
   }
 }
-export function mangaNodeConfigured(env: Environment = { MANGA_NODE_URL: process.env.MANGA_NODE_URL, MANGA_NODE_KEY: process.env.MANGA_NODE_KEY, MANGA_SITE_ORIGIN: process.env.MANGA_SITE_ORIGIN, NODE_ENV: process.env.NODE_ENV }): boolean {
+export function mangaNodeConfigured(env: Environment = nodeEnvironment()): boolean {
   return !!configuration(env, "search-document");
 }
 /** Exact Origin + dedicated Key + bounded fixed-contract input; no arbitrary target relay. */
 export function createMangaNodeGateway(
-  env: () => Environment = () => ({
-    MANGA_NODE_URL: process.env.MANGA_NODE_URL,
-    MANGA_NODE_KEY: process.env.MANGA_NODE_KEY,
-    MANGA_SITE_ORIGIN: process.env.MANGA_SITE_ORIGIN,
-    NODE_ENV: process.env.NODE_ENV,
-  }),
+  env: () => Environment = nodeEnvironment,
   outbound: typeof fetch = (...args) => globalThis.fetch(...args),
   kind: GatewayKind = "search-document",
   permission?: (id: ProviderId) => Promise<"allowed" | "source_disabled" | "source_config_unavailable">,

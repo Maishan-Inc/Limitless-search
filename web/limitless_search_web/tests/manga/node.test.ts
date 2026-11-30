@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MangaSearchClient, createMangaNodeTransport, createMangaNodeSearchAdapter, MangaDiagnostics, SearchCache, MANGA_NODE_PROTOCOL, nodeSearchPayload, buildSearchRequest, type ProviderId, type SearchRequest, type CapabilityEvidence } from '../../src/lib/manga';
 import { createMangaNodeGateway } from '../../src/lib/manga/node-server';
+import { createMangaSearchId } from '../../src/lib/manga/search-id';
 
 const search: SearchRequest = { keyword: '史莱姆', pagination: { kind: 'page', page: 1 } };
 const key = 'K'.repeat(43);
@@ -10,6 +11,25 @@ const request = (body: unknown = nodeSearchPayload('tuku', search), origin = con
 const document = (providerId: ProviderId = 'tuku') => ({ protocol: MANGA_NODE_PROTOCOL, providerId, sourceUrl: buildSearchRequest(providerId, search).url, contentType: 'text/html; charset=utf-8', document: '<html>controlled test fixture</html>', fetchedAt: '2026-11-15T00:00:00Z' });
 const response = (value: unknown = document()) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
 const code = (error: unknown) => (error as { diagnostic?: { code?: string } }).diagnostic?.code;
+
+test('HTTP manga searches generate distinct v4 trace IDs using getRandomValues', t => {
+  t.mock.method(crypto, 'randomUUID', () => { throw new Error('secure context required'); });
+  const id = createMangaSearchId();
+  assert.match(id, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  assert.notEqual(createMangaSearchId(), id);
+});
+
+test('an explicitly configured loopback manga node accepts the pinned HTTP site', async () => {
+  const origin = 'http://search.example.com:25875';
+  const env = { ...config, MANGA_NODE_LOOPBACK: '1', MANGA_NODE_URL: 'http://127.0.0.1:61912', MANGA_SITE_ORIGIN: origin };
+  const gateway = createMangaNodeGateway(() => env, async () => response());
+  assert.equal((await gateway(request(undefined, origin))).status, 200);
+  assert.equal((await gateway(request(undefined, config.MANGA_SITE_ORIGIN))).status, 403);
+  for (const overrides of [{ MANGA_NODE_LOOPBACK: '' }, { MANGA_NODE_URL: 'http://node.example.com' }]) {
+    const invalid = createMangaNodeGateway(() => ({ ...env, ...overrides }), async () => response());
+    assert.equal((await invalid(request(undefined, origin))).status, 503);
+  }
+});
 
 test('gateway fails closed before outbound for configuration, origin and arbitrary target inputs', async () => {
   let calls = 0;

@@ -9,6 +9,8 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminUsersManager } from "@/components/admin/admin-users-manager";
 import { AdminOAuthSettings } from "@/components/admin/admin-oauth-settings";
 import { AdminMangaLogs } from "@/components/admin/admin-manga-logs";
+import { AdminNovelLogs } from "@/components/admin/admin-novel-logs";
+import { listNovelRequestLogs } from "./novel-request-logs";
 import { listMangaSearchLogs } from "./manga-search-logs";
 import { getPublicMangaSourceConfig } from "./manga-settings-server";
 import { listSiteUsers } from "@/lib/member-service";
@@ -26,7 +28,7 @@ import {
   normalizeAdminPath,
 } from "@/lib/app-settings";
 
-export type AdminSection = "login" | "dashboard" | "rankings" | "settings" | "users" | "oauth" | "manga-logs";
+export type AdminSection = "login" | "dashboard" | "rankings" | "settings" | "users" | "oauth" | "manga-logs" | "novel-logs";
 
 const resolveSection = (segments: string[]): AdminSection | null => {
   if (segments.length === 0) return "login";
@@ -36,6 +38,7 @@ const resolveSection = (segments: string[]): AdminSection | null => {
   if (segments.length === 1 && segments[0] === "users") return "users";
   if (segments.length === 1 && segments[0] === "oauth") return "oauth";
   if (segments.length === 1 && segments[0] === "manga-logs") return "manga-logs";
+  if (segments.length === 1 && segments[0] === "novel-logs") return "novel-logs";
   return null;
 };
 
@@ -72,6 +75,10 @@ export const renderAdminPath = async (basePath: string, segments: string[]) => {
   if (section === "manga-logs") {
     const [workspace, configuration] = await Promise.all([listMangaSearchLogs(), getPublicMangaSourceConfig()]);
     return <AdminShell section="manga-logs" currentUserEmail={currentUser.email} adminBasePath={configuredPath}><AdminMangaLogs workspace={workspace} sources={configuration.sources} /></AdminShell>;
+  }
+
+  if (section === "novel-logs") {
+    return <AdminShell section="novel-logs" currentUserEmail={currentUser.email} adminBasePath={configuredPath}><AdminNovelLogs workspace={await listNovelRequestLogs()} /></AdminShell>;
   }
 
   if (section === "dashboard") {

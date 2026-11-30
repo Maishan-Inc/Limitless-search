@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { strFromU8, unzipSync } from "fflate";
 import { closeDatabase, ensureSchema, firstRow } from "../../src/lib/admin-db";
 import { getAllSettings, seedDefaultSettings, updateSettingValues } from "../../src/lib/app-settings";
+import { listNovelRequestLogs } from "../../src/lib/novel-request-logs";
 import { GET } from "../../src/app/api/novels/[operation]/route";
 import { createEpub } from "../../src/lib/novels/epub";
 import { NOVEL_SETTING_KEYS as keys } from "../../src/lib/novels/settings";
@@ -73,6 +74,11 @@ test("novel channel settings, permissions, reading and EPUB use the same persist
       assert.equal((await response.json())[0].id, book);
       assert.equal(response.headers.get("Cache-Control"), "no-store");
       assert.equal(fullTextRequests, 0);
+      const logs = await listNovelRequestLogs();
+      assert.ok(logs.logs.some(log => log.operation === "search" && log.query === "测试" && log.statusCode === 200));
+      assert.ok(logs.logs.some(log => log.operation === "config"));
+      assert.equal(JSON.stringify(logs).includes("NOVEL_FULLTEXT_API_TOKEN"), false);
+      assert.equal(JSON.stringify(logs).includes("Bearer true"), false);
     });
 
     await t.test("saved secrets remain strings, masked and audited without their value", async () => {
@@ -111,6 +117,10 @@ test("novel channel settings, permissions, reading and EPUB use the same persist
       assert.ok(html.includes("完整正文第一段。"));
       assert.equal(html.includes("官网试读片段"), false);
       assert.equal(fullTextRequests, 2);
+      const logs = await listNovelRequestLogs();
+      assert.ok(logs.logs.some(log => log.operation === "chapter" && log.bookId === book && log.chapterId === chapter && log.statusCode === 200));
+      assert.equal(JSON.stringify(logs).includes("完整正文第一段"), false);
+      assert.equal(JSON.stringify(logs).includes("Bearer true"), false);
     });
 
     await t.test("disabling full text ignores environment credentials and retains explicit official excerpts", async () => {
@@ -136,6 +146,8 @@ test("novel channel settings, permissions, reading and EPUB use the same persist
       }
       assert.deepEqual(await (await route("config")).json(), { enabled: false, fullTextConfigured: false });
       assert.deepEqual({ full: fullTextRequests, official: officialRequests }, before);
+      const failedLogs = await listNovelRequestLogs({ failedOnly: true });
+      assert.ok(failedLogs.logs.some(log => log.operation === "search" && log.statusCode === 403 && log.errorCode === "novel_channel_disabled"));
       await save({ [keys.enabled]: true, [keys.fullTextEnabled]: true });
       assert.equal((await route("chapter", { book, id: chapter })).status, 200);
     });

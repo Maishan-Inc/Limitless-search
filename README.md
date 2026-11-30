@@ -57,7 +57,7 @@
 
 选择章节后可在站内预览正文。下载 EPUB 时可选单章、章节范围或全书可读章节，生成期间可取消。文件内含目录和离线阅读所需的字体。官网仅开放片段的章节会标记为“官网试读片段”，没有公开正文的章节会列在导出文件的未收录清单中。
 
-后台「设置 → 番茄小说」可启停渠道、开关全文服务并保存 API 地址与令牌，保存后立即生效；令牌仅在服务端使用。未配置全文服务时保留官网公开正文与试读模式，也兼容已有服务端环境变量配置。站内阅读和命令行整本下载共用正文适配器；CLI 仍需在执行环境中配置 API 变量。`npm run download:novel -- --book 作品ID --expect 章节数` 支持逐章校验、断点续传和缺章重试，全部章节齐备后才生成整本 TXT、EPUB。配置、协议和下载目录见[小说来源与整本下载说明](docs/novel-sources.md)。
+后台「设置 → 番茄小说」可启停渠道与全文服务，配置单机/异机全文 API 地址和令牌，令牌仅在服务端使用。管理员后台新增「番茄请求日志」，查看搜索、目录、章节、字体和配置请求的状态与耗时；不保存正文、密钥或完整 URL，默认保留 30 天。未配置全文服务时保留官网公开正文与试读模式。站内阅读和 CLI 整本下载共用正文适配器；命令行下载需在执行环境中配置 API 变量，支持逐章校验、断点续传和缺章重试，全部章节齐备后生成 TXT、EPUB。配置与下载见[小说来源与整本下载说明](docs/novel-sources.md)。
 
 ## 🌍 多语言支持
 
@@ -98,17 +98,35 @@ gh repo clone maishaninc/limitless-search
 cd limitless-search
 ```
 
-3. 一键启动 PostgreSQL 与 limitless-search
+3. 启动主站和 PostgreSQL。默认**不启动**番茄全文服务：
 
 ```bash
 docker compose up -d --build
 ```
 
-如果你的 Docker 版本仍使用旧命令，也可以执行：
+如不需要全文服务，到此即可；站点保留官网公开正文和试读模式。首次部署必须先访问 `/install`，按页面同意协议、创建管理员账号并设置管理员后台地址。
+
+需要同机部署全文服务时，先通过部署平台 Secret 注入并保存随机令牌（不要提交到 Git）：
 
 ```bash
-docker-compose up -d --build
+export FQ_API_TOKENS='从 Secret 管理器注入的长随机令牌'
+export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
+export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
+docker compose --profile fanqie-fulltext up -d --build
 ```
+
+`fanqie-fulltext` 是 opt-in profile；只有显式指定 `--profile fanqie-fulltext` 才会构建并启动容器。全文服务只加入 Compose 内部网络，不映射宿主机端口。为满足首次接入/排错需求，启动日志会输出 API Key；日志访问者也能使用该密钥，应限制日志权限并在泄露时轮换。普通模式无需设置 `FQ_API_TOKENS`。
+
+异机部署全文服务时，不启用本地 profile；把全文服务的 HTTPS 地址和专属 API Key 作为 Secret 注入主站容器的 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN`，再执行默认启动命令即可。后台「设置 → 番茄小说」也可保存地址和令牌或关闭全文功能。
+
+Compose 启停摘要：普通 `docker compose up` 启动 PostgreSQL 与主站；`--profile fanqie-fulltext` 才启动本地全文容器。若此前已启用全文容器，关闭时显式停止并移除容器（保留数据卷）：
+
+```bash
+docker compose --profile fanqie-fulltext stop fanqie-fulltext
+docker compose --profile fanqie-fulltext rm -f fanqie-fulltext
+```
+
+移除容器后，默认 Compose 启动不会重新创建全文服务；再次启用必须显式带 profile。PostgreSQL 是主站依赖服务，不属于可选全文 profile。后台关闭“全文服务”只会阻止主站调用，不会停止全文容器。
 
 4. 打开安装向导
 
@@ -116,20 +134,14 @@ docker-compose up -d --build
 - Web 界面：http://localhost:3200
 - Go 后端：默认仅在容器内部通过 `http://127.0.0.1:8888` 访问，不直接暴露到宿主机
 
-首次部署必须先访问 `/install`，按页面完成：
-
-1. 滑动阅读并同意开源协议
-2. 检查 Node、PostgreSQL、安装状态
-3. 创建管理员账号、密码，并设置管理员后台地址
-
-安装完成后，管理员登录页只能通过你设置的后台地址访问，例如 `/manage` 或 `/admin-portal`。
-
-首次安装会自动写入推荐搜索源配置：82 个 Telegram 频道和 53 个搜索插件。后续可在管理员后台 Settings 中可视化修改，不需要编辑 `docker-compose.yml` 的业务环境变量。
+首次安装会自动写入推荐搜索源配置：82 个 Telegram 频道和 53 个搜索插件。后续可在管理员后台 Settings 中可视化修改。
 
 ### 查看日志
 
 ```bash
 docker compose logs -f
+# 仅在启用了本地全文服务时：
+docker compose --profile fanqie-fulltext logs -f fanqie-fulltext
 ```
 
 ### 停止服务
@@ -140,23 +152,21 @@ docker compose down
 
 ### Docker 部署更新（推荐）
 
-在服务器上更新到最新版本并重新构建：
-
 ```bash
 cd limitless-search
-
 git pull
-
-docker compose down
-
-docker compose build --no-cache
-
-docker compose up -d
+# 主站默认不启动全文服务
+docker compose up -d --build
+# 仅在使用本机全文服务时，重新注入 Secret 并显式启用 profile：
+# export FQ_API_TOKENS='从部署 Secret 管理器注入的令牌'
+# export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
+# export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
+# docker compose --profile fanqie-fulltext up -d --build
 ```
 
 ## 🔧 2.0 配置方式
 
-2.0 版本后，业务配置统一保存到 PostgreSQL，并通过管理员后台 Settings 可视化维护。Docker 环境只保留服务启动必需的基础设施变量：
+2.0 版本后，业务配置统一保存到 PostgreSQL，并通过管理员后台 Settings 可视化维护。全文服务为可选组件：默认不启动；启用同机 profile 时通过 Secret 配置 `FQ_API_TOKENS`，并将 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN` 注入主站；异机服务只需向主站提供 HTTPS 地址与 API Key。
 
 | 环境变量 | 描述 | 默认值 |
 |----------|------|--------|
@@ -164,9 +174,13 @@ docker compose up -d
 | `PORT` | Go 后端监听端口 | `8888` |
 | `WEB_PORT` | Next.js 前端监听端口 | `3200` |
 | `NEXT_PUBLIC_API_BASE` | 前端请求同容器 Go 后端的地址 | `http://127.0.0.1:8888` |
+| `NOVEL_FULLTEXT_API_URL` | 可选全文服务地址；异机地址必须使用 HTTPS | 空 |
+| `NOVEL_FULLTEXT_API_TOKEN` | 站点调用全文服务的 API Key | 空 |
+| `FQ_API_TOKENS` | 本机全文 profile 使用的 API Key | 仅启用 profile 时配置 |
 
 安装完成后进入管理员后台 Settings，可配置：
 
+- 番茄小说：启停渠道/全文获取、配置全文 API 地址和密钥；在「番茄请求日志」检索请求状态、查询词与耗时，默认保留 30 天。
 - AI API：OpenAI 兼容 Base URL、模型、API Key、搜索建议开关
 - 人机验证：none、Cloudflare Turnstile、hCaptcha 的站点密钥与服务端密钥
 - 提示词：AI 搜索建议、年度/月度/日榜、审核、打分、翻译、校验提示词
@@ -174,22 +188,6 @@ docker compose up -d
 - 核心运行参数：TG 频道、启用插件、代理、缓存、异步插件参数、管理员后台地址
 
 > 当前根目录 `docker-compose.yml` 只对外开放 `3200` 端口。Go 后端 `8888` 端口仅供同容器/内部网络访问；如需从宿主机直接调试后端，请自行添加 `ports` 映射。
-
-### Docker 部署更新（推荐）
-
-在服务器上更新到最新版本并重新构建：
-
-```bash
-cd limitless-search
-
-git pull
-
-docker-compose down
-
-docker-compose build --no-cache
-
-docker-compose up -d
-```
 
 ### 本地开发更新
 
@@ -205,14 +203,7 @@ git pull
 
 ### 运行时环境变量
 
-根目录 `docker-compose.yml` 只保留服务启动必需变量。频道、插件、代理、缓存、AI、人机验证、排行榜和提示词等业务配置统一保存到 PostgreSQL，并在管理员后台 Settings 中维护。
-
-| 环境变量 | 描述 | 默认值 |
-|----------|------|--------|
-| `DATABASE_URL` | PostgreSQL 连接串 | `postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable` |
-| `PORT` | Go 后端监听端口 | `8888` |
-| `WEB_PORT` | Next.js 前端监听端口 | `3200` |
-| `NEXT_PUBLIC_API_BASE` | 前端请求同容器 Go 后端的地址 | `http://127.0.0.1:8888` |
+完整环境变量说明见上文「2.0 配置方式」。主站的全文 API 地址和令牌可由部署平台以 Secret 注入，也可在安装完成后由管理员从「设置 → 番茄小说」配置；不要把密钥提交到 Git。
 
 ### 搜索源配置
 

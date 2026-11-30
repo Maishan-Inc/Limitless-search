@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { mangaHomeHref } from "@/lib/home-search";
+import { createMangaSearchId } from "@/lib/manga/search-id";
 import { useLanguage } from "@/lib/i18n";
 import { mangaCopy } from "@/lib/manga-i18n";
 import { mangaReaderCopy } from "@/lib/manga-reader-i18n";
@@ -128,7 +129,7 @@ export function MangaDetailPage({ base, identity }: { base: string; identity: It
     const runtime = mangaBrowserRuntime(), session = runtime.client.createSession();
     const others = sourceSettings.sources.filter(source => source.enabled && source.id !== item.providerId && source.contentLanguages.includes(item.contentLanguage ?? "zh")).map(source => source.id);
     if (!others.length) return;
-    const handle = session.search(others, { keyword: item.title, contentLanguage: item.contentLanguage ?? "zh", pagination: { kind: "page", page: 1 }, searchId: crypto.randomUUID() });
+    const handle = session.search(others, { keyword: item.title, contentLanguage: item.contentLanguage ?? "zh", pagination: { kind: "page", page: 1 }, searchId: createMangaSearchId() });
     void handle.done.then(result => {
       if (!session.isCurrent(handle.sequence)) return;
       const entries = prepareMangaSearchResults({ ...result.sources, [item.providerId]: { providerId: item.providerId, state: "success", data: { providerId: item.providerId, contentLanguage: item.contentLanguage ?? "zh", items: [item], pagination: { current: { kind: "page", page: 1 }, next: null, hasMore: false }, match: "source_search" }, fromCache: false } });

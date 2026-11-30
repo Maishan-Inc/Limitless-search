@@ -24,9 +24,10 @@ import { LanguageSelect } from "@/components/language-select";
 import { useLanguage } from "@/lib/i18n";
 import { getAdminCopy } from "@/lib/admin-i18n";
 import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
+import { novelRequestLogCopy } from "@/lib/novel-request-log-i18n";
 
 type AdminShellProps = {
-  section: "dashboard" | "rankings" | "settings" | "users" | "oauth" | "manga-logs";
+  section: "dashboard" | "rankings" | "settings" | "users" | "oauth" | "manga-logs" | "novel-logs";
   currentUserEmail?: string;
   adminBasePath?: string;
   children: ReactNode;
@@ -50,13 +51,14 @@ export function AdminShell({
       ? copy.overview
       : section === "rankings"
         ? copy.rankings
-        : section === "users" ? copy.users : section === "oauth" ? copy.oauth : section === "manga-logs" ? mangaUnifiedCopy[language].logs : copy.settings;
+        : section === "users" ? copy.users : section === "oauth" ? copy.oauth : section === "manga-logs" ? mangaUnifiedCopy[language].logs : section === "novel-logs" ? novelRequestLogCopy[language].title : copy.settings;
   const items = [
     { href: "/dashboard", label: copy.overview, icon: LayoutDashboard },
     { href: "/rankings", label: copy.rankings, icon: BarChart3 },
     { href: "/users", label: copy.users, icon: Users },
     { href: "/oauth", label: copy.oauth, icon: Fingerprint },
     { href: "/manga-logs", label: mangaUnifiedCopy[language].logs, icon: Search },
+    { href: "/novel-logs", label: novelRequestLogCopy[language].title, icon: Search },
     { href: "/settings", label: copy.settings, icon: Settings2 },
   ];
 

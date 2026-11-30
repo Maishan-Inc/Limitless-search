@@ -2,6 +2,7 @@ import { MangaSearchClient } from "./client";
 import { errorState, mangaError } from "./errors";
 import { SEARCH_RESTORE_PAGE_LIMIT, type MangaSearchContext } from "./routes";
 import { searchContentLanguage } from "./sources";
+import { createMangaSearchId } from "./search-id";
 import type { ProviderId, SourceSearchResult, PageRequest } from "./types";
 
 /** UI orchestration only: sessions, queue, cancellation and cache belong to MangaSearchClient. */
@@ -30,7 +31,7 @@ export class MangaSearchController {
   }
   start(context: MangaSearchContext): Promise<void> {
     this.cancel();
-    this.searchId = crypto.randomUUID();
+    this.searchId = createMangaSearchId();
     const language = searchContentLanguage(context);
     const routed = { ...context, contentLanguage: language, providers: this.client.searchProviders(language, context.providers) };
     this.context = structuredClone(routed);

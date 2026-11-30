@@ -5,6 +5,12 @@ export const NOVEL_SETTING_KEYS = {
   apiToken: "novel.fulltext.api_token",
 } as const;
 
+// The bundled Compose deployment keeps the full-text service on the private
+// application network. It is intentionally the only non-TLS HTTP hostname
+// allowed besides loopback; arbitrary remote HTTP would make this an SSRF
+// surface and would leak the bearer token over the network.
+const INTERNAL_FULLTEXT_HOST = "fanqie-fulltext";
+
 export interface FullTextConnection { url: string; token?: string }
 export interface NovelServerConfig { enabled: boolean; fullText: FullTextConnection | null }
 export interface PublicNovelConfig { enabled: boolean; fullTextConfigured: boolean }
@@ -16,7 +22,8 @@ export function validFullTextUrl(value: unknown): value is string {
   try {
     const url = new URL(value.trim());
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
-    return (url.protocol === "https:" || (local && url.protocol === "http:")) && !url.username && !url.password && !url.search && !url.hash;
+    const privateComposeService = url.hostname === INTERNAL_FULLTEXT_HOST;
+    return (url.protocol === "https:" || ((local || privateComposeService) && url.protocol === "http:")) && !url.username && !url.password && !url.search && !url.hash;
   } catch { return false; }
 }
 

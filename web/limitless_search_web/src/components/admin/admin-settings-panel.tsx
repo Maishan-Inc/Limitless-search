@@ -12,6 +12,7 @@ import { AdminMangaSettings } from "./admin-manga-settings";
 import { AdminMangaLogRetention } from "./admin-manga-log-retention";
 import Link from "next/link";
 import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
+import { novelRequestLogCopy } from "@/lib/novel-request-log-i18n";
 import { DEFAULT_MANGA_LOG_RETENTION_DAYS, validMangaLogRetention } from "@/lib/manga/search-log-settings";
 import { validFullTextUrl } from "@/lib/novels/settings";
 
@@ -114,7 +115,7 @@ export function AdminSettingsPanel({ settings, adminBasePath }: AdminSettingsPan
   return (
     <div className="space-y-5">
       <AdminMangaSettings value={settingMap.get(settingDefinitions.mangaSources.key)?.value ?? settingDefinitions.mangaSources.defaultValue} updatedAt={settingMap.get(settingDefinitions.mangaSources.key)?.updatedAt} />
-      <div className="manga-source-settings manga-admin-logs"><AdminMangaLogRetention days={validMangaLogRetention(settingMap.get(settingDefinitions.mangaLogRetention.key)?.value) ? settingMap.get(settingDefinitions.mangaLogRetention.key)!.value as number : DEFAULT_MANGA_LOG_RETENTION_DAYS} /><Link className="manga-button" href={`${adminBasePath}/manga-logs`}>{mangaUnifiedCopy[language].logs}</Link></div>
+      <div className="manga-source-settings manga-admin-logs"><AdminMangaLogRetention days={validMangaLogRetention(settingMap.get(settingDefinitions.mangaLogRetention.key)?.value) ? settingMap.get(settingDefinitions.mangaLogRetention.key)!.value as number : DEFAULT_MANGA_LOG_RETENTION_DAYS} /><Link className="manga-button" href={`${adminBasePath}/manga-logs`}>{mangaUnifiedCopy[language].logs}</Link><Link className="manga-button" href={`${adminBasePath}/novel-logs`}>{novelRequestLogCopy[language].title}</Link></div>
       <nav aria-label={copy.fields.replace("{count}", String(settings.length))} className="flex gap-1 overflow-x-auto rounded-2xl border border-neutral-200 bg-white p-1.5 dark:border-neutral-800 dark:bg-neutral-950">
         {groups.map(({ key, icon: Icon }) => <button key={key} type="button" onClick={() => { setActiveGroup(key); setFeedback(false); setError(null); setInvalidNumber(null); setInvalidNovelUrl(false); }} aria-pressed={activeGroup === key} className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${activeGroup === key ? "bg-neutral-950 text-white shadow-sm dark:bg-white dark:text-neutral-950" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"}`}><Icon className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap">{copy[key]}</span></button>)}
       </nav>

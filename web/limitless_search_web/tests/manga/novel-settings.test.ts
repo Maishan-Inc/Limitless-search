@@ -44,9 +44,9 @@ test("disabling either the channel or full-text service overrides environment co
   assert.deepEqual(resolveNovelConfig({ [keys.fullTextEnabled]: false }, environment), { enabled: true, fullText: null });
 });
 
-test("novel URLs allow HTTPS and loopback HTTP, with no URL credentials or token parameters", () => {
-  for (const url of ["", "  ", "https://example.test/base", "http://127.0.0.1:18921", "http://localhost:18921", "http://[::1]:18921"]) assert.equal(validFullTextUrl(url), true, url);
-  for (const url of ["not a URL", "http://example.test", "file:///tmp/content", "https://user:secret@example.test", "https://example.test/?token=secret", "https://example.test/#secret", "https://" + "x".repeat(2048)]) assert.equal(validFullTextUrl(url), false, url);
+test("novel URLs allow HTTPS, loopback HTTP and the private Compose service, with no URL credentials or token parameters", () => {
+  for (const url of ["", "  ", "https://example.test/base", "http://127.0.0.1:18921", "http://localhost:18921", "http://[::1]:18921", "http://fanqie-fulltext:18921"]) assert.equal(validFullTextUrl(url), true, url);
+  for (const url of ["not a URL", "http://example.test", "http://other-internal-service:18921", "file:///tmp/content", "https://user:secret@example.test", "https://example.test/?token=secret", "https://example.test/#secret", "https://" + "x".repeat(2048)]) assert.equal(validFullTextUrl(url), false, url);
   assert.equal(validFullTextUrl(null), false);
 });
 

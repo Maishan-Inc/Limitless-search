@@ -3,6 +3,7 @@ import "server-only";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { memberSchema } from "./member-schema";
 import { mangaSearchLogSchema } from "./manga-search-log-schema";
+import { novelRequestLogSchema } from "./novel-request-log-schema";
 
 type SqlParam = string | number | boolean | null;
 type SqlRow = Record<string, unknown>;
@@ -137,6 +138,7 @@ export const ensureSchema = async () => {
         await client.query(schema);
         await client.query(memberSchema);
         await client.query(mangaSearchLogSchema);
+        await client.query(novelRequestLogSchema);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");

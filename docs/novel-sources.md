@@ -15,9 +15,13 @@
 - **全文服务 API 地址**：留空时回退到 `NOVEL_FULLTEXT_API_URL`。自填地址时，应同时填写对应令牌；不会将环境变量中另一个服务的令牌发送到新地址。
 - **全文服务 API 令牌**：服务端秘密设置，后台读取时隐藏，留空保存保留原值；审计日志只记录 `[secret]`。
 
+数据库中保存的 `novel.*` 配置优先于环境变量；环境变量只用于没有保存对应地址/令牌时的回退。对已有数据库迁移到异机服务时，建议直接在管理员后台成对更新 HTTPS 地址和对应令牌。
+
 `GET /api/novels/config` 仅返回 `enabled` 和 `fullTextConfigured`，不暴露服务地址或令牌。前台根据配置显示渠道状态；目录中的官网试读标记在已配置全文服务时不再用来断言实际正文只有试读，实际返回的片段仍会明确标记。小说 JSON 接口不使用浏览器缓存，以便新请求及时采用设置。读取配置失败或配置损坏时返回 `503`，不会绕过管理员开关继续访问上游。
 
 后台设置保存在项目原有 PostgreSQL `app_settings` 表中，使用 `novel.*` 键，无需手工迁移或修改现有设置。浏览器保存请求需具有管理员会话并来自同一站点。
+
+管理员后台新增「番茄请求日志」，记录每次小说接口请求（搜索、目录、章节、字体、配置）的操作类型、查询词、作品/章节 ID、HTTP 状态码、结果数、耗时和请求时间。日志不保存正文、API Key 或完整请求 URL，默认保留 30 天，并支持按关键词、操作类型、失败状态筛选和分页。该日志包含用户提交的搜索词，管理员应按内部隐私规范限制访问。
 
 ## 正文服务
 
@@ -39,7 +43,27 @@ NOVEL_FULLTEXT_API_URL=http://127.0.0.1:18921
 NOVEL_FULLTEXT_API_TOKEN=你的服务端令牌
 ```
 
-令牌仅由服务端作为 Bearer 请求头发送，不进入浏览器、不写入查询参数或下载清单。跨机器地址要求 HTTPS；HTTP 只允许回环地址。拒绝 URL 中的用户名、密码、查询串和片段，也不跟随重定向。每批最多 20 章，单次响应最多 8 MB，60 秒超时。运行环境如果需要系统代理，应在启动 Node 时配置其代理支持，例如 Node 24+ 的 `NODE_USE_ENV_PROXY=1`，同时确保 `NO_PROXY` 包含本地 API 地址。
+根目录 Compose 将本机 `fanqie-lite-api v0.2.0` 定义为 `fanqie-fulltext` profile，默认 `docker compose up -d --build` **不会构建或启动**该服务，主站仍可使用官网公开正文/试读。要在同一 Docker 网络启动全文服务，向主站和服务端注入同一个密钥并显式启用 profile：
+
+```bash
+export FQ_API_TOKENS='由部署 Secret 管理器提供的长随机令牌'
+export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
+export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
+docker compose --profile fanqie-fulltext up -d --build
+```
+
+服务只 expose 内部端口，不绑定宿主机。为了便于首次接入，服务启动日志会显示 API Key；这等同于凭证明文，需限制日志读取权限并妥善保管，泄露后轮换令牌。可用 `docker compose --profile fanqie-fulltext logs fanqie-fulltext` 查看。没有全文需求时不要启用该 profile；主站始终可通过后台设置关闭全文功能。已运行过本地全文服务时，关闭容器请执行：
+
+```bash
+docker compose --profile fanqie-fulltext stop fanqie-fulltext
+docker compose --profile fanqie-fulltext rm -f fanqie-fulltext
+```
+
+这会保留 `fanqie-fulltext-data` 数据卷；后台关闭全文开关本身只阻止主站调用，不会停止容器。
+
+若全文服务运行在另一台机器，不启用上述 profile；将主站的 `NOVEL_FULLTEXT_API_URL` 设为该服务的 HTTPS 地址、`NOVEL_FULLTEXT_API_TOKEN` 设为对应 API Key。也可在管理员后台「设置 → 番茄小说」填写这两项。由于已保存的数据库设置优先于环境变量，现有站点迁移时建议直接在管理员后台更新地址和密钥。修改 Compose 环境变量后需重建/重启主站容器；后台设置保存后立即生效。跨机器明文 HTTP 不允许。
+
+令牌仅由服务端作为 Bearer 请求头发送，不进入浏览器、不写入查询参数或下载清单。跨机器地址要求 HTTPS；HTTP 只允许回环地址或 Compose 内部的 `fanqie-fulltext` 服务名。拒绝 URL 中的用户名、密码、查询串和片段，也不跟随重定向。每批最多 20 章，单次响应最多 8 MB，60 秒超时。运行环境如果需要系统代理，应在启动 Node 时配置其代理支持，例如 Node 24+ 的 `NODE_USE_ENV_PROXY=1`，同时确保 `NO_PROXY` 包含本地 API 地址。
 
 `fanqie-lite-api` 可按其 README 使用 `cargo run -p fqapi-server` 或 Docker 启动。它是独立上游服务，不是本项目附带的公共内容中转。软件许可证不等于小说的站内展示授权；公开部署前需确认所用内容的展示许可。POf-L 下载器目前公开的仓库主要用于发布和问题受理，不能直接当作一个对外提供正文的 API。
 

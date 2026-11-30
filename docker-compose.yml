@@ -18,6 +18,36 @@ services:
     networks:
       - limitless-network
 
+  fanqie-fulltext:
+    # Opt-in only: without --profile fanqie-fulltext, Compose does not build or
+    # start this service. This supports disabled and remote-service deployments.
+    profiles: ["fanqie-fulltext"]
+    build:
+      context: https://github.com/Maicy0609/fanqie-lite-api.git#v0.2.0
+      dockerfile: Dockerfile
+    image: fanqie-lite-api:v0.2.0
+    restart: unless-stopped
+    environment:
+      FQ_API_TOKENS: ${FQ_API_TOKENS:-}
+      FQ_MAX_CONCURRENCY: ${FQ_MAX_CONCURRENCY:-60}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: |
+      : "$${FQ_API_TOKENS:?set FQ_API_TOKENS when enabling fanqie-fulltext}"
+      printf 'fanqie-lite-api bootstrap API key (protect this log): %s\n' "$$FQ_API_TOKENS"
+      exec /usr/local/bin/fqapi-server --data-dir /data --listen 0.0.0.0:18921
+    expose:
+      - "18921"
+    volumes:
+      - fanqie-fulltext-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18921/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks:
+      - limitless-network
+
   limitless-search:
     build:
       context: .
@@ -33,10 +63,12 @@ services:
     environment:
       # Runtime-only settings. Business configuration is stored in PostgreSQL
       # and can be edited after installation from the admin Settings page.
-      - PORT=8888
-      - WEB_PORT=3200
-      - DATABASE_URL=postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable
-      - NEXT_PUBLIC_API_BASE=http://127.0.0.1:8888
+      PORT: "8888"
+      WEB_PORT: "3200"
+      DATABASE_URL: postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable
+      NEXT_PUBLIC_API_BASE: http://127.0.0.1:8888
+      NOVEL_FULLTEXT_API_URL: ${NOVEL_FULLTEXT_API_URL:-}
+      NOVEL_FULLTEXT_API_TOKEN: ${NOVEL_FULLTEXT_API_TOKEN:-}
     volumes:
       - limitless-search:/app/cache
       - limitless-search-web-data:/app/data
@@ -67,6 +99,8 @@ volumes:
     name: limitless-search
   limitless-search-web-data:
     name: limitless-search-web-data
+  fanqie-fulltext-data:
+    name: fanqie-fulltext-data
 
 networks:
   limitless-network:
