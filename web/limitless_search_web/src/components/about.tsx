@@ -1,51 +1,59 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import Image from "next/image";
-import { useTheme } from "next-themes";
-import { useState } from "react";
+import { Check, Copy, HeartHandshake } from "lucide-react";
+import { useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { getPublicCopy } from "@/lib/public-i18n";
 
 const walletAddress = "EWc3cC8kXS3RdK2YhYE1gXX82iuZxqCMjqgMo2R5oXxf";
-const advantageIcons = ["noad", "Languageimg", "golang", "next", "React"];
 
 export function About() {
-  const { t, language } = useLanguage(), ui = getPublicCopy(language);
-  const { resolvedTheme } = useTheme();
+  const { t, language } = useLanguage();
+  const ui = getPublicCopy(language);
+  const addressRef = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(walletAddress);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch { setCopied(false); }
+    } catch {
+      setCopied(false);
+      const selection = window.getSelection();
+      if (addressRef.current && selection) {
+        const range = document.createRange();
+        range.selectNodeContents(addressRef.current);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
   };
 
-  return <section id="about" className="home-about" aria-labelledby="home-about-title">
-    <div className="home-about-intro">
-      <h2 id="home-about-title">{t.about.title}</h2>
-      <div><p>{t.about.content}</p><p>{t.about.contact}</p><p>{t.about.license}</p></div>
-    </div>
-    <div className="home-donation">
-      <div><h3>{t.donate.title}</h3><p>{t.donate.noAds}</p><p>{t.donate.poweredBy}</p><p>{t.donate.description}</p></div>
-      <div className="home-donation-method">
-        <h4>{t.donate.supportedMethods}</h4><p>{t.donate.methodDesc}</p>
-        <div className="home-donation-address">
-          <code>{walletAddress}</code>
-          <button type="button" onClick={handleCopy} aria-label={copied ? ui.copiedAddress : ui.copyAddress} title={copied ? ui.copiedAddress : ui.copyAddress}>
-            {copied ? <Check size={18} /> : <Copy size={18} />}
-          </button>
-        </div>
-        <p>{t.donate.addressNote}</p>
+  return <div className="home-project">
+    <section id="about" className="home-project-about" aria-labelledby="home-about-title">
+      <div>
+        <h2 id="home-about-title">{t.about.title}</h2>
+        <ul className="home-project-values">{["noad", "Languageimg"].map((logo, i) => <li key={logo}>
+          <Image src={`/img/${logo}-hei.svg`} alt="" width={24} height={24} />{t.donate.advantages[i]}
+        </li>)}</ul>
       </div>
-    </div>
-    <div className="home-advantages">
-      <h3>{t.donate.advantagesTitle}</h3>
-      <ul>{t.donate.advantages.map((label, i) => <li key={label}>
-        {advantageIcons[i] && <Image src={`/img/${advantageIcons[i]}-${resolvedTheme === "dark" ? "bai" : "hei"}.svg`} alt="" width={28} height={28} />}
-        {label}
-      </li>)}</ul>
-    </div>
-  </section>;
+      <div className="home-project-story"><p>{t.about.content}</p><p>{t.about.license}</p></div>
+    </section>
+
+    <section id="support" className="home-project-support" aria-labelledby="home-support-title">
+      <div className="home-support-intro">
+        <HeartHandshake size={32} strokeWidth={1.5} aria-hidden="true" />
+        <h2 id="home-support-title">{t.donate.title}</h2>
+        <p>{t.donate.description}</p><p>{t.donate.poweredBy}</p>
+      </div>
+      <div className="home-support-wallet">
+        <h3>{t.donate.supportedMethods}</h3><p>{t.donate.methodDesc}</p>
+        <code ref={addressRef} id="home-wallet">{walletAddress}</code>
+        <button type="button" onClick={handleCopy} onBlur={() => setCopied(false)}>
+          {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+          <span role="status">{copied ? ui.copiedAddress : ui.copyAddress}</span>
+        </button>
+      </div>
+    </section>
+  </div>;
 }

@@ -24,7 +24,7 @@ type PublicCopy = {
 export const publicCopy: Record<Language, PublicCopy> = {
   zh: {
     rankings: "排行榜", language: "选择语言", lightMode: "浅色模式", darkMode: "深色模式",
-    openMenu: "打开菜单", closeMenu: "关闭菜单", copyAddress: "复制捐助地址", copiedAddress: "地址已复制",
+    openMenu: "打开菜单", closeMenu: "关闭菜单", copyAddress: "复制赞助地址", copiedAddress: "地址已复制",
     githubRepository: "查看 GitHub 仓库", untitled: "未命名资源", link: "链接", expandAi: "展开 AI 推荐",
     missingCaptcha: "未配置 {provider} 站点密钥 请联系管理员", captchaFailed: "人机验证失败 请重新验证后再试", captchaRequired: "请先完成人机验证", page: "第 {page} 页", rankingBadge: "AI 排行榜",
     searchDescription: "搜索与 {query} 相关的动漫及网盘资源 无需登录",

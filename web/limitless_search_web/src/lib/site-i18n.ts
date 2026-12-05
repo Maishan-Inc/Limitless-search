@@ -14,6 +14,23 @@ interface SiteCopy {
   supportedLanguages: string;
   bookshelf: string;
   novelIntro: string;
+  features: {
+    title: string;
+    cloudTitle: string;
+    cloudText: string;
+    mangaTitle: string;
+    mangaText: string;
+    novelTitle: string;
+    novelText: string;
+    driveTypes: string;
+    stackTitle: string;
+    stackRoles: readonly [string, string, string, string, string, string];
+    communityTitle: string;
+    communityText: string;
+    suggest: string;
+    browseIssues: string;
+    repository: string;
+  };
   footer: {
     intro: string;
     categories: string;
@@ -38,6 +55,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "支持的语言",
     bookshelf: "打开我的书架",
     novelIntro: "按书名、作品链接或 ID 查找小说，选取章节导出 EPUB。",
+    features: {
+      title: "探索资源", cloudTitle: "网盘聚合搜索", mangaTitle: "多语漫画", novelTitle: "番茄小说",
+      cloudText: "输入资源名，按网盘类型查看各个来源的分享链接。",
+      mangaText: "按作品名找漫画，选一条线路读下去，把喜欢的作品放进书架。",
+      novelText: "用书名、作品链接或 ID 找书，在线读章节，也能导出 EPUB 离线读。",
+      driveTypes: "支持的网盘与链接", stackTitle: "搜索背后的技术",
+      stackRoles: ["页面与接口", "交互式阅读器", "搜索接口类型", "多源并发搜索", "站点配置与账号", "Web Workers 漫画打包"],
+      communityTitle: "下一条搜索建议，来自你", communityText: "想添加一个网盘来源，或让翻页更顺手？到 GitHub 开个 Issue，说说你遇到的场景。",
+      suggest: "去 GitHub 提建议", browseIssues: "查看已有建议", repository: "查看源码",
+    },
     footer: {
       intro: "无广告 非盈利 共享开放 Web3新一代动漫社区", categories: "分类", explore: "探索", about: "关于", anime: ["中国动漫", "日韩动漫", "欧美动漫"],
       invitation: "获取邀请码", terms: "使用条款", privacy: "隐私政策", aboutUs: "关于我们", social: "社交媒体", star: "给我们的项目一个 Star 吧", cookies: "Cookie 首选项",
@@ -50,6 +77,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "支援的語言",
     bookshelf: "打開我的書架",
     novelIntro: "依書名、作品連結或 ID 尋找小說，選取章節匯出 EPUB。",
+    features: {
+      title: "探索資源", cloudTitle: "網盤聚合搜尋", mangaTitle: "多語漫畫", novelTitle: "番茄小說",
+      cloudText: "輸入資源名稱，依網盤類型查看各個來源的分享連結。",
+      mangaText: "依作品名稱找漫畫，選一條路線繼續閱讀，把喜歡的作品放進書架。",
+      novelText: "用書名、作品連結或 ID 找書，線上閱讀章節，也能匯出 EPUB 離線讀。",
+      driveTypes: "支援的網盤與連結", stackTitle: "搜尋背後的技術",
+      stackRoles: ["頁面與介面", "互動式閱讀器", "搜尋介面型別", "多來源並行搜尋", "網站設定與帳號", "Web Workers 漫畫封裝"],
+      communityTitle: "下一個搜尋點子，來自你", communityText: "想新增一個網盤來源，或讓翻頁更順手？到 GitHub 開一個 Issue，說說你的使用情境。",
+      suggest: "到 GitHub 提建議", browseIssues: "查看已有建議", repository: "查看原始碼",
+    },
     footer: {
       intro: "無廣告 非營利 共享開放 Web3新一代動漫社群", categories: "分類", explore: "探索", about: "關於", anime: ["中國動漫", "日韓動漫", "歐美動漫"],
       invitation: "取得邀請碼", terms: "使用條款", privacy: "隱私政策", aboutUs: "關於我們", social: "社群媒體", star: "給我們的專案一個 Star 吧", cookies: "Cookie 偏好設定",
@@ -62,6 +99,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "Supported languages",
     bookshelf: "Open my bookshelf",
     novelIntro: "Find novels by title, link or book ID and export selected chapters as an EPUB.",
+    features: {
+      title: "Explore the collection", cloudTitle: "Cloud resources", mangaTitle: "Multilingual manga", novelTitle: "Fanqie novels",
+      cloudText: "Look up a file and browse sharing links from different sources, grouped by drive.",
+      mangaText: "Find a series, choose a source and save it to your bookshelf for the next chapter.",
+      novelText: "Find a book by title, link or ID. Read a chapter online or export an EPUB for later.",
+      driveTypes: "Supported drives and links", stackTitle: "How search works",
+      stackRoles: ["Pages and API routes", "Interactive readers", "Search API types", "Parallel source searches", "Settings and accounts", "Web Workers for ZIP export"],
+      communityTitle: "What would make search better?", communityText: "Missing a cloud source, or wishing it were easier to turn the page? Open a GitHub issue and tell us how you use the site.",
+      suggest: "Suggest on GitHub", browseIssues: "Browse issues", repository: "View source",
+    },
     footer: {
       intro: "Ad-free nonprofit shared and open The next generation of Web3 anime community", categories: "Categories", explore: "Explore", about: "About", anime: ["Chinese anime", "Japanese & Korean anime", "Western anime"],
       invitation: "Get an invitation code", terms: "Terms of Use", privacy: "Privacy Policy", aboutUs: "About Us", social: "Social media", star: "Give our project a Star", cookies: "Cookie preferences",
@@ -74,6 +121,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "対応言語",
     bookshelf: "自分の本棚を開く",
     novelIntro: "書名・リンク・作品 ID で探し、選んだ章を EPUB に書き出せます。",
+    features: {
+      title: "コンテンツを探す", cloudTitle: "クラウド横断検索", mangaTitle: "多言語の漫画", novelTitle: "番茄小説",
+      cloudText: "ファイル名で検索し、複数のサイトの共有リンクをストレージ別に確認できます。",
+      mangaText: "作品名で探して配信元を選び、気に入った漫画は本棚に保存できます。",
+      novelText: "書名、リンク、作品 ID で探し、オンラインで読むほか、章を EPUB に書き出せます。",
+      driveTypes: "対応ストレージとリンク", stackTitle: "検索を支える技術",
+      stackRoles: ["ページと API", "読書画面", "検索 API の型定義", "複数サイトの並列検索", "設定とアカウント", "Web Workers で ZIP 出力"],
+      communityTitle: "検索のアイデアをお寄せください", communityText: "検索先を増やしたい、ページをめくりやすくしたい。使っていて気づいたことを GitHub の Issue でお知らせください。",
+      suggest: "GitHub で提案する", browseIssues: "既存の提案を見る", repository: "ソースコード",
+    },
     footer: {
       intro: "広告なし 非営利 共有と開放 Web3新世代のアニメコミュニティ", categories: "カテゴリ", explore: "探索", about: "私たちについて", anime: ["中国アニメ", "日本 韓国アニメ", "欧米アニメ"],
       invitation: "招待コードを取得", terms: "利用規約", privacy: "プライバシーポリシー", aboutUs: "私たちについて", social: "ソーシャルメディア", star: "プロジェクトに Star をお願いします", cookies: "Cookie 設定",
@@ -86,6 +143,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "Поддерживаемые языки",
     bookshelf: "Открыть мою полку",
     novelIntro: "Найдите книгу по названию, ссылке или ID и сохраните выбранные главы в EPUB.",
+    features: {
+      title: "Что будем искать?", cloudTitle: "Облачные ресурсы", mangaTitle: "Манга на разных языках", novelTitle: "Романы Fanqie",
+      cloudText: "Введите название файла и найдите ссылки из разных источников, сгруппированные по хранилищам.",
+      mangaText: "Найдите мангу по названию, выберите источник и сохраните серию на своей полке.",
+      novelText: "Ищите книги по названию, ссылке или ID. Читайте главы онлайн или скачивайте их в EPUB.",
+      driveTypes: "Хранилища и типы ссылок", stackTitle: "Как устроен поиск",
+      stackRoles: ["Страницы и API", "Интерфейс читалки", "Типы поискового API", "Параллельный поиск", "Настройки и аккаунты", "Web Workers для ZIP"],
+      communityTitle: "Как улучшить поиск?", communityText: "Не хватает источника или неудобно листать главы? Опишите свой опыт в задаче на GitHub.",
+      suggest: "Предложить на GitHub", browseIssues: "Посмотреть предложения", repository: "Исходный код",
+    },
     footer: {
       intro: "Без рекламы некоммерческое общее и открытое сообщество аниме нового поколения Web3", categories: "Категории", explore: "Откройте новое", about: "О нас", anime: ["Китайское аниме", "Японское и корейское аниме", "Западное аниме"],
       invitation: "Получить приглашение", terms: "Условия использования", privacy: "Политика конфиденциальности", aboutUs: "О нас", social: "Социальные сети", star: "Поставьте проекту Star", cookies: "Настройки Cookie",
@@ -98,6 +165,16 @@ export const siteCopy: Record<Language, SiteCopy> = {
     supportedLanguages: "Langues prises en charge",
     bookshelf: "Ouvrir ma bibliothèque",
     novelIntro: "Recherchez un roman par titre, lien ou identifiant et exportez les chapitres de votre choix en EPUB.",
+    features: {
+      title: "Explorer les ressources", cloudTitle: "Fichiers cloud", mangaTitle: "Mangas multilingues", novelTitle: "Romans Fanqie",
+      cloudText: "Cherchez un fichier et retrouvez les liens de plusieurs sources, classés par hébergeur.",
+      mangaText: "Trouvez une série, choisissez une source et gardez vos mangas dans votre bibliothèque.",
+      novelText: "Cherchez par titre, lien ou identifiant. Lisez en ligne ou exportez des chapitres au format EPUB.",
+      driveTypes: "Hébergeurs et types de liens", stackTitle: "Les technologies du site",
+      stackRoles: ["Pages et routes API", "Lecteurs interactifs", "Types de l’API de recherche", "Recherche en parallèle", "Réglages et comptes", "Export ZIP via Web Workers"],
+      communityTitle: "Comment améliorer la recherche ?", communityText: "Il manque une source ou la lecture pourrait être plus pratique ? Ouvrez un ticket sur GitHub pour nous en parler.",
+      suggest: "Proposer sur GitHub", browseIssues: "Voir les suggestions", repository: "Voir le code",
+    },
     footer: {
       intro: "Sans publicité à but non lucratif partagé et ouvert La communauté anime Web3 nouvelle génération", categories: "Catégories", explore: "Explorer", about: "À propos", anime: ["Anime chinois", "Anime japonais et coréen", "Anime occidental"],
       invitation: "Obtenir une invitation", terms: "Conditions d’utilisation", privacy: "Politique de confidentialité", aboutUs: "À propos de nous", social: "Réseaux sociaux", star: "Offrez une Star à notre projet", cookies: "Préférences Cookie",

@@ -20,6 +20,7 @@ import { Hero } from "./hero";
 import { HomeSearchForm } from "./home-search-form";
 import { HomeShowcase } from "./home-showcase";
 import { About } from "./about";
+import { HomeWordmark } from "./home-wordmark";
 import { Footer } from "./footer";
 
 interface Props { mangaPath: string; novelPath: string; runtimeConfig: HomeClientProps["runtimeConfig"] }
@@ -55,6 +56,15 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
     setValidation("");
     if (submitted) setDraft({ ...draft, type: next });
     else window.history.pushState(null, "", homeSearchTypeHref(next, draft.keyword, language));
+  };
+  const chooseFromShowcase = (next: HomeSearchType) => {
+    if (next !== draft.type) changeType(next);
+    const input = document.querySelector<HTMLInputElement>("#search-anchor-inline input[type=search]");
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -101,9 +111,9 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
         : type === "manga" ? <MangaSearchPage key={runKey} base={mangaPath} onStatus={onStatus} />
         : config.status === "ready" && config.value.enabled ? <NovelResults key={runKey} base={novelPath} keyword={keyword} onStatus={onStatus} />
         : config.status === "loading" ? <section className="novel-panel"><ContentSkeleton shape="novel" label={novel.loading} /></section> : null)}
-      <HomeShowcase mangaPath={mangaPath} />
+      <HomeShowcase mangaPath={mangaPath} onChoose={chooseFromShowcase} />
       <About />
-      <p className="home-wordmark" lang="en">Limitless Search 2.0</p>
+      <HomeWordmark />
     </main>
     <Footer />
   </div>;

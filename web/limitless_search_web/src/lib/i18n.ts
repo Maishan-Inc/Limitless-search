@@ -242,12 +242,12 @@ const translations: Record<Language, Translations> = {
       },
     },
     donate: {
-      title: "捐助 Freeanime.org",
-      description: "当然你也可以捐助我们 你的捐助将利用于完善社区和组织延续 感谢",
+      title: "赞助 Freeanime.org",
+      description: "你的赞助将用于维护搜索服务，让社区继续无广告运行。",
       noAds: "我们不需要商业的广告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技术与资金支持",
-      supportedMethods: "支持的捐助方式",
-      methodDesc: "暂时仅支持 使用solana区块链向我们发送USDT",
+      supportedMethods: "赞助方式",
+      methodDesc: "通过 Solana 网络发送 USDT 至下方地址。",
       addressNote: "我们会在捐助页面不间断更新捐助名单",
       advantagesTitle: "Freeanime.org 有什么优势",
       advantages: [
@@ -284,7 +284,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "关于 Limitless Search",
       content:
-        "Limitless Search 由 Maishan Inc. 与 SMV 维护 统一接口聚合网盘动漫资源 免登录即可快速搜索",
+        "Maishan Inc. 与 SMV 共同维护 Limitless Search。不用登录，也能在这里找网盘资源、挑一本漫画，或接着读小说。",
       contact: "Limitless Search 由 Maishan Inc. 提供支持",
       license: "Limitless Search 采用 CC BY-NC 4.0 署名-非商业性使用 4.0 国际 许可证",
     },
@@ -363,11 +363,11 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "贊助 Freeanime.org",
-      description: "當然你也可以捐助我們 你的捐助將利用於完善社群和組織延續 感謝",
+      description: "你的贊助將用於維護搜尋服務，讓社群繼續無廣告營運。",
       noAds: "我們不需要商業的廣告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技術與資金支持",
       supportedMethods: "支援的贊助方式",
-      methodDesc: "暫時僅支援 使用solana區塊鏈向我們發送USDT",
+      methodDesc: "透過 Solana 網路將 USDT 傳送至下方地址。",
       addressNote: "我們會在贊助頁面不間斷更新贊助名單",
       advantagesTitle: "Freeanime.org 的優勢",
       advantages: [
@@ -404,7 +404,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "關於 Limitless Search",
       content:
-        "Limitless Search 由 Maishan Inc. 與 SMV 維護 統一介面聚合網盤動漫資源 免登入即可快速搜尋",
+        "Maishan Inc. 與 SMV 共同維護 Limitless Search。不用登入，也能在這裡找網盤資源、挑一本漫畫，或接著閱讀小說。",
       contact: "Limitless Search 由 Maishan Inc. 提供支援",
       license: "Limitless Search 採用 CC BY-NC 4.0 署名-非商業性使用 4.0 國際 許可證",
     },
@@ -485,11 +485,11 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Donate to Freeanime.org",
-      description: "You can also donate to us Your donation will be used to improve the community and sustain the organization Thank you",
+      description: "Your support helps maintain the search service and keeps the community free of advertising.",
       noAds: "We don't need commercial advertising",
       poweredBy: "Freeanime.org is powered by Maishan Inc. with technical and financial support",
       supportedMethods: "Supported Donation Methods",
-      methodDesc: "Currently only supports sending USDT via Solana blockchain",
+      methodDesc: "Send USDT on the Solana network to the address below.",
       addressNote: "We will continuously update the donation list on the donation page",
       advantagesTitle: "Why Freeanime.org",
       advantages: [
@@ -526,7 +526,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "About Limitless Search",
       content:
-        "Limitless Search maintained by Maishan Inc. & SMV unifies cloud search so you can find anime resources quickly without logging in",
+        "Maishan Inc. and SMV maintain Limitless Search. Find shared files, pick up a manga series or settle into a novel without signing in.",
       contact: "Limitless Search is powered by Maishan Inc.",
       license: "Limitless Search is licensed under CC BY-NC 4.0 Attribution-NonCommercial 4.0 International",
     },
@@ -607,7 +607,7 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Freeanime.org に寄付",
-      description: "寄付していただくことも可能です あなたの寄付はコミュニティの改善と組織の継続に使用されます ありがとうございます",
+      description: "寄付は検索サービスの保守と、広告のないコミュニティの運営に活用します。",
       noAds: "私たちは商業広告を必要としません",
       poweredBy: "Freeanime.org は Maishan Inc. の技術的 資金的支援により運営されています",
       supportedMethods: "対応している寄付方法",
@@ -648,7 +648,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "Limitless Search とは",
       content:
-        "Limitless Search は Maishan Inc. と SMV が運営し ログイン不要でアニメ資源を素早く見つけられる統合クラウド検索です",
+        "Limitless Search は Maishan Inc. と SMV が運営しています。ログインせずに共有ファイルを探したり、漫画や小説を読んだりできます。",
       contact: "Limitless Search は Maishan Inc. の支援により運営されています",
       license: "Limitless Search は CC BY-NC 4.0 表示-非営利 4.0 国際 ライセンスの下で提供されています",
     },
@@ -729,7 +729,7 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Пожертвовать Freeanime.org",
-      description: "Вы также можете сделать пожертвование Ваше пожертвование будет использовано для улучшения сообщества и поддержания организации Спасибо",
+      description: "Ваша поддержка помогает обслуживать поиск и сохранять сообщество свободным от рекламы.",
       noAds: "Нам не нужна коммерческая реклама",
       poweredBy: "Freeanime.org работает при технической и финансовой поддержке Maishan Inc.",
       supportedMethods: "Поддерживаемые способы пожертвования",
@@ -770,7 +770,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "О Limitless Search",
       content:
-        "Limitless Search поддерживаемый Maishan Inc. и SMV объединяет облачные поиски позволяя быстро находить аниме без входа",
+        "Limitless Search поддерживают Maishan Inc. и SMV. Здесь можно без регистрации найти файлы в облаке, выбрать мангу или вернуться к чтению романа.",
       contact: "Limitless Search работает при поддержке Maishan Inc.",
       license: "Limitless Search распространяется по лицензии CC BY-NC 4.0 С указанием авторства Некоммерческая 4.0 Международная",
     },
@@ -851,7 +851,7 @@ const translations: Record<Language, Translations> = {
     },
     donate: {
       title: "Faire un don à Freeanime.org",
-      description: "Vous pouvez également nous faire un don Votre don sera utilisé pour améliorer la communauté et soutenir l'organisation Merci",
+      description: "Vos dons financent la maintenance du service de recherche et permettent à la communauté de vivre sans publicité.",
       noAds: "Nous n'avons pas besoin de publicité commerciale",
       poweredBy: "Freeanime.org est soutenu par Maishan Inc. avec un support technique et financier",
       supportedMethods: "Méthodes de don prises en charge",
@@ -892,7 +892,7 @@ const translations: Record<Language, Translations> = {
     about: {
       title: "À propos de Limitless Search",
       content:
-        "Limitless Search maintenu par Maishan Inc. et SMV unifie la recherche cloud pour trouver rapidement des animés sans connexion",
+        "Maishan Inc. et SMV maintiennent Limitless Search. Sans vous connecter, retrouvez un fichier partagé, choisissez un manga ou reprenez la lecture d’un roman.",
       contact: "Limitless Search est soutenu par Maishan Inc.",
       license: "Limitless Search est sous licence CC BY-NC 4.0 Attribution-Pas d'Utilisation Commerciale 4.0 International",
     },

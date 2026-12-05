@@ -1,4 +1,6 @@
 export const PROJECT_REPOSITORY = "https://github.com/Maishan-Inc/Limitless-search";
+export const PROJECT_ISSUES = `${PROJECT_REPOSITORY}/issues`;
+export const PROJECT_NEW_ISSUE = `${PROJECT_ISSUES}/new`;
 export const COMMUNITY_URL = "https://freeanime.org";
 
 /** Verified against the community's public footer on 2026-11-22. */

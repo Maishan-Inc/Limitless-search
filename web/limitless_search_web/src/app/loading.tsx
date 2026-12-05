@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/lib/i18n";
+import "@/components/home-showcase.css";
 import { ContentSkeleton } from "@/components/ui/content-skeleton";
 import { ReaderSpinner } from "@/components/manga/shared";
 
@@ -14,7 +15,12 @@ export default function Loading() {
       <div className="home-hero-heading"><i className="home-hero-title" /><i className="home-hero-intro" /></div>
       <i className="home-hero-search" />
     </div></div>
-    <div className="home-showcase" aria-hidden="true">{[0, 1, 2].map(i => <article key={i} className={i === 0 ? "home-cloud-feature" : undefined}><i /><i /></article>)}</div>
+    <div className="home-experience" aria-hidden="true">
+      <div className="home-section-heading"><i /></div>
+      <div className="home-feature-grid">{[0, 1, 2].map(i => <div className="home-feature-card" key={i}>
+        <i className="home-art" /><div className="home-card-copy"><i /><i /></div><div className="home-card-meta" />
+      </div>)}</div>
+    </div>
   </div>;
   return <main className="route-skeleton"><ContentSkeleton shape="detail" label={t.search.loading} /></main>;
 }
