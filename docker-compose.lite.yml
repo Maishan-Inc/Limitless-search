@@ -1,0 +1,17 @@
+# 轻量版覆盖文件，需 Docker Compose 2.24.4 或更新版本。请和主编排一起使用。
+# 关闭本机全文服务并保留数据卷
+# docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+# 恢复本机全文服务时移除 .env 中的 COMPOSE_FILE 设置，再执行 docker compose up -d --build。
+services:
+  fanqie-fulltext: !reset null
+  limitless-search:
+    depends_on:
+      fanqie-fulltext: !reset null
+    environment:
+      # 留空使用官网公开正文和试读。接入远程服务时填写 HTTPS 地址和配套令牌。
+      # 后台配置优先，若要完全停用全文调用，可在后台关闭「启用全文服务」。
+      NOVEL_FULLTEXT_API_URL: ${NOVEL_FULLTEXT_API_URL:-}
+    # 覆盖挂载列表，主站无需读取本机全文密钥。
+    volumes: !override
+      - limitless-search:/app/cache
+      - limitless-search-web-data:/app/data

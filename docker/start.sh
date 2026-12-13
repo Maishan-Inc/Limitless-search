@@ -8,6 +8,12 @@ api_base="${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:${backend_port}}"
 /app/pansou &
 backend_pid=$!
 
+# 只为同一编排内的全文服务加载自动密钥。外部服务和显式配置的令牌保持独立。
+if [ "${NOVEL_FULLTEXT_API_URL:-}" = "http://fanqie-fulltext:18921" ] && [ -z "${NOVEL_FULLTEXT_API_TOKEN:-}" ]; then
+  NOVEL_FULLTEXT_API_TOKEN=$(cat /run/fanqie-auth/token)
+  export NOVEL_FULLTEXT_API_TOKEN
+fi
+
 cd /app/web
 NEXT_PUBLIC_API_BASE="$api_base" PORT="$web_port" HOSTNAME="${HOSTNAME:-0.0.0.0}" node bootstrap.js &
 web_pid=$!

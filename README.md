@@ -37,7 +37,7 @@
 
 ## 🆕 版本更新（2026-07-05）
 
-- 2.0 部署默认使用 Docker Compose 启动 PostgreSQL 与 limitless-search 服务
+- 根目录 Docker Compose 默认启动 PostgreSQL、主站和番茄独立全文服务
 - 首次访问 `/install` 完成安装后，再进入自定义管理员后台地址
 - AI、人机验证、提示词、排行榜和核心运行参数统一在后台 Settings 中配置
 - 管理员登录页仅通过安装时设置的后台地址访问
@@ -73,7 +73,7 @@
 | 🇷🇺 俄罗斯 | Русский | [README_ru.md](README_ru.md) |
 | 🇫🇷 法国 | Français | [README_fr.md](README_fr.md) |
 
-> 需要更多语言？请提交 [Issues](https://github.com/maishaninc/limitless-search/issues)
+> 需要更多语言？请提交 [Issues](https://github.com/Maishan-Inc/Limitless-search/issues)
 
 ## 🚀 快速部署
 
@@ -83,50 +83,29 @@
 
 ```bash
 # HTTPS
-git clone https://github.com/maishaninc/limitless-search.git
+git clone https://github.com/Maishan-Inc/Limitless-search.git
 
 # SSH
-git clone git@github.com:maishaninc/limitless-search.git
+git clone git@github.com:Maishan-Inc/Limitless-search.git
 
 # GitHub CLI
-gh repo clone maishaninc/limitless-search
+gh repo clone Maishan-Inc/Limitless-search
 ```
 
 2. 进入项目目录
 
 ```bash
-cd limitless-search
+cd Limitless-search
 ```
 
-3. 启动主站和 PostgreSQL。默认**不启动**番茄全文服务：
+3. 启动完整版（默认）
 
 ```bash
 docker compose up -d --build
+docker compose ps
 ```
 
-如不需要全文服务，到此即可；站点保留官网公开正文和试读模式。首次部署必须先访问 `/install`，按页面同意协议、创建管理员账号并设置管理员后台地址。
-
-需要同机部署全文服务时，先通过部署平台 Secret 注入并保存随机令牌（不要提交到 Git）：
-
-```bash
-export FQ_API_TOKENS='从 Secret 管理器注入的长随机令牌'
-export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
-export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
-docker compose --profile fanqie-fulltext up -d --build
-```
-
-`fanqie-fulltext` 是 opt-in profile；只有显式指定 `--profile fanqie-fulltext` 才会构建并启动容器。全文服务只加入 Compose 内部网络，不映射宿主机端口。为满足首次接入/排错需求，启动日志会输出 API Key；日志访问者也能使用该密钥，应限制日志权限并在泄露时轮换。普通模式无需设置 `FQ_API_TOKENS`。
-
-异机部署全文服务时，不启用本地 profile；把全文服务的 HTTPS 地址和专属 API Key 作为 Secret 注入主站容器的 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN`，再执行默认启动命令即可。后台「设置 → 番茄小说」也可保存地址和令牌或关闭全文功能。
-
-Compose 启停摘要：普通 `docker compose up` 启动 PostgreSQL 与主站；`--profile fanqie-fulltext` 才启动本地全文容器。若此前已启用全文容器，关闭时显式停止并移除容器（保留数据卷）：
-
-```bash
-docker compose --profile fanqie-fulltext stop fanqie-fulltext
-docker compose --profile fanqie-fulltext rm -f fanqie-fulltext
-```
-
-移除容器后，默认 Compose 启动不会重新创建全文服务；再次启用必须显式带 profile。PostgreSQL 是主站依赖服务，不属于可选全文 profile。后台关闭“全文服务”只会阻止主站调用，不会停止全文容器。
+默认启动 `postgres`、`fanqie-fulltext` 和 `limitless-search`。首次构建会从 GitHub 获取并编译 `fanqie-lite-api v0.2.0`，可能需要几分钟。全文服务自动生成内部密钥，主站通过容器网络连接，无需手动配置令牌或启用 profile。只需向用户开放主站端口 `3200`。
 
 4. 打开安装向导
 
@@ -136,37 +115,48 @@ docker compose --profile fanqie-fulltext rm -f fanqie-fulltext
 
 首次安装会自动写入推荐搜索源配置：82 个 Telegram 频道和 53 个搜索插件。后续可在管理员后台 Settings 中可视化修改。
 
-### 查看日志
+### 开启和关闭番茄全文服务
+
+**临时关闭调用**时，在后台「设置 → 番茄小说」关闭「启用全文服务」并保存。主站立即改用官网公开正文和试读，搜索和目录仍可用。容器继续运行，重新开启开关即可恢复调用。
+
+**关闭本机全文容器**时，使用下面的轻量版命令，只启动数据库和主站。需要 Docker Compose 2.24.4 或更新版本。若配置过远程服务且不再使用，请同时关闭后台全文开关或移除对应连接配置。
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+```
+
+`--remove-orphans` 会移除同一 Compose 项目中未在当前编排定义的容器，保留数据卷。后续更新请沿用轻量版命令。若想一直使用轻量版，可在 Linux 或 macOS 的项目根目录 `.env` 中设置 `COMPOSE_FILE=docker-compose.yml:docker-compose.lite.yml`。Windows 将两个文件名之间的 `:` 换为 `;`。
+
+**恢复完整版**时，移除上述 `COMPOSE_FILE` 设置和旧的全文环境变量，执行 `docker compose up -d --build`。确认后台的「启用番茄小说渠道」和「启用全文服务」均已开启。使用内置连接时，将后台 API 地址留空。
+
+**改用远程服务**时，使用轻量版，在后台开启全文服务并填写远程 HTTPS 地址和配套令牌。也可通过部署平台向主站注入 `NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN`。后台保存的地址优先。
+
+详见[编排文件中的中文说明](docker-compose.yml)和[全文服务部署与检查](docs/novel-sources.md#docker-compose-部署)。能否读取完整章节取决于上游实际返回的内容。
+
+### 查看日志和停止服务
 
 ```bash
 docker compose logs -f
-# 仅在启用了本地全文服务时：
-docker compose --profile fanqie-fulltext logs -f fanqie-fulltext
-```
-
-### 停止服务
-
-```bash
+# 仅查看本机全文服务日志
+docker compose logs -f fanqie-fulltext
+# 停止服务并保留数据卷
 docker compose down
 ```
 
 ### Docker 部署更新（推荐）
 
 ```bash
-cd limitless-search
-git pull
-# 主站默认不启动全文服务
+cd Limitless-search
+git pull --ff-only
+# 完整版。轻量版用户请沿用上方轻量版命令或配置 COMPOSE_FILE。
 docker compose up -d --build
-# 仅在使用本机全文服务时，重新注入 Secret 并显式启用 profile：
-# export FQ_API_TOKENS='从部署 Secret 管理器注入的令牌'
-# export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
-# export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
-# docker compose --profile fanqie-fulltext up -d --build
 ```
+
+已有数据库中的后台开关会保留。旧版同机部署如需改用自动密钥，请在更新前同时移除原来的 `FQ_API_TOKENS`、`NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN`。请勿执行 `docker compose down -v`，该命令会删除数据库及其他数据卷。
 
 ## 🔧 2.0 配置方式
 
-2.0 版本后，业务配置统一保存到 PostgreSQL，并通过管理员后台 Settings 可视化维护。全文服务为可选组件：默认不启动；启用同机 profile 时通过 Secret 配置 `FQ_API_TOKENS`，并将 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN` 注入主站；异机服务只需向主站提供 HTTPS 地址与 API Key。
+业务配置保存在 PostgreSQL，可在管理员后台 Settings 中维护。默认部署已自动连接同机全文服务，以下全文相关环境变量均为可选项。
 
 | 环境变量 | 描述 | 默认值 |
 |----------|------|--------|
@@ -174,9 +164,10 @@ docker compose up -d --build
 | `PORT` | Go 后端监听端口 | `8888` |
 | `WEB_PORT` | Next.js 前端监听端口 | `3200` |
 | `NEXT_PUBLIC_API_BASE` | 前端请求同容器 Go 后端的地址 | `http://127.0.0.1:8888` |
-| `NOVEL_FULLTEXT_API_URL` | 可选全文服务地址；异机地址必须使用 HTTPS | 空 |
-| `NOVEL_FULLTEXT_API_TOKEN` | 站点调用全文服务的 API Key | 空 |
-| `FQ_API_TOKENS` | 本机全文 profile 使用的 API Key | 仅启用 profile 时配置 |
+| `NOVEL_FULLTEXT_API_URL` | 全文服务地址，异机地址必须使用 HTTPS | 完整版 `http://fanqie-fulltext:18921`，轻量版留空 |
+| `NOVEL_FULLTEXT_API_TOKEN` | 站点调用全文服务的 API 令牌 | 同机自动读取，远程需单独提供 |
+| `FQ_API_TOKENS` | 本机全文服务接受的额外令牌，多个用逗号分隔 | 空 |
+| `FQ_MAX_CONCURRENCY` | 本机全文服务并发请求上限 | `60` |
 
 安装完成后进入管理员后台 Settings，可配置：
 
@@ -192,7 +183,7 @@ docker compose up -d --build
 ### 本地开发更新
 
 ```bash
-cd limitless-search
+cd Limitless-search
 
 git pull
 ```
@@ -223,7 +214,8 @@ git pull
 
 ```
 .
-├── docker-compose.yml          # Docker Compose 配置文件
+├── docker-compose.yml          # 默认完整版编排
+├── docker-compose.lite.yml     # 关闭本机全文容器的轻量版覆盖文件
 ├── README.md                   # 项目说明文档
 ├── backend/
 │   └── limitless_search/       # 后端服务

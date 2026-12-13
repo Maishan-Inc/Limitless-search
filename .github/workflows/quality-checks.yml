@@ -92,7 +92,7 @@ jobs:
           set -euo pipefail
 
           deadline=$((SECONDS + 180))
-          services=("postgres" "limitless-search")
+          services=("postgres" "fanqie-fulltext" "limitless-search")
 
           print_health_log() {
             local container_id="$1"
@@ -144,6 +144,20 @@ jobs:
             fi
           done
           exit 1
+
+      - name: Check default full-text connection and lightweight deployment
+        run: |
+          set -euo pipefail
+          curl -fsS http://localhost:3200/api/novels/config | jq -e '.enabled == true and .fullTextConfigured == true'
+          docker compose exec -T limitless-search node -e '
+            const key = require("node:fs").readFileSync("/run/fanqie-auth/token", "utf8").trim();
+            if (!/^[a-f0-9]{64}$/.test(key)) process.exit(1);
+            fetch(process.env.NOVEL_FULLTEXT_API_URL + "/health", {
+              headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000)
+            }).then(response => { if (!response.ok) process.exit(1); });'
+          docker compose -f docker-compose.yml -f docker-compose.lite.yml config --format json | jq -e '
+            (.services | keys == ["limitless-search", "postgres"]) and
+            (.services["limitless-search"].environment.NOVEL_FULLTEXT_API_URL == "")'
 
       - name: Verify install page
         run: curl --fail --silent --show-error --location http://localhost:3200/install > /dev/null

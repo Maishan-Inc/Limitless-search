@@ -11,11 +11,11 @@
 后台「设置 → 番茄小说」提供四项配置，保存后立即作用于新请求，无需重启 Go 后端：
 
 - **启用番茄小说渠道**：控制本站的小说搜索、目录、正文和下载。关闭后前台显示关闭提示，服务端所有小说来源操作返回 `403`。
-- **启用全文服务**：有兼容服务时启用；关闭后明确使用官网公开正文，即使环境变量配置了 API 也不会调用它。
+- **启用全文服务**：默认开启。关闭后只使用官网公开正文和试读，不再调用全文 API。
 - **全文服务 API 地址**：留空时回退到 `NOVEL_FULLTEXT_API_URL`。自填地址时，应同时填写对应令牌；不会将环境变量中另一个服务的令牌发送到新地址。
 - **全文服务 API 令牌**：服务端秘密设置，后台读取时隐藏，留空保存保留原值；审计日志只记录 `[secret]`。
 
-数据库中保存的 `novel.*` 配置优先于环境变量；环境变量只用于没有保存对应地址/令牌时的回退。对已有数据库迁移到异机服务时，建议直接在管理员后台成对更新 HTTPS 地址和对应令牌。
+后台保存的开关和自定义地址优先。迁移到异机服务时，请在后台成对更新 HTTPS 地址和对应令牌。切回内置服务时，清空后台地址即可恢复使用同机密钥，保留的远程令牌不会覆盖它。
 
 `GET /api/novels/config` 仅返回 `enabled` 和 `fullTextConfigured`，不暴露服务地址或令牌。前台根据配置显示渠道状态；目录中的官网试读标记在已配置全文服务时不再用来断言实际正文只有试读，实际返回的片段仍会明确标记。小说 JSON 接口不使用浏览器缓存，以便新请求及时采用设置。读取配置失败或配置损坏时返回 `503`，不会绕过管理员开关继续访问上游。
 
@@ -27,7 +27,7 @@
 
 未配置独立正文服务时，保留官网公开正文和试读片段，片段仍在阅读器与 EPUB 中明确标记。
 
-可对接 [fanqie-lite-api](https://github.com/Maicy0609/fanqie-lite-api)。本次实测版本为 `v0.2.0`，源码提交 `6d884304ed07c58fa04b2079690320bd77c5b3f2`，适配的协议是：
+默认编排从 [fanqie-lite-api v0.2.0](https://github.com/Maicy0609/fanqie-lite-api/tree/v0.2.0) 构建独立服务。主站通过以下接口获取正文。
 
 ```http
 GET /api/v1/chapters/full?book_id=作品ID&item_ids=章节ID,章节ID
@@ -36,32 +36,41 @@ Authorization: Bearer 服务令牌
 
 响应必须是 `code: 0`，章节位于 `data.item_infos[章节ID]`，正文为已解码的 `content`。原目录标题优先取 `novel_data.title`，不以可能是推广文案的顶层标题替代章节标题。响应中若有作品或章节 ID，必须与请求相同。错误章节、缺失正文、未解码的私有区文字或密文不会作为完整章节保存；响应明确标注的片段保留片段状态。
 
-在运行 Next.js 服务的环境中设置：
+### Docker Compose 部署
+
+在项目根目录执行以下命令即可启用本机全文服务。首次编译需要访问 GitHub、镜像仓库和依赖源。
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl -fsS http://localhost:3200/api/novels/config
+```
+
+默认有三个服务处于 `healthy` 状态。新站点的配置接口返回 `{"enabled":true,"fullTextConfigured":true}`。`fullTextConfigured` 表示主站已配置全文连接，容器的 `/healthz` 只检查进程是否响应。两者都不能保证上游能提供每一章的完整内容。
+
+主站通过 `http://fanqie-fulltext:18921` 访问独立服务，宿主机无需开放端口 `18921`。全文容器首次启动时生成随机令牌，保存在 `fanqie-fulltext-auth` 卷中。主站只读挂载该卷，启动日志不输出令牌。全文服务的其他数据保存在 `fanqie-fulltext-data` 卷中。升级时请保留这些卷及数据库卷。
+
+- **只关闭调用**时，在后台「设置 → 番茄小说」关闭「启用全文服务」并保存。再次启用同一开关即可恢复，容器始终运行。
+- **停止并移除本机全文容器**时，使用下面的轻量版命令。需要 Docker Compose 2.24.4 或更新版本。若想仅使用官网公开正文，请移除旧的全文环境变量，并关闭后台全文开关或清空已保存的地址。
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+```
+
+轻量版只启动数据库和主站。`--remove-orphans` 会移除本项目中未在合并后编排中定义的容器，保留数据卷。后续更新时继续使用这条命令，或按[主编排文件](../docker-compose.yml)的说明设置 `COMPOSE_FILE`。
+
+**恢复本机服务**时，取消轻量版 `COMPOSE_FILE` 设置，移除旧版使用的 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN` 和 `FQ_API_TOKENS`，再执行 `docker compose up -d --build`。在后台将 API 地址留空，打开小说渠道和全文服务两个开关并保存。数据库中曾关闭的开关不会被升级自动开启。
+
+**使用异机服务**时，选择轻量版，保留全文开关，在后台成对设置远程 HTTPS 地址和令牌。也可将 `NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN` 通过部署平台注入主站，后台地址留空，再执行轻量版启动命令。不要把令牌写入 Git。
+
+### 独立运行 Next.js 或命令行工具
+
+如果 Next.js 或命令行工具和独立 API 直接运行在同一宿主机上，可以在运行环境中设置以下两项。默认 Compose 只提供容器内网地址，宿主机无法直接使用下例访问该容器。
 
 ```dotenv
 NOVEL_FULLTEXT_API_URL=http://127.0.0.1:18921
 NOVEL_FULLTEXT_API_TOKEN=你的服务端令牌
 ```
-
-根目录 Compose 将本机 `fanqie-lite-api v0.2.0` 定义为 `fanqie-fulltext` profile，默认 `docker compose up -d --build` **不会构建或启动**该服务，主站仍可使用官网公开正文/试读。要在同一 Docker 网络启动全文服务，向主站和服务端注入同一个密钥并显式启用 profile：
-
-```bash
-export FQ_API_TOKENS='由部署 Secret 管理器提供的长随机令牌'
-export NOVEL_FULLTEXT_API_URL='http://fanqie-fulltext:18921'
-export NOVEL_FULLTEXT_API_TOKEN="$FQ_API_TOKENS"
-docker compose --profile fanqie-fulltext up -d --build
-```
-
-服务只 expose 内部端口，不绑定宿主机。为了便于首次接入，服务启动日志会显示 API Key；这等同于凭证明文，需限制日志读取权限并妥善保管，泄露后轮换令牌。可用 `docker compose --profile fanqie-fulltext logs fanqie-fulltext` 查看。没有全文需求时不要启用该 profile；主站始终可通过后台设置关闭全文功能。已运行过本地全文服务时，关闭容器请执行：
-
-```bash
-docker compose --profile fanqie-fulltext stop fanqie-fulltext
-docker compose --profile fanqie-fulltext rm -f fanqie-fulltext
-```
-
-这会保留 `fanqie-fulltext-data` 数据卷；后台关闭全文开关本身只阻止主站调用，不会停止容器。
-
-若全文服务运行在另一台机器，不启用上述 profile；将主站的 `NOVEL_FULLTEXT_API_URL` 设为该服务的 HTTPS 地址、`NOVEL_FULLTEXT_API_TOKEN` 设为对应 API Key。也可在管理员后台「设置 → 番茄小说」填写这两项。由于已保存的数据库设置优先于环境变量，现有站点迁移时建议直接在管理员后台更新地址和密钥。修改 Compose 环境变量后需重建/重启主站容器；后台设置保存后立即生效。跨机器明文 HTTP 不允许。
 
 令牌仅由服务端作为 Bearer 请求头发送，不进入浏览器、不写入查询参数或下载清单。跨机器地址要求 HTTPS；HTTP 只允许回环地址或 Compose 内部的 `fanqie-fulltext` 服务名。拒绝 URL 中的用户名、密码、查询串和片段，也不跟随重定向。每批最多 20 章，单次响应最多 8 MB，60 秒超时。运行环境如果需要系统代理，应在启动 Node 时配置其代理支持，例如 Node 24+ 的 `NODE_USE_ENV_PROXY=1`，同时确保 `NO_PROXY` 包含本地 API 地址。
 

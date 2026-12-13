@@ -26,6 +26,14 @@ test("environment connections remain compatible with seeded empty settings", () 
   assert.deepEqual(config, { enabled: true, fullText: environment });
 });
 
+test("clearing a remote URL restores the Compose key even when the saved secret is retained", () => {
+  const compose = { url: "http://fanqie-fulltext:18921", token: "local-key" };
+  const settings = { [keys.apiUrl]: "", [keys.apiToken]: "old-remote-key" };
+  assert.deepEqual(resolveNovelConfig(settings, compose).fullText, compose);
+  assert.equal(resolveNovelConfig(settings, {}).fullText, null);
+  assert.equal(resolveNovelConfig({ [keys.apiUrl]: "https://other.example.test" }, compose).fullText?.token, undefined);
+});
+
 test("saved service connections override environment settings without exposing credentials publicly", () => {
   const fullText = { url: "https://novels.example.test/api/", token: "saved-secret" };
   const config = resolveNovelConfig({ [keys.apiUrl]: fullText.url, [keys.apiToken]: fullText.token }, environment);

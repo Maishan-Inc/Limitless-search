@@ -1,4 +1,37 @@
+# 在项目根目录执行以下命令。第一次构建需要访问 GitHub、镜像仓库和依赖源。
+#
+# 1. 开启或恢复完整版（默认）
+#    docker compose up -d --build
+#    启动 PostgreSQL、番茄独立全文服务和主站。首次访问 http://localhost:3200/install
+#    完成安装。后台「设置 → 番茄小说」的两个开关默认开启，地址和令牌留空即可。
+#    升级会保留数据库里的原设置。若曾关闭全文，请在后台重新勾选并保存。
+#
+# 2. 临时关闭或重新开启正文调用（保留容器，立即生效）
+#    进入「设置 → 番茄小说」，取消或勾选「启用全文服务」，保存即可。
+#    关闭后仍可搜索、查看目录和阅读官网公开正文，部分章节只有试读。
+#    关闭「启用番茄小说渠道」则会同时停用小说搜索、目录、阅读和下载。
+#
+# 3. 彻底关闭本机全文容器（轻量版，Docker Compose 2.24.4 或更新版本）
+#    清除以前设置的全文地址和令牌，已安装的站点还可在后台关闭「启用全文服务」。
+#    docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+#    这会移除本项目中不再定义的容器，保留数据库、全文数据和密钥卷。不要加 down -v。
+#    后续更新沿用这条命令。Linux/macOS 也可在根目录 .env 写入下行，之后照常用 docker compose：
+#    COMPOSE_FILE=docker-compose.yml:docker-compose.lite.yml
+#    恢复完整版时删除该行（或取消同名环境变量），再按第 1 步操作。
+#
+# 4. 使用其他机器上的全文服务
+#    按第 3 步使用轻量版，在后台启用全文服务并成对填写 HTTPS 地址和专属令牌。
+#    也可向主站注入 NOVEL_FULLTEXT_API_URL、NOVEL_FULLTEXT_API_TOKEN 后重新执行 up -d。
+#    后台已保存的连接优先。切勿将真实令牌写进本文件或提交到 Git。
+#
+# 5. 检查和停止
+#    docker compose ps                             # 完整版应有三个健康的服务
+#    docker compose logs --tail=80 fanqie-fulltext  # 查看全文服务启动情况
+#    docker compose down                           # 停止当前编排，保留数据卷
+#    全文接口只在容器网络内开放。能否取得完整章节取决于上游实际返回的内容。
+
 services:
+  # 数据库保存安装状态、账号和后台设置。主站在数据库健康后启动。
   postgres:
     image: postgres:16-alpine
     container_name: limitless-search-postgres
@@ -18,28 +51,44 @@ services:
     networks:
       - limitless-network
 
+  # 独立全文服务随默认编排启动。首次从指定版本的源码编译，可能需要几分钟。
   fanqie-fulltext:
-    # Opt-in only: without --profile fanqie-fulltext, Compose does not build or
-    # start this service. This supports disabled and remote-service deployments.
-    profiles: ["fanqie-fulltext"]
     build:
       context: https://github.com/Maicy0609/fanqie-lite-api.git#v0.2.0
       dockerfile: Dockerfile
     image: fanqie-lite-api:v0.2.0
+    pull_policy: never
     restart: unless-stopped
     environment:
+      # 可选的额外令牌，多个令牌用逗号分隔。自动生成的站内令牌始终有效。
       FQ_API_TOKENS: ${FQ_API_TOKENS:-}
+      # 同时处理的请求数上限。小内存主机可调低，修改后重新执行 up -d。
       FQ_MAX_CONCURRENCY: ${FQ_MAX_CONCURRENCY:-60}
+    # 将整段脚本作为一个参数交给 sh。双美元符号让变量在容器内展开。
+    # 首次生成 32 字节随机密钥，写入专用卷，重建时复用。不要在日志中输出密钥。
     entrypoint: ["/bin/sh", "-ec"]
-    command: |
-      : "$${FQ_API_TOKENS:?set FQ_API_TOKENS when enabling fanqie-fulltext}"
-      printf 'fanqie-lite-api bootstrap API key (protect this log): %s\n' "$$FQ_API_TOKENS"
-      exec /usr/local/bin/fqapi-server --data-dir /data --listen 0.0.0.0:18921
+    command:
+      - |
+        umask 077
+        key=/home/fqapi/token
+        if [ ! -s "$$key" ]; then
+          token=$$(od -An -v -N32 -tx1 /dev/urandom | tr -d ' \n')
+          [ "$${#token}" -eq 64 ] || exit 1
+          printf '%s\n' "$$token" > "$$key.tmp"
+          mv "$$key.tmp" "$$key"
+        fi
+        token=$$(cat "$$key")
+        [ "$${#token}" -eq 64 ] || exit 1
+        export FQ_API_TOKENS="$$token$${FQ_API_TOKENS:+,$$FQ_API_TOKENS}"
+        exec /usr/local/bin/fqapi-server --data-dir /data --listen 0.0.0.0:18921
     expose:
-      - "18921"
+      - "18921" # 仅供内部网络访问，无需在宿主机开放端口
     volumes:
       - fanqie-fulltext-data:/data
+      # 上游镜像中该目录归非 root 用户 fqapi 所有，密钥与全文服务的私有数据分开保存。
+      - fanqie-fulltext-auth:/home/fqapi
     healthcheck:
+      # 只检查本机进程能否响应，避免上游网络暂不可用时阻塞主站安装。
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18921/healthz"]
       interval: 30s
       timeout: 5s
@@ -48,6 +97,7 @@ services:
     networks:
       - limitless-network
 
+  # 主站镜像包含 Web 前端和 Go 后端，对外只发布 3200 端口。
   limitless-search:
     build:
       context: .
@@ -59,19 +109,20 @@ services:
     ports:
       - "3200:3200"
     expose:
-      - "8888" # 后端监听端口，不开放到主机公网，只在容器内部/同网络内访问
+      - "8888" # 后端仅供容器内部和同网络服务访问
     environment:
-      # Runtime-only settings. Business configuration is stored in PostgreSQL
-      # and can be edited after installation from the admin Settings page.
       PORT: "8888"
       WEB_PORT: "3200"
       DATABASE_URL: postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable
       NEXT_PUBLIC_API_BASE: http://127.0.0.1:8888
-      NOVEL_FULLTEXT_API_URL: ${NOVEL_FULLTEXT_API_URL:-}
+      # 主站通过服务名访问独立容器。默认地址才会读取内部密钥，远程地址需另配令牌。
+      NOVEL_FULLTEXT_API_URL: ${NOVEL_FULLTEXT_API_URL:-http://fanqie-fulltext:18921}
       NOVEL_FULLTEXT_API_TOKEN: ${NOVEL_FULLTEXT_API_TOKEN:-}
     volumes:
       - limitless-search:/app/cache
       - limitless-search-web-data:/app/data
+      # 主站只读共享密钥卷，不挂载全文服务的数据卷。
+      - fanqie-fulltext-auth:/run/fanqie-auth:ro
     networks:
       limitless-network:
         aliases:
@@ -91,7 +142,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      fanqie-fulltext:
+        condition: service_healthy
 
+# 更新时保留这些卷。执行 down -v 会清空数据库、网站数据和全文密钥。
 volumes:
   limitless-search-postgres:
     name: limitless-search-postgres
@@ -101,6 +155,8 @@ volumes:
     name: limitless-search-web-data
   fanqie-fulltext-data:
     name: fanqie-fulltext-data
+  fanqie-fulltext-auth:
+    name: fanqie-fulltext-auth
 
 networks:
   limitless-network:

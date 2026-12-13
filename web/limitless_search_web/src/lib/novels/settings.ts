@@ -44,8 +44,12 @@ export function resolveNovelConfig(values: Record<string, unknown>, environment:
   if (!fullTextEnabled || !enabled) return { enabled, fullText: null };
   const savedUrl = String(values[NOVEL_SETTING_KEYS.apiUrl] || "").trim();
   const url = savedUrl || environment.url?.trim() || "";
-  // A new service URL must never inherit a different service's environment token.
-  const rawToken = String(values[NOVEL_SETTING_KEYS.apiToken] || (savedUrl ? "" : environment.token) || "");
+  // Clearing a custom URL restores the built-in service even when the admin form
+  // has preserved the old remote token. Never forward the local key to a custom URL.
+  const savedToken = String(values[NOVEL_SETTING_KEYS.apiToken] || "");
+  const localService = !savedUrl && url === `http://${INTERNAL_FULLTEXT_HOST}:18921`;
+  const environmentToken = savedUrl ? "" : environment.token || "";
+  const rawToken = localService ? environmentToken || savedToken : savedToken || environmentToken;
   if (!validFullTextUrl(url) || /[\r\n]/.test(rawToken) || rawToken.length > 8192) throw new Error("invalid_novel_settings");
   const token = rawToken.trim();
   return { enabled, fullText: url ? { url, token: token || undefined } : null };
