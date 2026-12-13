@@ -1,0 +1,70 @@
+.install-page { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; background: #fafafa; color: var(--site-text); }
+.dark .install-page { background: #0b0b0b; }
+.install-main { width: min(780px, calc(100% - 40px)); margin: auto; padding: 40px 0 32px; }
+.install-intro { text-align: center; margin-bottom: 36px; }
+.install-brand { display: flex; justify-content: center; margin-bottom: 18px; font-size: 26px; }
+.install-intro h1 { margin: 10px 0; font-size: 36px; font-weight: 500; letter-spacing: -1px; line-height: 1.3; overflow-wrap: anywhere; }
+.install-intro > p { max-width: 650px; margin: 0 auto; color: var(--site-muted); font-size: 14px; line-height: 1.7; text-wrap: pretty; }
+.install-steps { display: flex; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+.install-steps li { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; color: var(--site-muted); font-size: 13px; line-height: 1.5; }
+.install-step-number { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 1px solid var(--site-border); border-radius: 50%; font-size: 12px; }
+.install-steps .current { color: var(--site-text); font-weight: 500; }
+.install-steps .current .install-step-number { border-color: var(--site-text); background: var(--site-text); color: var(--site-bg); }
+.install-steps .done .install-step-number { border-color: #d4e8da; background: #eef8f2; color: #16844b; }
+.dark .install-steps .done .install-step-number { border-color: #1d573c; background: #102b1e; color: #75d5a2; }
+.install-card { padding: 32px; border: 1px solid var(--site-border); border-radius: 6px; background: var(--site-bg); box-shadow: 0 1px 3px rgb(0 0 0 / .02); }
+.install-card-heading { margin-bottom: 24px; }
+.install-card-heading > span { color: var(--site-muted); font-size: 13px; letter-spacing: 1px; }
+.install-card-heading h2 { margin: 8px 0; font-size: 24px; font-weight: 500; line-height: 1.4; outline: none; }
+.install-card-heading p { color: var(--site-muted); font-size: 14px; line-height: 1.7; }
+.install-languages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.install-languages > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 52px; padding: 15px 18px; border: 1px solid var(--site-border); border-radius: 6px; background: var(--site-bg); text-align: left; font-size: 14px; cursor: pointer; }
+.install-languages > button:hover { border-color: var(--site-text); }
+.install-languages > .selected { border-color: var(--site-text); background: var(--site-surface); }
+.install-languages > button svg { flex: none; }
+.install-license { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid var(--site-border); border-radius: 5px; background: var(--site-surface); color: var(--site-muted); font-size: 14px; line-height: 1.9; scrollbar-width: thin; }
+.install-license p + p { margin-top: 22px; }
+.install-agreement { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; font-size: 14px; line-height: 1.6; cursor: pointer; }
+.install-agreement input { flex: none; width: 16px; height: 16px; margin-top: 3px; accent-color: var(--site-text); }
+.install-agreement:has(input:disabled) { color: var(--site-muted); cursor: default; }
+.install-environment { display: grid; gap: 0; }
+.install-environment > div { display: flex; align-items: flex-start; gap: 14px; padding: 20px 0; }
+.install-environment > div + div { border-top: 1px solid var(--site-border); }
+.install-environment > div > svg { flex: none; margin-top: 2px; color: #16844b; }
+.dark .install-environment > div > svg { color: #75d5a2; }
+.install-environment h3 { font-size: 14px; font-weight: 500; }
+.install-environment p { margin-top: 5px; color: var(--site-muted); font-size: 13px; line-height: 1.7; }
+.install-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 20px; }
+.install-field { display: grid; align-content: start; gap: 9px; min-width: 0; font-size: 13px; font-weight: 500; }
+.install-field-wide { grid-column: 1 / -1; }
+.install-field input { width: 100%; min-width: 0; min-height: 44px; padding: 11px 13px; border: 1px solid var(--site-border); border-radius: 5px; background: var(--site-bg); font-size: 14px; font-weight: 400; }
+.install-field input::placeholder { color: var(--site-muted); }
+.install-field input:focus { border-color: var(--site-text); }
+.install-field small { color: var(--site-muted); font-size: 12px; font-weight: 400; line-height: 1.6; }
+.install-lock-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 24px; color: var(--site-muted); font-size: 12px; line-height: 1.7; }
+.install-lock-note svg { flex: none; margin-top: 3px; }
+.install-error { margin-top: 24px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 5px; background: #fef2f2; color: #b91c1c; font-size: 13px; line-height: 1.6; }
+.dark .install-error { border-color: #7f1d1d; background: #2b1212; color: #fca5a5; }
+.install-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--site-border); }
+.install-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 16px; border: 1px solid var(--site-border); border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.install-button:hover:not(:disabled) { background: var(--site-surface); }
+.install-button-primary { margin-left: auto; border-color: var(--site-text); background: var(--site-text); color: var(--site-bg); }
+.install-button-primary:hover:not(:disabled) { background: var(--site-text); opacity: .85; }
+.install-button:disabled { cursor: not-allowed; opacity: .45; }
+.install-page :is(a, button, input, [tabindex]):focus-visible { outline: 2px solid var(--site-text); outline-offset: 4px; }
+.install-page .install-card-heading h2:focus-visible { outline: none; }
+.install-footer { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 20px 24px; color: var(--site-muted); text-align: center; font-size: 11px; }
+.install-footer .app-select-trigger { min-height: 36px; border-radius: 5px; font-size: 12px; }
+@media (max-width: 640px) {
+  .install-main { padding-top: 32px; }
+  .install-intro h1 { font-size: 28px; }
+  .install-brand { font-size: 24px; }
+  .install-steps { gap: 6px; }
+  .install-steps li { flex-direction: column; gap: 7px; text-align: center; font-size: 12px; overflow-wrap: anywhere; }
+  .install-card { padding: 24px 20px; }
+  .install-card-heading h2 { font-size: 22px; }
+  .install-languages { gap: 8px; }
+  .install-languages > button { padding: 13px 12px; }
+  .install-fields { grid-template-columns: minmax(0, 1fr); }
+  .install-license { max-height: 280px; padding: 16px; }
+}

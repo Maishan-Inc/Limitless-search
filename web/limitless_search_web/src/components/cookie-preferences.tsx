@@ -1,5 +1,7 @@
 "use client";
 
+import { SiteLogo } from "@/components/site-logo";
+
 import { useEffect, useRef, useState } from "react";
 import { ReaderDialog } from "./manga/reader/reader-dialog";
 import { useLanguage } from "@/lib/i18n";
@@ -42,7 +44,7 @@ export function CookiePreferences({ close }: { close: () => void }) {
     targeting: [copy.cookieTargeting, copy.cookieTargetingDesc],
   };
   return <ReaderDialog title={copy.cookieTitle} descriptionId="cookie-description" close={dismiss}
-    className={`consent-dialog${closing ? " closing" : ""}`} brand={<span className="site-footer-brand">FREE<span>ANIME</span>.ORG</span>}>
+    className={`consent-dialog${closing ? " closing" : ""}`} brand={<span className="site-footer-brand"><SiteLogo /></span>}>
     <div className="consent-intro"><h3>{copy.cookieOptions}</h3>
       <p id="cookie-description">{copy.cookieDescription}<a href={COMMUNITY_LINKS.privacy}>{siteCopy[language].footer.privacy}</a>{copy.cookieDescriptionEnd}</p>
     </div>

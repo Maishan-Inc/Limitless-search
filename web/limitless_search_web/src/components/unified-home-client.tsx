@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import CloudResults, { type HomeClientProps } from "./home-client";
 import NovelResults from "./novels/home";
 import { MangaSearchPage } from "./manga/search-page";
@@ -36,6 +38,7 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
   const [status, setStatus] = useState({ key: "", busy: false });
   const [skipAi, setSkipAi] = useState(false), suggestion = useRef("");
   const restoreFocus = useRef(false);
+  const homeRef = useRef<HTMLDivElement>(null);
   if (draft.route !== route) {
     setDraft({ route, type, keyword: routed }); setValidation("");
     if (!submitted) setPhase("hero");
@@ -89,6 +92,34 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
       restoreFocus.current = false;
     }
   }, [phase]);
+  useEffect(() => {
+    const home = homeRef.current;
+    if (!home) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const media = gsap.matchMedia(home);
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      for (const section of home.querySelectorAll<HTMLElement>("[data-home-reveal]")) {
+        gsap.from(section, {
+          y: 24,
+          opacity: 0.7,
+          duration: 0.58,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: { trigger: section, start: "top 94%", once: true },
+        });
+      }
+
+      let frame = 0;
+      const layout = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+      });
+      layout.observe(home);
+      return () => { layout.disconnect(); cancelAnimationFrame(frame); };
+    });
+    return () => media.revert();
+  }, []);
   const feedback = validation || (draft.type === "novel" && novelUnavailable ? novel.disabled : "");
   const form = <HomeSearchForm type={draft.type} changeType={changeType} keyword={draft.keyword} loading={busy}
     change={value => { setDraft({ ...draft, keyword: value }); setValidation(""); }} submit={submit} inputId={draft.type === "manga" ? "manga-keyword" : "home-keyword"}
@@ -98,7 +129,7 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
     {draft.type === "novel" && config.status === "error" && <p className="home-form-feedback" id="home-feedback" role="alert">{novel.error} <button type="button" onClick={config.retry}>{novel.retry}</button></p>}
   </HomeSearchForm>;
 
-  return <div className="search-home" data-search-phase={phase}>
+  return <div className="search-home" data-search-phase={phase} ref={homeRef}>
     <Navbar search={phase === "compact" ? form : undefined} />
     <main>
       {phase !== "compact" && <div className="home-stage" onAnimationEnd={event => {

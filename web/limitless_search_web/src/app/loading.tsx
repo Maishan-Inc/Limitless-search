@@ -17,9 +17,9 @@ export default function Loading() {
     </div></div>
     <div className="home-experience" aria-hidden="true">
       <div className="home-section-heading"><i /></div>
-      <div className="home-feature-grid">{[0, 1, 2].map(i => <div className="home-feature-card" key={i}>
-        <i className="home-art" /><div className="home-card-copy"><i /><i /></div><div className="home-card-meta" />
-      </div>)}</div>
+      <div className="home-feature-grid"><div className="home-feature-card">
+        <i className="home-art" /><div className="home-card-content"><div className="home-card-copy"><i /><i /></div><div className="home-card-meta" /></div>
+      </div></div>
     </div>
   </div>;
   return <main className="route-skeleton"><ContentSkeleton shape="detail" label={t.search.loading} /></main>;

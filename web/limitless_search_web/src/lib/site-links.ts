@@ -15,5 +15,5 @@ export const COMMUNITY_LINKS = {
   terms: `${COMMUNITY_URL}/terms`,
   privacy: `${COMMUNITY_URL}/privacy`,
   about: `${COMMUNITY_URL}/about`,
-  status: `${COMMUNITY_URL}/system/status`,
+  status: "https://status.freeanime.org",
 } as const;

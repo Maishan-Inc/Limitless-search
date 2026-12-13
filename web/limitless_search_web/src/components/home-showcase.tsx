@@ -17,6 +17,7 @@ import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
 import { novelCopy } from "@/lib/novels/copy";
 import { siteCopy } from "@/lib/site-i18n";
 import { PROJECT_ISSUES, PROJECT_NEW_ISSUE, PROJECT_REPOSITORY } from "@/lib/site-links";
+import { HomeNovelPreview } from "./home-novel-preview";
 import { useMangaSourceSettings } from "./manga/source-settings";
 
 const technologies = [
@@ -43,15 +44,17 @@ function FeatureArt({ type }: { type: HomeSearchType }) {
 function SearchCard({ type, title, description, onChoose, children }: {
   type: HomeSearchType; title: string; description: string; onChoose: (type: HomeSearchType) => void; children: ReactNode;
 }) {
-  return <article className="home-feature-card">
+  return <article className="home-feature-card" data-home-reveal>
     <FeatureArt type={type} />
-    <div className="home-card-copy">
-      <h3><button type="button" aria-controls="search-anchor-inline" onClick={() => onChoose(type)}>
-        {title}<span className="home-card-arrow"><ArrowRight size={17} aria-hidden="true" /></span>
-      </button></h3>
-      <p>{description}</p>
+    <div className="home-card-content">
+      <div className="home-card-copy">
+        <h3><button type="button" aria-controls="search-anchor-inline" onClick={() => onChoose(type)}>
+          {title}<span className="home-card-arrow"><ArrowRight size={17} aria-hidden="true" /></span>
+        </button></h3>
+        <p>{description}</p>
+      </div>
+      <div className="home-card-meta">{children}</div>
     </div>
-    <div className="home-card-meta">{children}</div>
   </article>;
 }
 
@@ -65,7 +68,7 @@ export function HomeShowcase({ mangaPath, onChoose }: { mangaPath: string; onCho
 
   return <div className="home-experience" id="download">
     <section aria-labelledby="home-experience-title">
-      <div className="home-section-heading">
+      <div className="home-section-heading" data-home-reveal>
         <h2 id="home-experience-title">{feature.title}</h2>
         <Link className="home-text-link" href={mangaBookshelfHref(mangaPath, language)}>
           <LibraryBig size={16} aria-hidden="true" />{copy.bookshelf}<ArrowRight size={14} aria-hidden="true" />
@@ -93,23 +96,23 @@ export function HomeShowcase({ mangaPath, onChoose }: { mangaPath: string; onCho
             <p>{novel.note}</p>
           </details>
         </SearchCard>
+        <HomeNovelPreview />
       </div>
     </section>
 
-    <section className="home-tech" aria-labelledby="home-tech-title">
+    <section className="home-tech" aria-labelledby="home-tech-title" data-home-reveal>
       <div className="home-section-heading">
         <h2 id="home-tech-title">{feature.stackTitle}</h2>
         <a className="home-text-link" href={PROJECT_REPOSITORY} target="_blank" rel="noopener noreferrer">
           <Github size={16} aria-hidden="true" />{feature.repository}<ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </div>
-      <ul>{technologies.map(({ name, logo }, i) => <li key={name}>
-        <Image className="home-tech-logo" src={`/img/${logo}.svg`} alt="" width={96} height={48} />
-        <strong>{name}</strong><span>{feature.stackRoles[i]}</span>
+      <ul>{technologies.map(({ name, logo }) => <li key={name}>
+        <Image className="home-tech-logo" src={`/img/${logo}.svg`} alt={name} width={100} height={56} />
       </li>)}</ul>
     </section>
 
-    <aside className="home-feedback-card" aria-labelledby="home-feedback-title">
+    <aside className="home-feedback-card" aria-labelledby="home-feedback-title" data-home-reveal>
       <div className="home-feedback-copy">
         <h2 id="home-feedback-title">{feature.communityTitle}</h2>
         <p>{feature.communityText}</p>

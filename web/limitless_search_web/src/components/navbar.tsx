@@ -1,5 +1,7 @@
 "use client";
 
+import { SiteLogo } from "@/components/site-logo";
+
 import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { Github, Moon, Sun } from "lucide-react";
@@ -23,7 +25,7 @@ export function Navbar({ search }: { search?: ReactNode } = {}) {
     <header className="site-header" data-search={search ? "compact" : undefined}>
       <div className="site-header-inner">
         <Link href={`/?lang=${language}`} className="site-header-brand" aria-label="FREEANIME.ORG">
-          FREE<span>ANIME</span>.ORG
+          <SiteLogo />
         </Link>
         {search && <div className="site-header-search">{search}</div>}
         <div className="site-header-actions">

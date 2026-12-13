@@ -6,7 +6,6 @@ dialog.consent-dialog::backdrop { background: rgb(0 0 0 / .56); backdrop-filter:
 dialog.consent-dialog.closing, dialog.consent-dialog.closing::backdrop { animation: consent-leave 160ms ease both; }
 .consent-dialog .manga-reader-dialog-heading { padding: 0 0 16px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px 18px; }
 .consent-dialog .site-footer-brand { display: inline-flex; align-items: center; font-size: 16px; font-weight: 800; letter-spacing: 0; line-height: 1; }
-.consent-dialog .site-footer-brand > span { padding: 2px 5px; margin: 0 2px; border-radius: 2px; }
 .consent-dialog .manga-reader-dialog-heading button { border: 1px solid var(--site-border); border-radius: 0; width: 32px; height: 32px; }
 .consent-dialog .manga-reader-dialog-body { max-height: none; overflow: visible; padding: 0; }
 .consent-intro { padding: 18px 0; }

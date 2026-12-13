@@ -1,7 +1,9 @@
 "use client";
 
+import { SiteLogo } from "@/components/site-logo";
+
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Activity, Star } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { COMMUNITY_LINKS, COMMUNITY_URL, PROJECT_REPOSITORY } from "@/lib/site-links";
 import { siteCopy } from "@/lib/site-i18n";
@@ -16,10 +18,10 @@ export function Footer() {
 
   return <>
     <footer className="site-footer">
-      <div className="site-footer-shell">
+      <div className="site-footer-shell" data-home-reveal>
         <div className="site-footer-top">
           <div className="site-footer-identity">
-            <a className="site-footer-brand" href={COMMUNITY_URL} aria-label="FREEANIME.ORG">FREE<span>ANIME</span>.ORG</a>
+            <a className="site-footer-brand" href={COMMUNITY_URL} aria-label="FREEANIME.ORG"><SiteLogo /></a>
             <p>{copy.intro}</p>
             <div className="site-footer-social" aria-label={copy.social}>
               {footerSocialIcons.map(icon => <span key={icon.id} role="img" aria-label={icon.label} title={icon.label}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg></span>)}
@@ -45,7 +47,7 @@ export function Footer() {
         </div>
         <div className="site-footer-bottom">
           <div className="site-footer-utilities">
-            <a className="site-footer-status" href={COMMUNITY_LINKS.status} lang="en"><span aria-hidden="true" />All systems normal</a>
+            <a className="site-footer-status" href={COMMUNITY_LINKS.status}><Activity size={14} aria-hidden="true" />{copy.status}</a>
             <button className="site-footer-cookies" type="button" aria-haspopup="dialog" onClick={() => setPreferences(true)}><span className="site-cookie-pill" aria-hidden="true"><span>✓</span><span>×</span></span>{copy.cookies}</button>
             <a className="site-footer-star" href={PROJECT_REPOSITORY} target="_blank" rel="noopener noreferrer"><Star size={14} aria-hidden="true" />{copy.star}</a>
           </div>

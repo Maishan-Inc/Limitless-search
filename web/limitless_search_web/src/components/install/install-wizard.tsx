@@ -1,8 +1,10 @@
 "use client";
-import { Select } from "@/components/ui/select";
+import { LanguageSelect } from "@/components/language-select";
+import { SiteLogo } from "@/components/site-logo";
+import "./install-wizard.css";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Globe2, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { type Language, languages, useLanguage } from "@/lib/i18n";
 import { adminAuthCopy, classifyAdminError, getAdminPathError, isValidAdminEmail, type AdminErrorKey } from "@/lib/admin-auth-i18n";
 
@@ -128,7 +130,7 @@ const copies: Record<Language, InstallCopy> = {
     agree: "I have read and accept the license",
     environmentTitle: "Environment Check",
     environmentItems: [
-      { label: "Клиентская часть Next.js", detail: "This page rendered successfully." },
+      { label: "Next.js frontend", detail: "This page rendered successfully." },
       { label: "Admin database", detail: "Admin storage is available for installation state." },
       { label: "Application services", detail: "The frontend and Go backend remain separate services." },
     ],
@@ -271,9 +273,27 @@ const copies: Record<Language, InstallCopy> = {
   },
 };
 
+const navigationCopy: Record<Language, {
+  languageTitle: string;
+  languageHint: string;
+  environmentHint: string;
+  adminHint: string;
+  adminPathLabel: string;
+  next: string;
+  back: string;
+}> = {
+  zh: { languageTitle: "选择语言", languageHint: "选择安装向导和管理后台使用的语言。", environmentHint: "确认部署环境已就绪，然后继续创建管理员账号。", adminHint: "设置管理员账号和专属后台地址。", adminPathLabel: "后台地址", next: "下一步", back: "上一步" },
+  "zh-TW": { languageTitle: "選擇語言", languageHint: "選擇安裝精靈與管理後台使用的語言。", environmentHint: "確認部署環境已就緒，然後繼續建立管理員帳號。", adminHint: "設定管理員帳號與專屬後台地址。", adminPathLabel: "後台地址", next: "下一步", back: "上一步" },
+  en: { languageTitle: "Choose language", languageHint: "Choose the language for setup and the admin panel.", environmentHint: "Review the deployment environment before creating your admin account.", adminHint: "Set up your admin account and a dedicated admin address.", adminPathLabel: "Admin path", next: "Next", back: "Back" },
+  ja: { languageTitle: "言語の選択", languageHint: "セットアップと管理画面で使用する言語を選択してください。", environmentHint: "環境を確認してから管理者アカウントを作成します。", adminHint: "管理者アカウントと専用の管理画面パスを設定します。", adminPathLabel: "管理画面パス", next: "次へ", back: "戻る" },
+  ru: { languageTitle: "Выбор языка", languageHint: "Выберите язык установки и панели администратора.", environmentHint: "Проверьте окружение перед созданием учетной записи администратора.", adminHint: "Настройте учетную запись и адрес панели администратора.", adminPathLabel: "Адрес панели", next: "Далее", back: "Назад" },
+  fr: { languageTitle: "Choisir la langue", languageHint: "Choisissez la langue de l’installation et de l’administration.", environmentHint: "Vérifiez l’environnement avant de créer le compte administrateur.", adminHint: "Configurez le compte et l’adresse de l’administration.", adminPathLabel: "Chemin d’administration", next: "Suivant", back: "Précédent" },
+};
+
 export function InstallWizard({ initialLanguage }: InstallWizardProps) {
   const { language: selectedLanguage, setLanguage } = useLanguage();
   const language = selectedLanguage || initialLanguage;
+  const [step, setStep] = useState(0);
   const [licenseScrolled, setLicenseScrolled] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [adminPath, setAdminPath] = useState("/manage");
@@ -283,36 +303,55 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ local: keyof InstallCopy["errors"] } | { server: AdminErrorKey } | null>(null);
   const licenseRef = useRef<HTMLDivElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const previousStep = useRef(0);
 
-  const copy = copies[language];
-  const activeStep = accepted ? 2 : licenseScrolled ? 1 : 0;
+  const copy = copies[language], navigation = navigationCopy[language];
+  const steps = [navigation.languageTitle, ...copy.steps];
+  const hints = [navigation.languageHint, copy.licenseHint, navigation.environmentHint, navigation.adminHint];
+
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      headingRef.current?.focus();
+      previousStep.current = step;
+    }
+  }, [step]);
 
   useEffect(() => {
     const element = licenseRef.current;
-    if (!element) return;
-
+    if (!element || step !== 1) return;
     const update = () => {
-      const reachedBottom = element.scrollTop + element.clientHeight >= element.scrollHeight - 8;
-      setLicenseScrolled(reachedBottom);
+      if (element.scrollTop + element.clientHeight >= element.scrollHeight - 8) {
+        setLicenseScrolled(true);
+      }
     };
-
     update();
+    const resize = new ResizeObserver(update);
+    resize.observe(element);
     element.addEventListener("scroll", update);
-    return () => element.removeEventListener("scroll", update);
-  }, [language]);
+    return () => {
+      resize.disconnect();
+      element.removeEventListener("scroll", update);
+    };
+  }, [language, step]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading) return;
     setError(null);
 
+    if (step === 0) { setStep(1); return; }
     if (!licenseScrolled) {
       setError({ local: "scroll" });
+      setStep(1);
       return;
     }
     if (!accepted) {
       setError({ local: "agree" });
+      setStep(1);
       return;
     }
+    if (step < 3) { setStep(step + 1); return; }
     if (!email.trim()) {
       setError({ local: "email" });
       return;
@@ -336,25 +375,18 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
     }
 
     setLoading(true);
-
     try {
       const response = await fetch("/api/admin/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-          confirmPassword,
-          adminPath,
-          licenseAccepted: accepted,
-        }),
+        body: JSON.stringify({ email: email.trim(), password, confirmPassword, adminPath, licenseAccepted: accepted }),
       });
       const json = (await response.json().catch(() => ({}))) as { message?: string; adminPath?: string };
       if (!response.ok) {
         setError({ server: classifyAdminError(json.message, response.status) });
         return;
       }
-      window.location.href = `${json.adminPath || adminPath}/dashboard`;
+      window.location.href = (json.adminPath || adminPath) + "/dashboard";
     } catch {
       setError({ server: "network" });
     } finally {
@@ -362,169 +394,75 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
     }
   };
 
-  return (
-    <main className="min-h-screen bg-neutral-50 px-4 py-8 text-neutral-950 dark:bg-black dark:text-white">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500 dark:border-neutral-800 dark:bg-neutral-950">
-            <Lock className="h-4 w-4" />
-            {copy.badge}
-          </div>
-
-          <label className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm dark:border-neutral-800 dark:bg-neutral-950">
-            <span className="text-neutral-500">{copy.language}</span>
-            <Select
-              value={language}
-              onValueChange={value => setLanguage(value as Language)}
-              className="bg-transparent font-semibold outline-none"
-              aria-label={copy.language}
-            >
-              {languages.map((entry) => (
-                <option key={entry.code} value={entry.code}>
-                  {entry.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+  return <div className="install-page">
+    <main className="install-main">
+      <header className="install-intro">
+        <div className="install-brand"><SiteLogo /></div>
+        <h1>{copy.title}</h1>
+        <p>{copy.subtitle}</p>
+      </header>
+      <ol className="install-steps" aria-label={copy.badge}>
+        {steps.map((name, index) => <li key={index} className={index === step ? "current" : index < step ? "done" : ""} aria-current={index === step ? "step" : undefined}>
+          <span className="install-step-number" aria-hidden="true">{index < step ? <Check size={13} /> : index + 1}</span>
+          <span>{name}</span>
+        </li>)}
+      </ol>
+      <form className="install-card" noValidate onSubmit={submit} aria-labelledby="install-step-title" aria-busy={loading}>
+        <div className="install-card-heading">
+          <span>{step + 1} / {steps.length}</span>
+          <h2 id="install-step-title" ref={headingRef} tabIndex={-1}>{steps[step]}</h2>
+          <p>{hints[step]}</p>
         </div>
-
-        <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
-            <h1 className="text-3xl font-black tracking-tight md:text-4xl">{copy.title}</h1>
-            <p className="mt-4 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{copy.subtitle}</p>
-
-            <div className="mt-8 grid gap-3">
-              {copy.steps.map((step, index) => (
-                <div
-                  key={step}
-                  className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
-                    index <= activeStep
-                      ? "border-black bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black"
-                      : "border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
-                  }`}
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-current text-xs font-bold">
-                    {index < activeStep ? <Check className="h-4 w-4" /> : index + 1}
-                  </span>
-                  <span className="font-semibold">{step}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              {copy.locked}
-            </div>
+        {step === 0 && <div className="install-languages" role="group" aria-label={copy.language}>
+          {languages.map(entry => <button type="button" key={entry.code} className={entry.code === language ? "selected" : ""} aria-pressed={entry.code === language} onClick={() => setLanguage(entry.code)}>
+            <span lang={entry.code === "zh" ? "zh-CN" : entry.code}>{entry.name}</span>
+            {entry.code === language ? <Check size={17} aria-hidden="true" /> : <Globe2 size={17} aria-hidden="true" />}
+          </button>)}
+        </div>}
+        {step === 1 && <div>
+          <div className="install-license" ref={licenseRef} tabIndex={0} role="region" aria-label={copy.licenseTitle}>
+            {copy.licenseText.map(line => <p key={line}>{line}</p>)}
           </div>
-
-          <form noValidate onSubmit={submit} className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
-            <div className="grid gap-6">
-              <section>
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-black">{copy.licenseTitle}</h2>
-                    <p className="mt-1 text-sm text-neutral-500">{copy.licenseHint}</p>
-                  </div>
-                </div>
-                <div
-                  ref={licenseRef}
-                  className="mt-4 h-44 overflow-y-auto rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
-                >
-                  {copy.licenseText.flatMap((line) => [line, ""]).map((line, index) => (
-                    <p key={`${line}-${index}`} className="mb-4 last:mb-0">
-                      {line || "\u00a0"}
-                    </p>
-                  ))}
-                  <div className="h-10" />
-                </div>
-                <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={accepted}
-                    disabled={!licenseScrolled}
-                    onChange={(event) => setAccepted(event.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  {copy.agree}
-                </label>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-black">{copy.environmentTitle}</h2>
-                <div className="mt-4 grid gap-3">
-                  {copy.environmentItems.map((item) => (
-                    <div key={item.label} className="flex gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-                      <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-500" />
-                      <div>
-                        <p className="text-sm font-semibold">{item.label}</p>
-                        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{item.detail}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-black">{copy.adminTitle}</h2>
-                <div className="mt-4 grid gap-4">
-                  <input
-                    id="install-path"
-                    aria-label={copy.adminPath}
-                    value={adminPath}
-                    onChange={(event) => setAdminPath(event.target.value)}
-                    placeholder={copy.adminPath}
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                  <input
-                    type="email"
-                    autoComplete="username"
-                    id="install-email"
-                    aria-label={copy.email}
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder={copy.email}
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    id="install-password"
-                    aria-label={copy.password}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder={copy.password}
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    id="install-confirm"
-                    aria-label={copy.repeatPassword}
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    placeholder={copy.repeatPassword}
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-neutral-500 dark:border-neutral-800 dark:bg-neutral-900"
-                  />
-                </div>
-              </section>
-
-              {error ? (
-                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-                  {"local" in error ? copy.errors[error.local] : adminAuthCopy[language].errors[error.server]}
-                </div>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-black"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                {loading ? copy.submitting : copy.submit}
-              </button>
-            </div>
-          </form>
-        </section>
-      </div>
+          <label className="install-agreement">
+            <input type="checkbox" checked={accepted} disabled={!licenseScrolled} onChange={event => { setAccepted(event.target.checked); setError(null); }} />
+            <span>{copy.agree}</span>
+          </label>
+        </div>}
+        {step === 2 && <section className="install-environment" aria-label={copy.environmentTitle}>
+          {copy.environmentItems.map(item => <div key={item.label}>
+            <ShieldCheck size={21} aria-hidden="true" />
+            <div><h3>{item.label}</h3><p>{item.detail}</p></div>
+          </div>)}
+        </section>}
+        {step === 3 && <>
+          <div className="install-fields">
+            <label className="install-field install-field-wide" htmlFor="install-email"><span>{copy.email}</span>
+              <input id="install-email" name="email" type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} placeholder="admin@example.com" disabled={loading} />
+            </label>
+            <label className="install-field" htmlFor="install-password"><span>{copy.password}</span>
+              <input id="install-password" name="password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={event => setPassword(event.target.value)} disabled={loading} />
+            </label>
+            <label className="install-field" htmlFor="install-confirm"><span>{copy.repeatPassword}</span>
+              <input id="install-confirm" name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} disabled={loading} />
+            </label>
+            <label className="install-field install-field-wide" htmlFor="install-path"><span>{navigation.adminPathLabel}</span>
+              <input id="install-path" name="adminPath" autoComplete="off" required value={adminPath} onChange={event => setAdminPath(event.target.value)} placeholder="/manage" aria-label={navigation.adminPathLabel} aria-describedby="install-path-hint" disabled={loading} />
+              <small id="install-path-hint">{copy.adminPath}</small>
+            </label>
+          </div>
+          <p className="install-lock-note"><Lock size={14} aria-hidden="true" /><span>{copy.locked}</span></p>
+        </>}
+        {error && <div role="alert" className="install-error">{"local" in error ? copy.errors[error.local] : adminAuthCopy[language].errors[error.server]}</div>}
+        <div className="install-actions">
+          {step > 0 && <button className="install-button" type="button" disabled={loading} onClick={() => { setError(null); setStep(step - 1); }}><ArrowLeft size={14} aria-hidden="true" />{navigation.back}</button>}
+          <button className="install-button install-button-primary" type="submit" disabled={loading || (step === 1 && !accepted)}>
+            {loading && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+            {loading ? copy.submitting : step === 3 ? copy.submit : navigation.next}
+            {!loading && <ArrowRight size={15} aria-hidden="true" />}
+          </button>
+        </div>
+      </form>
     </main>
-  );
+    <footer className="install-footer"><LanguageSelect label={copy.language} compact /><p>© 2026 Maishan Inc.</p></footer>
+  </div>;
 }

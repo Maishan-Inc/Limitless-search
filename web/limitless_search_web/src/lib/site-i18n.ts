@@ -24,12 +24,17 @@ interface SiteCopy {
     novelText: string;
     driveTypes: string;
     stackTitle: string;
-    stackRoles: readonly [string, string, string, string, string, string];
     communityTitle: string;
     communityText: string;
     suggest: string;
     browseIssues: string;
     repository: string;
+  };
+  novelDemo: {
+    title: string;
+    book: string;
+    chapters: readonly [string, string, string];
+    source: string;
   };
   footer: {
     intro: string;
@@ -44,6 +49,7 @@ interface SiteCopy {
     social: string;
     star: string;
     cookies: string;
+    status: string;
   };
 }
 
@@ -61,11 +67,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "按作品名找漫画，选一条线路读下去，把喜欢的作品放进书架。",
       novelText: "用书名、作品链接或 ID 找书，在线读章节，也能导出 EPUB 离线读。",
       driveTypes: "支持的网盘与链接", stackTitle: "搜索背后的技术",
-      stackRoles: ["页面与接口", "交互式阅读器", "搜索接口类型", "多源并发搜索", "站点配置与账号", "Web Workers 漫画打包"],
       communityTitle: "下一条搜索建议，来自你", communityText: "想添加一个网盘来源，或让翻页更顺手？到 GitHub 开个 Issue，说说你遇到的场景。",
       suggest: "去 GitHub 提建议", browseIssues: "查看已有建议", repository: "查看源码",
     },
+    novelDemo: {
+      title: "自选章节预览", book: "关于我转生变成史莱姆这档事",
+      chapters: ["序章 · 死亡与转生", "第 1 话 · 测试能力", "第 2 话 · 初次接触"], source: "阅读日文原文",
+    },
     footer: {
+      status: "网站状态",
       intro: "无广告 非盈利 共享开放 Web3新一代动漫社区", categories: "分类", explore: "探索", about: "关于", anime: ["中国动漫", "日韩动漫", "欧美动漫"],
       invitation: "获取邀请码", terms: "使用条款", privacy: "隐私政策", aboutUs: "关于我们", social: "社交媒体", star: "给我们的项目一个 Star 吧", cookies: "Cookie 首选项",
     },
@@ -83,11 +93,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "依作品名稱找漫畫，選一條路線繼續閱讀，把喜歡的作品放進書架。",
       novelText: "用書名、作品連結或 ID 找書，線上閱讀章節，也能匯出 EPUB 離線讀。",
       driveTypes: "支援的網盤與連結", stackTitle: "搜尋背後的技術",
-      stackRoles: ["頁面與介面", "互動式閱讀器", "搜尋介面型別", "多來源並行搜尋", "網站設定與帳號", "Web Workers 漫畫封裝"],
       communityTitle: "下一個搜尋點子，來自你", communityText: "想新增一個網盤來源，或讓翻頁更順手？到 GitHub 開一個 Issue，說說你的使用情境。",
       suggest: "到 GitHub 提建議", browseIssues: "查看已有建議", repository: "查看原始碼",
     },
+    novelDemo: {
+      title: "自選章節預覽", book: "關於我轉生變成史萊姆這檔事",
+      chapters: ["序章 · 死亡與轉生", "第 1 話 · 測試能力", "第 2 話 · 初次接觸"], source: "閱讀日文原文",
+    },
     footer: {
+      status: "網站狀態",
       intro: "無廣告 非營利 共享開放 Web3新一代動漫社群", categories: "分類", explore: "探索", about: "關於", anime: ["中國動漫", "日韓動漫", "歐美動漫"],
       invitation: "取得邀請碼", terms: "使用條款", privacy: "隱私政策", aboutUs: "關於我們", social: "社群媒體", star: "給我們的專案一個 Star 吧", cookies: "Cookie 偏好設定",
     },
@@ -105,11 +119,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "Find a series, choose a source and save it to your bookshelf for the next chapter.",
       novelText: "Find a book by title, link or ID. Read a chapter online or export an EPUB for later.",
       driveTypes: "Supported drives and links", stackTitle: "How search works",
-      stackRoles: ["Pages and API routes", "Interactive readers", "Search API types", "Parallel source searches", "Settings and accounts", "Web Workers for ZIP export"],
       communityTitle: "What would make search better?", communityText: "Missing a cloud source, or wishing it were easier to turn the page? Open a GitHub issue and tell us how you use the site.",
       suggest: "Suggest on GitHub", browseIssues: "Browse issues", repository: "View source",
     },
+    novelDemo: {
+      title: "Chapter range preview", book: "That Time I Got Reincarnated as a Slime",
+      chapters: ["Prologue · Death and Reincarnation", "Chapter 1 · Testing My Abilities", "Chapter 2 · First Contact"], source: "Read in Japanese",
+    },
     footer: {
+      status: "Site status",
       intro: "Ad-free nonprofit shared and open The next generation of Web3 anime community", categories: "Categories", explore: "Explore", about: "About", anime: ["Chinese anime", "Japanese & Korean anime", "Western anime"],
       invitation: "Get an invitation code", terms: "Terms of Use", privacy: "Privacy Policy", aboutUs: "About Us", social: "Social media", star: "Give our project a Star", cookies: "Cookie preferences",
     },
@@ -127,11 +145,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "作品名で探して配信元を選び、気に入った漫画は本棚に保存できます。",
       novelText: "書名、リンク、作品 ID で探し、オンラインで読むほか、章を EPUB に書き出せます。",
       driveTypes: "対応ストレージとリンク", stackTitle: "検索を支える技術",
-      stackRoles: ["ページと API", "読書画面", "検索 API の型定義", "複数サイトの並列検索", "設定とアカウント", "Web Workers で ZIP 出力"],
       communityTitle: "検索のアイデアをお寄せください", communityText: "検索先を増やしたい、ページをめくりやすくしたい。使っていて気づいたことを GitHub の Issue でお知らせください。",
       suggest: "GitHub で提案する", browseIssues: "既存の提案を見る", repository: "ソースコード",
     },
+    novelDemo: {
+      title: "選択した章のプレビュー", book: "転生したらスライムだった件",
+      chapters: ["序章 · 死亡～そして転生～", "01話 · 何が出来るか検証しよう", "02話 · ファーストコンタクト"], source: "原文を読む",
+    },
     footer: {
+      status: "稼働状況",
       intro: "広告なし 非営利 共有と開放 Web3新世代のアニメコミュニティ", categories: "カテゴリ", explore: "探索", about: "私たちについて", anime: ["中国アニメ", "日本 韓国アニメ", "欧米アニメ"],
       invitation: "招待コードを取得", terms: "利用規約", privacy: "プライバシーポリシー", aboutUs: "私たちについて", social: "ソーシャルメディア", star: "プロジェクトに Star をお願いします", cookies: "Cookie 設定",
     },
@@ -149,11 +171,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "Найдите мангу по названию, выберите источник и сохраните серию на своей полке.",
       novelText: "Ищите книги по названию, ссылке или ID. Читайте главы онлайн или скачивайте их в EPUB.",
       driveTypes: "Хранилища и типы ссылок", stackTitle: "Как устроен поиск",
-      stackRoles: ["Страницы и API", "Интерфейс читалки", "Типы поискового API", "Параллельный поиск", "Настройки и аккаунты", "Web Workers для ZIP"],
       communityTitle: "Как улучшить поиск?", communityText: "Не хватает источника или неудобно листать главы? Опишите свой опыт в задаче на GitHub.",
       suggest: "Предложить на GitHub", browseIssues: "Посмотреть предложения", repository: "Исходный код",
     },
+    novelDemo: {
+      title: "Предпросмотр выбранных глав", book: "О моём перерождении в слизь",
+      chapters: ["Пролог · Смерть и перерождение", "Глава 1 · Проверка способностей", "Глава 2 · Первый контакт"], source: "Читать по-японски",
+    },
     footer: {
+      status: "Статус сайта",
       intro: "Без рекламы некоммерческое общее и открытое сообщество аниме нового поколения Web3", categories: "Категории", explore: "Откройте новое", about: "О нас", anime: ["Китайское аниме", "Японское и корейское аниме", "Западное аниме"],
       invitation: "Получить приглашение", terms: "Условия использования", privacy: "Политика конфиденциальности", aboutUs: "О нас", social: "Социальные сети", star: "Поставьте проекту Star", cookies: "Настройки Cookie",
     },
@@ -171,11 +197,15 @@ export const siteCopy: Record<Language, SiteCopy> = {
       mangaText: "Trouvez une série, choisissez une source et gardez vos mangas dans votre bibliothèque.",
       novelText: "Cherchez par titre, lien ou identifiant. Lisez en ligne ou exportez des chapitres au format EPUB.",
       driveTypes: "Hébergeurs et types de liens", stackTitle: "Les technologies du site",
-      stackRoles: ["Pages et routes API", "Lecteurs interactifs", "Types de l’API de recherche", "Recherche en parallèle", "Réglages et comptes", "Export ZIP via Web Workers"],
       communityTitle: "Comment améliorer la recherche ?", communityText: "Il manque une source ou la lecture pourrait être plus pratique ? Ouvrez un ticket sur GitHub pour nous en parler.",
       suggest: "Proposer sur GitHub", browseIssues: "Voir les suggestions", repository: "Voir le code",
     },
+    novelDemo: {
+      title: "Aperçu des chapitres sélectionnés", book: "Moi, quand je me réincarne en Slime",
+      chapters: ["Prologue · Mort et réincarnation", "Chapitre 1 · Tester mes capacités", "Chapitre 2 · Premier contact"], source: "Lire en japonais",
+    },
     footer: {
+      status: "État du site",
       intro: "Sans publicité à but non lucratif partagé et ouvert La communauté anime Web3 nouvelle génération", categories: "Catégories", explore: "Explorer", about: "À propos", anime: ["Anime chinois", "Anime japonais et coréen", "Anime occidental"],
       invitation: "Obtenir une invitation", terms: "Conditions d’utilisation", privacy: "Politique de confidentialité", aboutUs: "À propos de nous", social: "Réseaux sociaux", star: "Offrez une Star à notre projet", cookies: "Préférences Cookie",
     },

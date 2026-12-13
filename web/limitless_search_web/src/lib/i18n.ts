@@ -133,7 +133,8 @@ type Translations = {
    noAds: string;
    poweredBy: string;
    supportedMethods: string;
-   methodDesc: string;
+   networkOnly: string;
+   ercTokens: string;
    addressNote: string;
    advantagesTitle: string;
    advantages: string[];
@@ -247,7 +248,8 @@ const translations: Record<Language, Translations> = {
       noAds: "我们不需要商业的广告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技术与资金支持",
       supportedMethods: "赞助方式",
-      methodDesc: "通过 Solana 网络发送 USDT 至下方地址。",
+      networkOnly: "仅在 {network} 网络将代币发送到此地址。",
+      ercTokens: "存入基于 ERC 的代币。",
       addressNote: "我们会在捐助页面不间断更新捐助名单",
       advantagesTitle: "Freeanime.org 有什么优势",
       advantages: [
@@ -367,7 +369,8 @@ const translations: Record<Language, Translations> = {
       noAds: "我們不需要商業的廣告",
       poweredBy: "Freeanime.org 由 Maishan Inc. 提供技術與資金支持",
       supportedMethods: "支援的贊助方式",
-      methodDesc: "透過 Solana 網路將 USDT 傳送至下方地址。",
+      networkOnly: "僅在 {network} 網路將代幣傳送到此地址。",
+      ercTokens: "存入基於 ERC 的代幣。",
       addressNote: "我們會在贊助頁面不間斷更新贊助名單",
       advantagesTitle: "Freeanime.org 的優勢",
       advantages: [
@@ -489,7 +492,8 @@ const translations: Record<Language, Translations> = {
       noAds: "We don't need commercial advertising",
       poweredBy: "Freeanime.org is powered by Maishan Inc. with technical and financial support",
       supportedMethods: "Supported Donation Methods",
-      methodDesc: "Send USDT on the Solana network to the address below.",
+      networkOnly: "Send tokens to this address only on {network}.",
+      ercTokens: "Deposit ERC-based tokens.",
       addressNote: "We will continuously update the donation list on the donation page",
       advantagesTitle: "Why Freeanime.org",
       advantages: [
@@ -611,7 +615,8 @@ const translations: Record<Language, Translations> = {
       noAds: "私たちは商業広告を必要としません",
       poweredBy: "Freeanime.org は Maishan Inc. の技術的 資金的支援により運営されています",
       supportedMethods: "対応している寄付方法",
-      methodDesc: "現在は Solana ブロックチェーン経由での USDT 送金のみ対応しています",
+      networkOnly: "このアドレスへのトークン送金には {network} のみを使用してください。",
+      ercTokens: "ERC 規格のトークンを入金できます。",
       addressNote: "寄付者リストは寄付ページにて随時更新されます",
       advantagesTitle: "Freeanime.org の強み",
       advantages: [
@@ -733,7 +738,8 @@ const translations: Record<Language, Translations> = {
       noAds: "Нам не нужна коммерческая реклама",
       poweredBy: "Freeanime.org работает при технической и финансовой поддержке Maishan Inc.",
       supportedMethods: "Поддерживаемые способы пожертвования",
-      methodDesc: "В настоящее время поддерживается только отправка USDT через блокчейн Solana",
+      networkOnly: "Отправляйте токены на этот адрес только в сети {network}.",
+      ercTokens: "Для пополнения используйте токены стандарта ERC.",
       addressNote: "Мы будем постоянно обновлять список пожертвований на странице пожертвований",
       advantagesTitle: "Преимущества Freeanime.org",
       advantages: [
@@ -855,7 +861,8 @@ const translations: Record<Language, Translations> = {
       noAds: "Nous n'avons pas besoin de publicité commerciale",
       poweredBy: "Freeanime.org est soutenu par Maishan Inc. avec un support technique et financier",
       supportedMethods: "Méthodes de don prises en charge",
-      methodDesc: "Actuellement seul l'envoi d'USDT via la blockchain Solana est pris en charge",
+      networkOnly: "Envoyez des jetons à cette adresse uniquement sur le réseau {network}.",
+      ercTokens: "Déposez des jetons conformes à la norme ERC.",
       addressNote: "Nous mettrons continuellement à jour la liste des dons sur la page de dons",
       advantagesTitle: "Les atouts de Freeanime.org",
       advantages: [
