@@ -105,7 +105,7 @@ docker compose up -d --pull always
 docker compose ps
 ```
 
-默认启动 `postgres`、`fanqie-fulltext` 和 `limitless-search`。首次构建会从 GitHub 获取并编译 `fanqie-lite-api v0.2.0`，可能需要几分钟。全文服务自动生成内部密钥，主站通过容器网络连接，无需手动配置令牌或启用 profile。只需向用户开放主站端口 `3200`。
+默认启动 `postgres`、`fanqie-fulltext` 和 `limitless-search`。主站和全文服务直接拉取 GHCR 预构建镜像，支持 `linux/amd64` 和 `linux/arm64`。全文服务自动生成内部密钥，主站通过容器网络连接，无需手动配置令牌或启用 profile。只需向用户开放主站端口 `3200`。
 
 4. 打开安装向导
 

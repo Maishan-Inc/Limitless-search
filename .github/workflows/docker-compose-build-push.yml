@@ -60,3 +60,22 @@ jobs:
             docker buildx imagetools create -t "$image:$GITHUB_REF_NAME" -t "$image:${GITHUB_REF_NAME#v}" "$commit"
             check_platforms "$image:$GITHUB_REF_NAME"
           fi
+      - name: Verify public access with an empty Docker configuration
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          tags=(fanqie-v0.2.0)
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tags+=(latest "sha-$GITHUB_SHA")
+          else
+            tags+=("$GITHUB_REF_NAME" "${GITHUB_REF_NAME#v}")
+          fi
+          for tag in "${tags[@]}"; do
+            if docker manifest inspect "$image:$tag" > /dev/null; then
+              echo "Anonymous pull available for $image:$tag" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::Anonymous manifest read failed for $image:$tag. Check the GHCR package visibility."
+              echo "Anonymous access unverified for $image:$tag. The package admin can enable Public under Package settings." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
