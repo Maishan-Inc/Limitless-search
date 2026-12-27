@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useHomeMotion } from "./home-motion";
+import { HomeLightTrail } from "./home-light-trail";
+import "./home-showcase.css";
+import { SearchCaptcha } from "./search-captcha";
 import CloudResults, { type HomeClientProps } from "./home-client";
 import NovelResults from "./novels/home";
 import { MangaSearchPage } from "./manga/search-page";
@@ -27,6 +29,7 @@ import { Footer } from "./footer";
 
 interface Props { mangaPath: string; novelPath: string; runtimeConfig: HomeClientProps["runtimeConfig"] }
 export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig }: Props) {
+  const motion = useHomeMotion();
   const params = useSearchParams(), { language } = useLanguage();
   const type = homeSearchType(params.get("type")), routed = params.get("q") ?? "", keyword = routed.trim();
   const submitted = !!keyword && params.get("draft") !== "1" && (type !== "cloud" || params.get("auto") === "1");
@@ -38,7 +41,6 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
   const [status, setStatus] = useState({ key: "", busy: false });
   const [skipAi, setSkipAi] = useState(false), suggestion = useRef("");
   const restoreFocus = useRef(false);
-  const homeRef = useRef<HTMLDivElement>(null);
   if (draft.route !== route) {
     setDraft({ route, type, keyword: routed }); setValidation("");
     if (!submitted) setPhase("hero");
@@ -46,8 +48,12 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
   const runKey = JSON.stringify([route, language, attempt]);
   const onStatus = useCallback((busy: boolean, found: boolean) => {
     setStatus({ key: runKey, busy });
-    if (found) setPhase(previous => previous === "hero" ? "closing" : previous);
-  }, [runKey, setPhase, setStatus]);
+    if (found) {
+      if (!motion) restoreFocus.current = !!document.activeElement?.closest(".home-search-form");
+      setPhase(previous => previous === "hero" ? (motion ? "closing" : "compact") : previous);
+    }
+  }, [motion, runKey, setPhase, setStatus]);
+  const cancelSearch = useCallback(() => onStatus(false, false), [onStatus]);
   const novel = novelCopy[language];
   const config = useNovelResource<PublicNovelConfig>(draft.type === "novel" || submitted && type === "novel" ? "/api/novels/config" : null);
   const novelUnavailable = config.status === "disabled" || config.status === "ready" && !config.value.enabled;
@@ -66,7 +72,7 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
     input?.focus({ preventScroll: true });
     input?.scrollIntoView({
       block: "center",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      behavior: motion ? "smooth" : "instant",
     });
   };
   const submit = (event: FormEvent) => {
@@ -92,36 +98,8 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
       restoreFocus.current = false;
     }
   }, [phase]);
-  useEffect(() => {
-    const home = homeRef.current;
-    if (!home) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-    const media = gsap.matchMedia(home);
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      for (const section of home.querySelectorAll<HTMLElement>("[data-home-reveal]")) {
-        gsap.from(section, {
-          y: 24,
-          opacity: 0.7,
-          duration: 0.58,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: section, start: "top 94%", once: true },
-        });
-      }
-
-      let frame = 0;
-      const layout = new ResizeObserver(() => {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => ScrollTrigger.refresh());
-      });
-      layout.observe(home);
-      return () => { layout.disconnect(); cancelAnimationFrame(frame); };
-    });
-    return () => media.revert();
-  }, []);
   const feedback = validation || (draft.type === "novel" && novelUnavailable ? novel.disabled : "");
-  const form = <HomeSearchForm type={draft.type} changeType={changeType} keyword={draft.keyword} loading={busy}
+  const form = <HomeSearchForm beam={motion && phase !== "compact"} type={draft.type} changeType={changeType} keyword={draft.keyword} loading={busy}
     change={value => { setDraft({ ...draft, keyword: value }); setValidation(""); }} submit={submit} inputId={draft.type === "manga" ? "manga-keyword" : "home-keyword"}
     submitDisabled={draft.type === "novel" && (novelUnavailable || config.status === "error" || draft.keyword.trim().length > 200)}
     invalid={!!validation} descriptionId={feedback || draft.type === "novel" && config.status === "error" ? "home-feedback" : undefined}>
@@ -129,19 +107,25 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
     {draft.type === "novel" && config.status === "error" && <p className="home-form-feedback" id="home-feedback" role="alert">{novel.error} <button type="button" onClick={config.retry}>{novel.retry}</button></p>}
   </HomeSearchForm>;
 
-  return <div className="search-home" data-search-phase={phase} ref={homeRef}>
+  return <div className="search-home" data-search-phase={phase}>
     <Navbar search={phase === "compact" ? form : undefined} />
-    <main>
+    <main className="home-journey">
+      {motion && <HomeLightTrail fromSearch={!submitted && phase === "hero"} />}
       {phase !== "compact" && <div className="home-stage" onAnimationEnd={event => {
         if (phase !== "closing" || event.target !== event.currentTarget) return;
         restoreFocus.current = !!document.activeElement?.closest(".home-search-form");
         setPhase("compact");
       }}><div className="home-stage-inner"><Hero>{form}</Hero></div></div>}
-      {submitted && (type === "cloud" ? <CloudResults key={runKey} keyword={keyword} runtimeConfig={runtimeConfig} skipAi={skipAi} onStatus={onStatus}
-        onSuggestion={value => { suggestion.current = value; setDraft({ route, type: "cloud", keyword: value }); }} />
-        : type === "manga" ? <MangaSearchPage key={runKey} base={mangaPath} onStatus={onStatus} />
-        : config.status === "ready" && config.value.enabled ? <NovelResults key={runKey} base={novelPath} keyword={keyword} onStatus={onStatus} />
-        : config.status === "loading" ? <section className="novel-panel"><ContentSkeleton shape="novel" label={novel.loading} /></section> : null)}
+      {submitted && (type === "novel" && config.status === "loading"
+        ? <section className="novel-panel"><ContentSkeleton shape="novel" label={novel.loading} /></section>
+        : (type !== "novel" || config.status === "ready" && config.value.enabled) &&
+          <SearchCaptcha key={runKey} type={type} keyword={keyword} onCancel={cancelSearch}
+            provider={runtimeConfig?.captchaProvider ?? "none"} siteKey={runtimeConfig?.siteKey ?? ""}>
+            {ticket => type === "cloud" ? <CloudResults ticket={ticket} keyword={keyword} runtimeConfig={runtimeConfig} skipAi={skipAi} onStatus={onStatus}
+              onSuggestion={value => { suggestion.current = value; setDraft({ route, type: "cloud", keyword: value }); }} />
+              : type === "manga" ? <MangaSearchPage ticket={ticket} base={mangaPath} onStatus={onStatus} />
+              : <NovelResults ticket={ticket} base={novelPath} keyword={keyword} onStatus={onStatus} onRetry={() => setAttempt(n => n + 1)} />}
+          </SearchCaptcha>)}
       <HomeShowcase mangaPath={mangaPath} onChoose={chooseFromShowcase} />
       <About />
       <HomeWordmark />

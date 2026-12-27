@@ -1,6 +1,8 @@
 package config
 
 import (
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -110,6 +112,34 @@ func Init() {
 	// 应用GC配置
 	applyGCSettings()
 	applyDatabaseSettings()
+	AppConfig.ProxyURL = resolveProxyURL(AppConfig.ProxyURL, os.Getenv("PROXY_HOST_GATEWAY"))
+	AppConfig.UseProxy = AppConfig.ProxyURL != ""
+}
+
+// Only the combined Docker deployment opts in. Native processes keep localhost.
+func resolveProxyURL(raw, gateway string) string {
+	raw = strings.TrimSpace(raw)
+	// A bare host:port from a system proxy panel denotes HTTP.
+	if host, port, err := net.SplitHostPort(raw); err == nil && host != "" && port != "" && !strings.Contains(raw, "://") {
+		raw = "http://" + raw
+	}
+	if raw == "" || gateway == "" {
+		return raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return raw
+	}
+	host := u.Hostname()
+	if !strings.EqualFold(host, "localhost") && !net.ParseIP(host).IsLoopback() {
+		return raw
+	}
+	port := u.Port()
+	u.Host = gateway
+	if port != "" {
+		u.Host = net.JoinHostPort(gateway, port)
+	}
+	return u.String()
 }
 
 // 从环境变量获取默认频道列表，如果未设置则使用默认值

@@ -12,6 +12,7 @@ import type { ProviderId, SearchPage, SearchRequest } from "./types";
 
 interface GatewayOptions {
   siteOrigin?: () => string | undefined;
+  authorize?: (request: Request, keyword: string, provider: ProviderId) => Promise<Response | null>;
   permission?: (id: ProviderId) => Promise<"allowed" | "source_disabled" | "source_config_unavailable">;
   record?: (searchId: string, result: MangaFullSearchResult) => Promise<void>;
   search?: (id: ProviderId, request: SearchRequest, signal: AbortSignal) => Promise<SearchPage>;
@@ -42,6 +43,8 @@ export function createMangaFullSearchGateway(options: GatewayOptions = {}) {
     let parsed: ReturnType<typeof parseMangaFullSearchRequest>;
     try { parsed = parseMangaFullSearchRequest(await readBoundedJson(new Response(request.body), 4096, request.signal)); }
     catch { return fail("invalid_request", 400); }
+    const denied = await options.authorize?.(request, parsed.request.keyword, parsed.providerId);
+    if (denied) return denied;
     const trace = request.headers.get("X-Manga-Search-Id");
     const searchId = trace && /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(trace) ? trace : crypto.randomUUID();
     const controller = new AbortController(), cancel = () => controller.abort(new MangaRequestError(parsed.providerId, "search", "CANCELLED"));

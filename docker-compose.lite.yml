@@ -1,7 +1,7 @@
 # 轻量版覆盖文件，需 Docker Compose 2.24.4 或更新版本。请和主编排一起使用。
 # 关闭本机全文服务并保留数据卷
-# docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
-# 恢复本机全文服务时移除 .env 中的 COMPOSE_FILE 设置，再执行 docker compose up -d --build。
+# docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --pull always --remove-orphans
+# 恢复本机全文服务时移除 .env 中的 COMPOSE_FILE 设置，再执行 docker compose up -d --pull always。
 services:
   fanqie-fulltext: !reset null
   limitless-search:

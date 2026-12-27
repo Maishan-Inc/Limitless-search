@@ -1,7 +1,7 @@
-# 在项目根目录执行以下命令。第一次构建需要访问 GitHub、镜像仓库和依赖源。
+# 在项目根目录执行以下命令。直接拉取 GHCR 上的主站和全文镜像，支持 AMD64 和 ARM64。
 #
 # 1. 开启或恢复完整版（默认）
-#    docker compose up -d --build
+#    docker compose up -d --pull always
 #    启动 PostgreSQL、番茄独立全文服务和主站。首次访问 http://localhost:3200/install
 #    完成安装。后台「设置 → 番茄小说」的两个开关默认开启，地址和令牌留空即可。
 #    升级会保留数据库里的原设置。若曾关闭全文，请在后台重新勾选并保存。
@@ -13,7 +13,7 @@
 #
 # 3. 彻底关闭本机全文容器（轻量版，Docker Compose 2.24.4 或更新版本）
 #    清除以前设置的全文地址和令牌，已安装的站点还可在后台关闭「启用全文服务」。
-#    docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+#    docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --pull always --remove-orphans
 #    这会移除本项目中不再定义的容器，保留数据库、全文数据和密钥卷。不要加 down -v。
 #    后续更新沿用这条命令。Linux/macOS 也可在根目录 .env 写入下行，之后照常用 docker compose：
 #    COMPOSE_FILE=docker-compose.yml:docker-compose.lite.yml
@@ -39,7 +39,8 @@ services:
     environment:
       - POSTGRES_DB=limitless_search
       - POSTGRES_USER=limitless
-      - POSTGRES_PASSWORD=limitless
+      # 新部署建议在本地 .env 中设置随机的 LIMITLESS_DB_PASSWORD（使用十六进制字符）。
+      - POSTGRES_PASSWORD=${LIMITLESS_DB_PASSWORD:-limitless}
     volumes:
       - limitless-search-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -51,13 +52,9 @@ services:
     networks:
       - limitless-network
 
-  # 独立全文服务随默认编排启动。首次从指定版本的源码编译，可能需要几分钟。
+  # 独立全文服务随默认编排启动。固定使用 v0.2.0，源代码及许可证随镜像提供。
   fanqie-fulltext:
-    build:
-      context: https://github.com/Maicy0609/fanqie-lite-api.git#v0.2.0
-      dockerfile: Dockerfile
-    image: fanqie-lite-api:v0.2.0
-    pull_policy: never
+    image: ghcr.io/maishan-inc/limitless-search:fanqie-v0.2.0
     restart: unless-stopped
     environment:
       # 可选的额外令牌，多个令牌用逗号分隔。自动生成的站内令牌始终有效。
@@ -99,21 +96,23 @@ services:
 
   # 主站镜像包含 Web 前端和 Go 后端，对外只发布 3200 端口。
   limitless-search:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: limitless-search:local
+    image: ghcr.io/maishan-inc/limitless-search:${LIMITLESS_IMAGE_TAG:-latest}
     container_name: limitless-search
-    pull_policy: never
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3200:3200"
     expose:
       - "8888" # 后端仅供容器内部和同网络服务访问
     environment:
+      # 仅转换 Go 搜索代理的回环地址。数据库和健康检查仍使用原地址。
+      PROXY_HOST_GATEWAY: host.docker.internal
+      PROXY: ${PROXY:-}
+      MANGA_SITE_ORIGIN: ${MANGA_SITE_ORIGIN:-}
       PORT: "8888"
       WEB_PORT: "3200"
-      DATABASE_URL: postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable
+      DATABASE_URL: postgres://limitless:${LIMITLESS_DB_PASSWORD:-limitless}@postgres:5432/limitless_search?sslmode=disable
       NEXT_PUBLIC_API_BASE: http://127.0.0.1:8888
       # 主站通过服务名访问独立容器。默认地址才会读取内部密钥，远程地址需另配令牌。
       NOVEL_FULLTEXT_API_URL: ${NOVEL_FULLTEXT_API_URL:-http://fanqie-fulltext:18921}

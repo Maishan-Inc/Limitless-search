@@ -178,7 +178,7 @@ export const updateSettingValues = async (
           definition.category,
           timestamp,
           options?.adminId || null,
-          definition.secret ? "[secret]" : JSON.stringify(value).slice(0, 280),
+          definition.secret || key === settingDefinitions.coreProxy.key ? "[secret]" : JSON.stringify(value).slice(0, 280),
         ],
       );
     }

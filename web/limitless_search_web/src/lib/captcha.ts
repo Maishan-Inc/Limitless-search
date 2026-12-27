@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { NextRequest } from "next/server";
-import { getSettingValue, settingDefinitions } from "@/lib/app-settings";
+import { allRows, firstRow } from "@/lib/admin-db";
+import { settingDefinitions } from "@/lib/settings-definitions";
 
 export type CaptchaProvider = "turnstile" | "hcaptcha" | "none";
 
@@ -12,16 +12,16 @@ export type CaptchaConfig = {
 };
 
 export const getCaptchaConfig = async (): Promise<CaptchaConfig> => {
-  const rawProvider = String(await getSettingValue(settingDefinitions.captchaProvider)).toLowerCase();
-  const provider: CaptchaProvider =
-    rawProvider === "turnstile" || rawProvider === "hcaptcha" ? rawProvider : "none";
-
-  const siteKey =
-    provider === "turnstile"
-      ? String(await getSettingValue(settingDefinitions.turnstileSiteKey) || "")
-      : provider === "hcaptcha"
-        ? String(await getSettingValue(settingDefinitions.hcaptchaSiteKey) || "")
-        : "";
+  // A search fans out to multiple providers. Read public keys in one query without reseeding settings.
+  const rows = await allRows("SELECT key, value_json FROM app_settings WHERE key IN (?, ?, ?)", [
+    settingDefinitions.captchaProvider.key, settingDefinitions.turnstileSiteKey.key, settingDefinitions.hcaptchaSiteKey.key,
+  ]);
+  const values = new Map(rows.map(row => [row.key, row.value_json]));
+  const provider = String(values.get(settingDefinitions.captchaProvider.key) ?? "none").toLowerCase();
+  if (provider !== "turnstile" && provider !== "hcaptcha" && provider !== "none") throw new Error("Invalid captcha provider");
+  const siteKey = provider === "none" ? "" : String(values.get(
+    provider === "turnstile" ? settingDefinitions.turnstileSiteKey.key : settingDefinitions.hcaptchaSiteKey.key,
+  ) ?? "").trim();
 
   return {
     provider,
@@ -31,29 +31,29 @@ export const getCaptchaConfig = async (): Promise<CaptchaConfig> => {
 };
 
 export const verifyCaptchaToken = async (
-  request: NextRequest,
+  request: Request,
   token?: string | null,
+  current?: CaptchaConfig,
 ) => {
-  const config = await getCaptchaConfig();
+  const config = current ?? await getCaptchaConfig();
   if (config.provider === "none") {
     return { ok: true as const };
   }
 
-  if (!token) {
+  if (!config.siteKeyPresent) return { ok: false as const, message: "Captcha site key not configured" };
+  if (typeof token !== "string" || !token.trim() || token.length > 8192) {
     return { ok: false as const, message: "Captcha token missing" };
   }
 
   const verifyUrl =
     config.provider === "turnstile"
       ? "https://challenges.cloudflare.com/turnstile/v0/siteverify"
-      : "https://hcaptcha.com/siteverify";
+      : "https://api.hcaptcha.com/siteverify";
 
-  const secret =
-    config.provider === "turnstile"
-      ? String(await getSettingValue(settingDefinitions.turnstileSecretKey) || "")
-      : String(await getSettingValue(settingDefinitions.hcaptchaSecretKey) || "");
-
-  if (!secret) {
+  const key = config.provider === "turnstile" ? settingDefinitions.turnstileSecretKey : settingDefinitions.hcaptchaSecretKey;
+  const row = await firstRow("SELECT value_json FROM app_settings WHERE key = ?", [key.key]);
+  const secret = row?.value_json;
+  if (typeof secret !== "string" || !secret.trim()) {
     return { ok: false as const, message: "Captcha secret not configured" };
   }
 
@@ -65,6 +65,7 @@ export const verifyCaptchaToken = async (
   const form = new URLSearchParams();
   form.append("secret", secret);
   form.append("response", token);
+  if (config.provider === "hcaptcha") form.append("sitekey", config.siteKey);
   if (remoteIp) form.append("remoteip", remoteIp);
 
   const response = await fetch(verifyUrl, {
@@ -74,6 +75,8 @@ export const verifyCaptchaToken = async (
     },
     body: form.toString(),
     cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
   });
 
   const json = (await response.json()) as {
@@ -81,7 +84,7 @@ export const verifyCaptchaToken = async (
     ["error-codes"]?: string[];
   };
 
-  if (!json?.success) {
+  if (!response.ok || json?.success !== true) {
     return {
       ok: false as const,
       message: "Captcha validation failed",

@@ -1,6 +1,7 @@
 .git
 .github
 .superpowers
+.local-dev
 outputs
 tasks
 downloads
@@ -15,3 +16,4 @@ downloads
 **/build
 **/.DS_Store
 **/*.log
+.fulltext-source

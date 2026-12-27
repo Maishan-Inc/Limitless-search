@@ -1,3 +1,4 @@
+import { checkSearchCaptcha } from "@/lib/search-captcha";
 import { NextRequest, NextResponse } from "next/server";
 import { getSettingValue, settingDefinitions } from "@/lib/app-settings";
 
@@ -70,6 +71,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Missing query" }, { status: 400 });
   }
 
+  if (await getSettingValue(settingDefinitions.aiSuggestRequireCaptcha)) {
+    const denied = await checkSearchCaptcha(request, "cloud", query, "ai", body.captchaToken || body.captcha_token);
+    if (denied) return denied;
+  }
 
   const userPrompt = `User search query: "${query}". Current site language: ${language}. Current search results: ${resultCount}. Return JSON with best_query, alternates, reason, original_language. If unsure, output the most likely official title.`;
 

@@ -139,9 +139,8 @@ func applyDatabaseSettings() {
 			AppConfig.EnabledPlugins = value
 		}
 	}
-	if value, ok := settings.stringValue("core.proxy"); ok {
+	if value, ok := settings.stringValue("core.proxy"); ok && strings.TrimSpace(value) != "" {
 		AppConfig.ProxyURL = value
-		AppConfig.UseProxy = value != ""
 	}
 	if value, ok := settings.boolValue("core.cache.enabled"); ok {
 		AppConfig.CacheEnabled = value

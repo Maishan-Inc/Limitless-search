@@ -6,7 +6,7 @@ import { novelCopy } from "@/lib/novels/copy";
 import { ContentSkeleton } from "../ui/content-skeleton";
 
 type Reply<T> = { status: "ready"; value: T } | { status: "error" | "disabled" };
-export function useNovelResource<T>(url: string | null) {
+export function useNovelResource<T>(url: string | null, ticket?: string) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ url: string; version: number; reply: Reply<T> }>();
   useEffect(() => {
@@ -15,14 +15,19 @@ export function useNovelResource<T>(url: string | null) {
     const publish = (reply: Reply<T>) => {
       if (!controller.signal.aborted) setResult({ url, version, reply });
     };
-    (async () => {
-      const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    const load = async () => {
+      const response = await fetch(url, {
+        ...(ticket ? { headers: { "X-Search-Ticket": ticket }, mode: "same-origin", redirect: "error" } : {}),
+        signal: controller.signal, cache: "no-store",
+      });
       if (response.ok) { publish({ status: "ready", value: await response.json() }); return; }
       const disabled = response.status === 403 && (await response.json()).error === "novel_channel_disabled";
       publish({ status: disabled ? "disabled" : "error" });
-    })().catch(() => publish({ status: "error" }));
-    return () => controller.abort();
-  }, [url, version]);
+    };
+    // Defer the single-use search request until after Strict Mode's mount cleanup.
+    const timer = window.setTimeout(() => { void load().catch(() => publish({ status: "error" })); }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [url, version, ticket]);
   const reply = result && result.url === url && result.version === version ? result.reply : { status: "loading" as const };
   return { ...reply, retry: () => setVersion(v => v + 1) };
 }

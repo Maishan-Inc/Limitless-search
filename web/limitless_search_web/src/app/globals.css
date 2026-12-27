@@ -337,7 +337,7 @@ body:has(.manga-download-notice) .manga-shell { padding-bottom: 100px; }
 .site-header-account-link:hover { opacity: .8; }
 .site-header :is(a,button,select):focus-visible { outline: 2px solid var(--site-text); outline-offset: 2px; }
 
-/* A shared public search entry, retaining the version 1.0 search proportions. */
+/* Shared public search entry. */
 .home-search-form { text-align: left; position: relative; }
 .home-search-form.manga-search-form { padding: 0; background: transparent; border: 0; border-radius: 0; }
 .home-search-line { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--site-border); border-radius: 16px; background: var(--site-bg); }
@@ -346,7 +346,7 @@ body:has(.manga-download-notice) .manga-shell { padding-bottom: 100px; }
 .home-search-input { width: 100%; min-width: 0; padding: 12px; min-height: 48px; border: 0; background: transparent; color: var(--site-text); font-size: 16px; }
 .home-search-input::placeholder { color: var(--site-muted); }
 .home-search-input:focus-visible { outline: none; }
-.home-search-field:focus-within { outline: 2px solid var(--site-text); outline-offset: -2px; border-radius: 10px; }
+.home-search-field:focus-within > svg { color: var(--site-text); }
 .home-search-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 24px; border-radius: 10px; background: var(--site-text); color: var(--site-bg); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .home-search-submit:hover:not(:disabled) { opacity: .8; }
 .home-search-submit:disabled { cursor: default; opacity: .45; }
@@ -369,55 +369,91 @@ body:has(.manga-download-notice) .manga-shell { padding-bottom: 100px; }
 /* The original short story makes the reader preview work without a source request. */
 
 /* Footer geometry and community destinations match the MXAnime-CMS front end. */
-.site-footer { padding: 64px 32px 28px; background: var(--site-bg); border-top: 1px solid var(--site-border); color: var(--site-text); text-align: left; font-size: 13px; }
-.site-footer-shell { width: min(1640px,100%); margin-inline: auto; }
-.site-footer-top { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(48px,10vw,200px); padding-bottom: 56px; }
-.site-footer-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; min-width: 0; }
-.site-footer-brand { font-size: clamp(22px,2.2vw,30px); font-weight: 750; letter-spacing: -.04em; text-decoration: none; white-space: nowrap; }
-.site-footer-identity p { max-width: 300px; line-height: 1.9; color: var(--site-muted); text-wrap: pretty; }
-.site-footer-social { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
-.site-footer-social > span { display: grid; place-items: center; width: 36px; height: 36px; color: var(--site-muted); opacity: .55; }
-.site-footer-social svg { width: 18px; height: 18px; fill: currentColor; }
-.site-footer-navigation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 48px; align-items: start; min-width: 0; }
-.site-footer-column { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 2px; }
-.site-footer-column h2 { margin-bottom: 17px; font-size: 13px; font-weight: 600; }
-.site-footer-column a { display: flex; align-items: center; min-height: 36px; padding-block: 5px; line-height: 1.7; color: var(--site-muted); overflow-wrap: anywhere; }
-.site-footer-bottom { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 22px; border-top: 1px solid var(--site-border); font-size: 11px; color: var(--site-muted); }
-.site-footer-utilities { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
-.site-footer-status { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
-.site-footer-status > svg { flex: none; }
-.site-footer-cookies, .site-footer-star { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; line-height: 1.7; cursor: pointer; text-align: left; }
-.site-footer-star > svg { flex: none; }
-.site-footer-powered, .site-footer-rights { text-align: center; line-height: 1.9; }
-.site-footer-powered a { color: var(--site-text); }
-.site-footer a:hover, .site-footer button:hover { color: var(--site-text); }
-.site-footer :is(a,button):focus-visible { outline: 2px solid var(--site-text); outline-offset: 4px; border-radius: 2px; }
-@media (min-width: 1024px) {
-  .site-footer-bottom { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); grid-template-areas: "utilities utilities utilities" ". powered rights"; gap: 12px; }
-  .site-footer-utilities { grid-area: utilities; justify-content: flex-start; }
-  .site-footer-utilities > * { white-space: nowrap; }
-  .site-footer-powered { grid-area: powered; justify-self: center; white-space: nowrap; }
-  .site-footer-rights { grid-area: rights; justify-self: end; white-space: nowrap; }
+.site-footer {
+  --site-border-soft: rgb(0 0 0 / 10%);
+  --site-muted: #5c5c5c;
+  --site-text: #000;
+  border-top: 1px solid var(--site-border-soft);
+  color: var(--site-muted);
+  font: 13px/normal Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  display: block;
+  padding: 64px 32px 28px;
+  background: var(--site-bg);
+  text-align: left;
 }
-@media (min-width: 1280px) { .site-footer-bottom { grid-template-areas: "utilities powered rights"; } }
-@media (max-width: 1080px) { .manga-results-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+.dark .site-footer { --site-border-soft: rgb(255 255 255 / 10%); --site-muted: #a7a7a7; --site-text: #fff; }
+.site-footer-shell { width: min(1640px, 100%); margin-inline: auto; }
+.site-footer-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 10vw, 200px); padding-bottom: 56px; }
+.site-footer-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 48px; min-width: 0; }
+.site-footer-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; min-width: 0; }
+.site-footer-brand { color: var(--site-text); text-decoration: none; }
+.site-footer-brand .site-logo-highlight { padding: 2px 5px; margin: 0 2px; border-radius: 2px; }
+.site-footer-brand .site-logo { display: inline-flex; align-items: center; font-weight: 800; letter-spacing: 0; line-height: 1; font-size: clamp(22px, 2.2vw, 30px); }
+.site-footer-identity p { max-width: 300px; margin: 0; line-height: 1.9; color: var(--site-muted); text-wrap: pretty; }
+.site-footer-social { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
+.site-footer-social a, .site-footer-social .is-disabled { display: grid; place-items: center; width: 36px; height: 36px; color: var(--site-muted); }
+.site-footer-social .is-disabled { opacity: .55; }
+.site-footer-social svg { width: 18px; height: 18px; fill: currentColor; }
+.site-footer .site-footer-links { display: grid; grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; }
+.site-footer-column { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 2px; }
+.site-footer-column h2 { margin: 0 0 17px; color: var(--site-text); font-size: 13px; font-weight: 600; }
+.site-footer-column a { display: flex; align-items: center; min-height: 36px; padding-block: 5px; color: var(--site-muted); text-decoration: none; line-height: 1.7; overflow-wrap: anywhere; }
+.site-footer-bottom { display: flex; flex-direction: column; align-items: center; gap: 18px; border-top: 1px solid var(--site-border-soft); padding-top: 22px; font-size: 12px; }
+.site-footer-utilities { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+.site-footer-status { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; color: var(--site-muted); text-decoration: none; }
+.site-footer-status > span { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #20b77a; }
+.site-footer-preferences { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; }
+.site-footer-preferences .site-footer-cookies { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; font-size: 12px; color: var(--site-muted); }
+.site-footer-star { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; color: var(--site-muted); text-decoration: none; line-height: 1.7; }
+.site-footer-star svg { flex: none; }
+.site-footer-copyright { width: 100%; text-align: center; font-size: 11px; line-height: 1.9; color: var(--site-muted); }
+.site-footer-copyright p { margin: 4px 0; }
+.site-footer-copyright a { color: var(--site-text); text-decoration: none; }
+.site-footer a:hover, .site-footer-preferences .site-footer-cookies:hover { color: var(--site-text); }
+.site-footer a:focus-visible, .site-footer button:focus-visible { outline: 2px solid var(--site-text); outline-offset: 4px; border-radius: 2px; }
+@media (min-width: 1024px) {
+  .site-footer-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "utilities utilities utilities" ". powered rights"; gap: 12px; }
+  .site-footer-utilities { grid-area: utilities; justify-content: flex-start; gap: 12px; }
+  .site-footer-preferences { flex-wrap: nowrap; gap: 12px; }
+  .site-footer-preferences .site-footer-cookies, .site-footer-star, .site-footer-status { white-space: nowrap; font-size: 11px; }
+  .site-footer-copyright { display: contents; }
+  .site-footer-copyright p { margin: 0; white-space: nowrap; }
+  .site-footer-powered { grid-area: powered; justify-self: center; }
+  .site-footer-rights { grid-area: rights; justify-self: end; }
+}
+@media (min-width: 1280px) {
+  .site-footer-bottom { grid-template-areas: "utilities powered rights"; }
+}
 @media (max-width: 1023px) {
   .site-footer-top { grid-template-columns: 1fr; gap: 36px; }
   .site-footer-identity { align-items: center; text-align: center; }
+  .site-footer-navigation { width: 100%; }
   .site-footer-social { margin-left: 0; justify-content: center; }
 }
+@media (max-width: 760px) {
+  .site-footer { padding: 44px 20px 24px; }
+  .site-footer-top { gap: 32px; padding-bottom: 36px; }
+  .site-footer-navigation { gap: 20px; }
+  .site-footer-identity p { max-width: 400px; }
+  .site-footer-social { margin-left: 0; justify-content: center; }
+  .site-footer .site-footer-links { grid-column: span 2; gap: 20px; }
+  .site-footer-column { font-size: 12px; }
+  .site-footer-column h2 { margin-bottom: 12px; }
+  .site-footer-column a { min-height: 40px; }
+  .site-footer-bottom { gap: 14px; }
+  .site-footer-utilities { gap: 4px 12px; }
+  .site-footer-preferences { justify-content: center; width: 100%; gap: 8px 18px; }
+}
+@media (max-width: 360px) {
+  .site-footer { padding-inline: 16px; }
+  .site-footer-navigation { gap: 12px; }
+  .site-footer .site-footer-links { gap: 12px; }
+}
+@media (max-width: 1080px) { .manga-results-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media (max-width: 760px) {
   .manga-shell.manga-home-results { padding: 16px 20px 32px; }
   .manga-results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 12px; }
   .manga-home-toolbar h2 { font-size: 20px; }
-  .site-footer { padding: 44px 20px 24px; }
-  .site-footer-top { gap: 32px; padding-bottom: 36px; }
-  .site-footer-navigation { gap: 20px; }
-  .site-footer-column { font-size: 12px; }
-  .site-footer-column h2 { margin-bottom: 12px; }
-  .site-footer-column a { min-height: 40px; }
-  .site-footer-utilities { gap: 4px 14px; }
-  .site-footer-bottom { gap: 14px; }
 }
 @media (max-width: 720px) {
   .site-header { height: auto; padding: 12px; }
@@ -457,8 +493,7 @@ body:has(.manga-download-notice) .manga-shell { padding-bottom: 100px; }
   .site-header-language-select { padding-left: 6px; }
   .site-header-theme, .site-header-github { width: 24px; }
   .site-header-account-link { max-width: 62px; padding-inline: 8px; font-size: 11px; }
-  .manga-shell.manga-home-results, .site-footer { padding-inline: 16px; }
-  .site-footer-navigation { gap: 12px; }
+  .manga-shell.manga-home-results { padding-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-hero *, .site-footer * { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

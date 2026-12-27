@@ -157,6 +157,8 @@ export interface SearchRequest {
   keyword: string;
   /** Browser search correlation only; never sent to upstream source protocols. */
   searchId?: string;
+  /** Sent only to our same-origin search gateway in a request header. */
+  searchTicket?: string;
   /** Omitted only by legacy callers; normalized to zh before routing or caching. */
   contentLanguage?: ContentLanguage;
   pagination: PageRequest;

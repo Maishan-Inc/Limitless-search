@@ -1,3 +1,4 @@
+import { getCaptchaConfig } from "@/lib/captcha";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -174,12 +175,10 @@ export default async function Page({
   }
   const cloudQuery = params?.q && params.type !== "manga" && params.type !== "novel";
   const rankingDataset = cloudQuery && await rankingsEnabled() ? await readRankingDataset() : null;
-  const captchaProvider = String(await getSettingValue(settingDefinitions.captchaProvider) || "none");
+  const captcha = await getCaptchaConfig();
   const runtimeConfig = {
-    captchaProvider:
-      captchaProvider === "turnstile" || captchaProvider === "hcaptcha" ? captchaProvider : "none",
-    turnstileSiteKey: String(await getSettingValue(settingDefinitions.turnstileSiteKey) || ""),
-    hcaptchaSiteKey: String(await getSettingValue(settingDefinitions.hcaptchaSiteKey) || ""),
+    captchaProvider: captcha.provider,
+    siteKey: captcha.siteKey,
     aiEnabled: Boolean(await getSettingValue(settingDefinitions.aiSuggestEnabled)),
     aiThreshold: Number(await getSettingValue(settingDefinitions.aiSuggestThreshold) || 50),
     aiRequireCaptcha: Boolean(await getSettingValue(settingDefinitions.aiSuggestRequireCaptcha)),
@@ -201,7 +200,7 @@ export default async function Page({
                 "@type": "Thing",
                 name: params.q,
               },
-            }),
+            }).replace(/</g, "\\u003c"),
           }}
         />
       ) : null}

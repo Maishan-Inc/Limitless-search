@@ -1,0 +1,17 @@
+# 可选的源码构建模式。CI 用它测试本次提交，不依赖已发布的镜像。
+# docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  limitless-search:
+    image: limitless-search:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SOLANA_RPC_URL: ${NEXT_PUBLIC_SOLANA_RPC_URL:-https://solana-rpc.publicnode.com}
+  fanqie-fulltext:
+    image: fanqie-lite-api:v0.2.0
+    pull_policy: never
+    build:
+      context: https://github.com/Maicy0609/fanqie-api-collection.git#927806e35eaea8b44af5576a910414a8764e0e22
+      dockerfile: Dockerfile

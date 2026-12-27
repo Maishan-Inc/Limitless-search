@@ -11,11 +11,11 @@ import { useNovelResource } from "./remote";
 import { ContentSkeleton } from "../ui/content-skeleton";
 import "./novels.css";
 
-export default function NovelResults({ base, keyword, onStatus }: {
-  base: string; keyword: string; onStatus: SearchStatusListener;
+export default function NovelResults({ base, keyword, ticket, onStatus, onRetry }: {
+  base: string; keyword: string; ticket: string; onRetry: () => void; onStatus: SearchStatusListener;
 }) {
   const { language } = useLanguage(), copy = novelCopy[language];
-  const result = useNovelResource<NovelSummary[]>(`/api/novels/search?q=${encodeURIComponent(keyword)}`);
+  const result = useNovelResource<NovelSummary[]>(`/api/novels/search?q=${encodeURIComponent(keyword)}`, ticket);
   const busy = result.status === "loading", found = result.status === "ready" && result.value.length > 0;
   useEffect(() => onStatus(busy, found), [busy, found, onStatus]);
   return <section className="manga-shell manga-home-results novel-search-results home-results" aria-labelledby="novel-search-heading">
@@ -33,6 +33,6 @@ export default function NovelResults({ base, keyword, onStatus }: {
             </div>
           </Link>
         </li>)}</ul> : <p role="status">{copy.empty}</p>
-      : <p role="alert">{copy.error} <button className="novel-link" onClick={result.retry}>{copy.retry}</button></p>}
+      : <p role="alert">{copy.error} <button className="novel-link" onClick={onRetry}>{copy.retry}</button></p>}
   </section>;
 }

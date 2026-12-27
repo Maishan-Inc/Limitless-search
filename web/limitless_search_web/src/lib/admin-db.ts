@@ -84,6 +84,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
   updated_by_admin_id BIGINT REFERENCES admin_users(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS search_captcha_tickets (
+  ticket_hash TEXT PRIMARY KEY,
+  scope_hash TEXT NOT NULL,
+  used_actions TEXT[] NOT NULL DEFAULT '{}',
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '5 minutes'
+);
+CREATE INDEX IF NOT EXISTS idx_search_captcha_expiry ON search_captcha_tickets(expires_at);
+
 CREATE TABLE IF NOT EXISTS setting_audit_logs (
   id BIGSERIAL PRIMARY KEY,
   setting_key TEXT NOT NULL,

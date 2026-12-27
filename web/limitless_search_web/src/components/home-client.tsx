@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffectEvent } from "react";
-import { ExternalLink, Lock, AlertCircle, Loader2, Clock, FileText, CheckCircle2, Filter, X, ChevronLeft, ChevronRight, ChevronDown, Github } from "lucide-react";
+import { ExternalLink, Lock, AlertCircle, Clock, FileText, CheckCircle2, Filter, X, ChevronLeft, ChevronRight, ChevronDown, Github } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { SearchStatusListener } from "@/lib/home-search";
 import { ContentSkeleton } from "./ui/content-skeleton";
@@ -9,17 +9,6 @@ import { ContentSkeleton } from "./ui/content-skeleton";
 import { languageToLocale, useLanguage } from "@/lib/i18n";
 import { formatRegion, getPublicCopy } from "@/lib/public-i18n";
 import { PROJECT_REPOSITORY } from "@/lib/site-links";
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, options: Record<string, unknown>) => void;
-    };
-    hcaptcha?: {
-      render: (el: HTMLElement, options: Record<string, unknown>) => void;
-    };
-  }
-}
 
 // --- Types ---
 
@@ -217,29 +206,26 @@ type AiSuggestion = {
 };
 
 export type HomeClientProps = {
+  ticket: string;
   keyword: string;
   onSuggestion: (keyword: string) => void;
   skipAi: boolean;
   onStatus: SearchStatusListener;
   runtimeConfig?: {
     captchaProvider: CaptchaProvider;
-    turnstileSiteKey: string;
-    hcaptchaSiteKey: string;
+    siteKey: string;
     aiEnabled: boolean;
     aiThreshold: number;
     aiRequireCaptcha: boolean;
   };
 };
 
-export default function CloudResults({ runtimeConfig, keyword: query, onStatus, onSuggestion, skipAi }: HomeClientProps) {
+export default function CloudResults({ ticket, runtimeConfig, keyword: query, onStatus, onSuggestion, skipAi }: HomeClientProps) {
   const { t, language } = useLanguage();
   const ui = getPublicCopy(language);
   const locale = languageToLocale(language);
   const numberFormat = new Intl.NumberFormat(locale);
   
-  const CAPTCHA_PROVIDER = runtimeConfig?.captchaProvider || "none";
-  const TURNSTILE_SITE_KEY = runtimeConfig?.turnstileSiteKey || "";
-  const HCAPTCHA_SITE_KEY = runtimeConfig?.hcaptchaSiteKey || "";
   const AI_ENABLED = runtimeConfig?.aiEnabled ?? true;
   const AI_REQUIRE_CAPTCHA = runtimeConfig?.aiRequireCaptcha || false;
   
@@ -254,10 +240,6 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
   const [starRunId, setStarRunId] = useState(0);
   const [stats, setStats] = useState<SearchStats | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo>({ ip: "unknown", country: "unknown" });
-  const [showCaptchaModal, setShowCaptchaModal] = useState(false);
-  const [captchaLoading, setCaptchaLoading] = useState(false);
-  const captchaContainerRef = useRef<HTMLDivElement | null>(null);
-  const captchaTokenRef = useRef<string | null>(null);
   const [errorModal, setErrorModal] = useState<ErrorModalState | null>(null);
   const [aiSuggestion, setAiSuggestion] = useState<AiSuggestion | null>(null);
   const [showAiModal, setShowAiModal] = useState(false);
@@ -316,7 +298,7 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
     return "generic";
   };
 
-  const performSearch = async (token?: string) => {
+  const performSearch = async () => {
     const keyword = query.trim();
     if (!keyword) {
       showErrorModal("emptyQuery");
@@ -339,28 +321,13 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
  
     let responseStatus: number | undefined;
     try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      
-      const activeToken = token || captchaTokenRef.current;
-      
-      if (activeToken) {
-        headers["x-captcha-token"] = activeToken;
-        headers["x-captcha-provider"] = CAPTCHA_PROVIDER;
-      }
-
-      const payload: Record<string, unknown> = {
-        kw: keyword,
-        res: "merge",
-        captchaToken: activeToken ?? undefined,
-        captchaProvider: CAPTCHA_PROVIDER !== "none" ? CAPTCHA_PROVIDER : undefined,
-      };
-
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (ticket) headers["X-Search-Ticket"] = ticket;
+      const payload = { kw: keyword, res: "merge" };
       const started = performance.now();
 
       const response = await fetch("/api/search", {
-        method: "POST",
+        method: "POST", mode: "same-origin", redirect: "error",
         headers,
         body: JSON.stringify(payload),
         cache: "no-store",
@@ -436,8 +403,7 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
 
   const requestAiSuggestion = async (currentCount: number, signal: AbortSignal) => {
     if (!AI_ENABLED) return;
-    const activeToken = captchaTokenRef.current;
-    if (AI_REQUIRE_CAPTCHA && !activeToken) {
+    if (AI_REQUIRE_CAPTCHA && !ticket) {
       setShowAiModal(false);
       return;
     }
@@ -445,18 +411,15 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
     try {
       const resp = await fetch("/api/ai-suggest", {
         signal,
-        method: "POST",
+        method: "POST", mode: "same-origin", redirect: "error",
         headers: {
           "Content-Type": "application/json",
-          ...(activeToken
-            ? { "x-captcha-token": activeToken, "x-captcha-provider": CAPTCHA_PROVIDER }
-            : {}),
+          ...(AI_REQUIRE_CAPTCHA && ticket ? { "X-Search-Ticket": ticket } : {}),
         },
         body: JSON.stringify({
           query: query.trim(),
           language,
           resultCount: currentCount,
-          captchaToken: activeToken ?? undefined,
         }),
       });
 
@@ -484,34 +447,7 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
     setShowAiModal(false);
   };
 
-  const beginSearch = useEffectEvent(() => {
-    setErrorModal(null);
-    setShowCaptchaModal(false);
-
-    const keyword = query.trim();
-    if (!keyword) {
-      showErrorModal("emptyQuery");
-      return;
-    }
-
-    if (CAPTCHA_PROVIDER === "turnstile" && !TURNSTILE_SITE_KEY) {
-      showErrorModal("missingCaptcha", undefined, "Turnstile");
-      return;
-    }
-    if (CAPTCHA_PROVIDER === "hcaptcha" && !HCAPTCHA_SITE_KEY) {
-      showErrorModal("missingCaptcha", undefined, "hCaptcha");
-      return;
-    }
-
-    if (CAPTCHA_PROVIDER === "none") {
-      performSearch();
-    } else {
-      captchaTokenRef.current = null;
-      setCaptchaLoading(true);
-      setShowCaptchaModal(true);
-
-    }
-  });
+  const beginSearch = useEffectEvent(() => { void performSearch(); });
 
   // Filter results based on selected source
   const normalizedDriveType = (value?: string) =>
@@ -570,10 +506,8 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
     const start = window.setTimeout(() => beginSearch(), 0);
     return () => { window.clearTimeout(start); searchAbort.current?.abort(); };
   }, []);
-  const showChallenge = useEffectEvent(() => { void renderCaptcha(); });
-  React.useEffect(() => { if (showCaptchaModal) showChallenge(); }, [showCaptchaModal]);
   const found = results.length > 0;
-  const started = hasSearched || showCaptchaModal || !!errorModal;
+  const started = hasSearched || !!errorModal;
   React.useEffect(() => { if (started) onStatus(loading, found); }, [started, loading, found, onStatus]);
 
   React.useEffect(() => {
@@ -655,84 +589,6 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
 
   const sourceOptions = ["all", ...sources];
   const driveOptions = ["all", ...availableDriveTypes];
-
-  const loadCaptchaScript = (provider: CaptchaProvider) =>
-    new Promise<void>((resolve, reject) => {
-      const id =
-        provider === "turnstile"
-          ? "cf-turnstile-script"
-          : provider === "hcaptcha"
-            ? "hcaptcha-script"
-            : "";
-      if (!id) return resolve();
-      if (document.getElementById(id)) return resolve();
-      const script = document.createElement("script");
-      script.id = id;
-      script.async = true;
-      script.defer = true;
-      script.src =
-        provider === "turnstile"
-          ? "https://challenges.cloudflare.com/turnstile/v0/api.js"
-          : "https://js.hcaptcha.com/1/api.js";
-      script.onload = () => resolve();
-      script.onerror = (e) => reject(e);
-      document.body.appendChild(script);
-    });
-
-  const renderCaptcha = async () => {
-    const provider = CAPTCHA_PROVIDER;
-    if (provider === "none") {
-      captchaTokenRef.current = "skip";
-      setShowCaptchaModal(false);
-      return;
-    }
-    
-    try {
-      await loadCaptchaScript(provider);
-      if (!captchaContainerRef.current) return;
-
-      // 清空容器
-      captchaContainerRef.current.innerHTML = "";
-
-      if (provider === "turnstile") {
-        if (window.turnstile) {
-          window.turnstile.render(captchaContainerRef.current, {
-            sitekey: TURNSTILE_SITE_KEY,
-            callback: (token: string) => {
-              captchaTokenRef.current = token;
-              setShowCaptchaModal(false);
-              performSearch(token);
-            },
-            "error-callback": () => {
-               setCaptchaLoading(false);
-            },
-            "expired-callback": () => {
-               setCaptchaLoading(false);
-            },
-            theme: "auto",
-            language: locale,
-          });
-          setCaptchaLoading(false);
-        }
-      } else if (provider === "hcaptcha") {
-        if (window.hcaptcha) {
-          window.hcaptcha.render(captchaContainerRef.current, {
-            sitekey: HCAPTCHA_SITE_KEY,
-            hl: locale,
-            callback: (token: string) => {
-              captchaTokenRef.current = token;
-              setShowCaptchaModal(false);
-              performSearch(token);
-            },
-          });
-          setCaptchaLoading(false);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to render captcha", error);
-      setCaptchaLoading(false);
-    }
-  };
 
   const renderPagination = (isTop: boolean) => {
     if (totalPages <= 1) return null;
@@ -893,56 +749,6 @@ export default function CloudResults({ runtimeConfig, keyword: query, onStatus, 
           </motion.div>
         )}
       </AnimatePresence>
-
-      <AnimatePresence>
-        {showCaptchaModal && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center px-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowCaptchaModal(false)}
-            />
-            <motion.div
-              className="relative z-10 w-full max-w-lg"
-              initial={{ opacity: 0, y: -20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            >
-              <div className="mx-auto rounded-[32px] bg-white/80 dark:bg-black/80 backdrop-blur-2xl shadow-2xl border border-white/40 dark:border-white/10 px-6 py-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-neutral-500">{t.search.captcha.title}</p>
-                    <p className="text-xl font-semibold text-neutral-900 dark:text-white">{t.search.captcha.description}</p>
-                  </div>
-                  <button
-                    onClick={() => setShowCaptchaModal(false)}
-                    className="p-2 rounded-full bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition-colors border border-white/40 dark:border-white/10"
-                    aria-label={t.search.errors.close}
-                  >
-                    <X className="w-4 h-4 text-neutral-600 dark:text-neutral-300" />
-                  </button>
-                </div>
-                <div className="flex justify-center relative min-h-[80px]">
-                  {captchaLoading && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Loader2 className="w-8 h-8 animate-spin text-neutral-500" />
-                    </div>
-                  )}
-                  <div ref={captchaContainerRef} className="min-h-[80px] w-full flex justify-center" />
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
 
       <AnimatePresence>
         {showAiModal && aiSuggestion && (

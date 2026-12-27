@@ -15,8 +15,14 @@
     "build:manga-zip": "node scripts/build-manga-zip.mjs"
   },
   "dependencies": {
-    "animejs": "^4.5.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "@wallet-standard/app": "^1.1.1",
+    "@wallet-standard/base": "^1.1.1",
+    "border-beam": "^1.4.1",
+    "bs58": "^6.0.0",
     "clsx": "^2.1.1",
+    "ethers": "^6.18.0",
     "fflate": "0.8.3",
     "framer-motion": "^12.23.24",
     "gsap": "^3.15.1",

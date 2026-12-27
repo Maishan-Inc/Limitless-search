@@ -1,5 +1,5 @@
 .site-footer-cookies .site-cookie-pill { width: 46px; height: 24px; padding: 0; gap: 0; display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid #1d4ed8; border-radius: 999px; overflow: hidden; background: white; color: #1d4ed8; }
-.site-cookie-pill > span { display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+.site-cookie-pill > span { display: grid; place-items: center; line-height: 1; font-weight: 800; }
 .site-cookie-pill > :first-child { background: #1d4ed8; color: white; }
 dialog.consent-dialog { width: min(620px,calc(100% - 40px)); max-height: calc(100dvh - 40px); padding: 18px; border-radius: 8px; overflow-y: auto; animation: consent-enter 200ms ease both; }
 dialog.consent-dialog::backdrop { background: rgb(0 0 0 / .56); backdrop-filter: none; }

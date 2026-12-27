@@ -13,7 +13,7 @@ export class MangaSearchController {
   private sessions = new Map<ProviderId, ReturnType<MangaSearchClient["createSession"]>>();
   private attempts = new Map<ProviderId, number>();
   private results: Partial<Record<ProviderId, SourceSearchResult>> = {};
-  constructor(private readonly client: MangaSearchClient, private readonly publish: (results: Partial<Record<ProviderId, SourceSearchResult>>) => void, private readonly fullSearch = false) {}
+  constructor(private readonly client: MangaSearchClient, private readonly publish: (results: Partial<Record<ProviderId, SourceSearchResult>>) => void, private readonly fullSearch = false, private readonly searchTicket?: string) {}
 
   private emit() { this.publish(structuredClone(this.results)); }
   cancel() {
@@ -68,7 +68,7 @@ export class MangaSearchController {
         const key = JSON.stringify(page);
         if (visited.has(key)) { fail("UNAVAILABLE"); return; }
         visited.add(key);
-        const handle = session.search([id], { keyword: context.keyword, contentLanguage: searchContentLanguage(context), pagination: page, searchId: this.searchId });
+        const handle = session.search([id], { keyword: context.keyword, contentLanguage: searchContentLanguage(context), pagination: page, searchId: this.searchId, searchTicket: this.searchTicket });
         const snapshot = await handle.done;
         if (!current() || !session.isCurrent(handle.sequence)) return;
         const result = snapshot.sources[id]!;

@@ -1,0 +1,56 @@
+.community-header {
+  --site-text: #000; --site-muted: #5c5c5c; border-color: #00000029;
+  font: 400 16px/normal Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.dark .community-header { --site-text: #fff; --site-muted: #a7a7a7; border-color: #ffffff2e; }
+.community-header .site-header-brand { display: flex; margin-right: clamp(18px,3vw,56px); }
+.community-header .site-logo { display: inline-flex; align-items: center; letter-spacing: 0; font-size: 18px; font-weight: 800; line-height: 1; }
+.community-header .site-logo-highlight { margin: 0 2px; padding: 2px 5px; border-radius: 2px; }
+.community-header nav { display: flex; flex: auto; align-items: center; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.community-header nav a { flex: none; color: var(--site-muted); font-size: 15px; white-space: nowrap; }
+.community-header nav a:hover { color: var(--site-text); }
+.community-header nav a:focus-visible { outline-offset: -2px; }
+.community-header .site-header-actions { margin-left: clamp(18px,3vw,56px); }
+.community-header .site-header-language-icon, .community-settings { display: none; }
+.community-header .site-header-language { border-color: #0000001a; background: var(--site-bg); }
+.dark .community-header .site-header-language { border-color: #ffffff1a; }
+.community-header .site-header-language .app-select-trigger { padding: 0 10px 0 12px; color: var(--site-text); line-height: 1; font-weight: 400; }
+.community-header .app-select-chevron { width: 15px; }
+.community-header .site-header-theme, .community-updates { display: grid; place-items: center; width: 34px; height: 30px; border: 0; background: none; color: var(--site-text); }
+.community-header :is(.site-header-theme,.community-updates):hover { transform: translateY(-1px); }
+.community-updates { position: relative; }
+.community-updates::after { content: ""; position: absolute; right: 2px; top: 2px; border: 2px solid var(--site-bg); width: 11px; height: 11px; border-radius: 50%; background: #ff334f; }
+.community-member { width: 88px; height: 34px; display: flex; justify-content: flex-end; align-items: center; }
+.community-member .site-header-account-link { max-width: 100%; line-height: 1; border: 1px solid var(--site-text); }
+.community-preferences { margin: auto; width: min(440px,100%); background: var(--site-bg); color: var(--site-text); border: 0; border-radius: 16px; padding-bottom: 20px; }
+.community-preferences::backdrop { background: #0006; }
+.community-preferences > div { display: flex; align-items: center; justify-content: space-between; font-size: 20px; padding: 16px 22px; border-bottom: 1px solid var(--site-border); }
+.community-preferences > div button { display: grid; place-items: center; width: 36px; height: 36px; cursor: pointer; }
+.community-preferences h2 { margin: 10px 12px; width: fit-content; padding: 7px 14px; border-radius: 6px; background: var(--site-surface); }
+.community-preferences :is(h2,h3) { font-size: 14px; font-weight: 700; }
+.community-preferences section { border-top: 1px solid var(--site-border); padding: 18px 16px; }
+.community-preferences h3 { margin-bottom: 10px; }
+.community-preferences :is(.language-picker,.app-select,.app-select-trigger) { width: 100%; }
+.community-preferences section > button { padding: 8px 14px; margin: 2px 8px 2px 0; cursor: pointer; border: 1px solid var(--site-border); border-radius: 30px; font-size: 14px; }
+.community-preferences [aria-pressed=true] { color: var(--site-bg); background: var(--site-text); }
+@media (max-width: 900px) {
+  .community-header :is(.site-header-language,.site-header-theme) { display: none; }
+  .community-settings { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; }
+  .community-member { width: 80px; }
+}
+@media (max-width: 720px) {
+  :root:has(.community-header) { --site-header-height: 102px; }
+  .site-header.community-header { height: auto; padding: 12px; }
+  .community-header .site-header-inner { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px 8px; }
+  .community-header .site-header-brand { grid-area: 1/1; margin: 0; overflow: hidden; min-width: 0; }
+  .community-header .site-logo { font-size: 15px; }
+  .community-header .site-header-actions { grid-area: 1/2; margin: 0; gap: 4px; }
+  .community-header nav { grid-area: 2/1/auto/-1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content,1fr); gap: 4px; padding-bottom: 2px; }
+  .community-header nav a { display: flex; justify-content: center; padding: 6px 8px; font-size: 13px; }
+  .community-header .site-header-account-link { min-height: 28px; padding-inline: 9px; font-size: 12px; }
+  .community-preferences { max-width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .site-header.community-header:not([data-search]) .site-header-inner { display: flex; gap: 18px; }
+  .community-header .site-header-actions { gap: 8px; }
+}

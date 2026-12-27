@@ -1,0 +1,51 @@
+.donation-checkout, .donation-review {
+  width: 100%; min-width: 0; padding: clamp(16px,2vw,26px); border: 1px solid var(--site-border);
+  border-radius: 20px; color: var(--site-text); background: var(--site-bg); font-size: 14px; line-height: 1.5;
+  box-shadow: 0 12px 32px #0000000a;
+}
+.donation-checkout { max-width: 540px; justify-self: center; }
+.donation-checkout fieldset { min-width: 0; }
+.donation-checkout button { cursor: pointer; }
+.donation-checkout button:disabled { cursor: default; opacity: .52; }
+.donation-checkout :is(legend,label,.donation-address > div) { font-weight: 600; font-size: 13px; }
+.donation-networks, .donation-presets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 9px; }
+.donation-networks button, .donation-presets button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; font-size: 13px; font-weight: 550; border: 1px solid var(--site-border); border-radius: 10px; }
+.donation-networks img { width: 18px; height: 18px; object-fit: contain; }
+.dark [data-chain=ethereum] img { filter: invert(1); }
+.donation-checkout :is(.donation-networks,.donation-presets) button[aria-pressed=true] { border-color: var(--site-text); box-shadow: inset 0 0 0 .5px var(--site-text); }
+.donation-amount { margin-top: 18px; padding: 14px; background: var(--site-surface); border-radius: 15px; }
+.donation-amount label { color: var(--site-muted); }
+.donation-amount > div:first-of-type { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
+.donation-amount input { flex: 1; width: 0; min-width: 0; font-size: clamp(27px, 2.5vw, 36px); letter-spacing: -.035em; font-weight: 600; font-variant-numeric: tabular-nums; background: transparent; }
+.donation-amount input:focus-visible { outline: none; box-shadow: 0 2px var(--site-text); }
+.donation-amount .app-select { width: 108px; }
+.donation-amount .app-select-trigger { font-size: 15px; font-weight: 650; border-radius: 24px; padding-inline: 14px; }
+.donation-presets button { padding: 7px 0; background: var(--site-bg); font-size: 12px; border-radius: 8px; }
+.donation-address { margin-top: 12px; }
+.donation-address > div { display: flex; align-items: center; justify-content: space-between; }
+.donation-address button, .donation-review-title button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; }
+.donation-address code { display: block; font-size: 13px; user-select: all; overflow-wrap: anywhere; }
+.donation-checkout :is(.donation-note,[role=status],.donation-review p) { color: var(--site-muted); font-size: 13px; overflow-wrap: anywhere; }
+.donation-checkout [role=status]:not(:empty), .donation-checkout .donation-note { display: block; margin-top: 9px; }
+.donation-checkout .donation-pay { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; background: var(--site-text); color: var(--site-bg); font-weight: 650; margin-top: 18px; padding: 14px; border-radius: 12px; }
+.donation-pay:not(:disabled):hover { opacity: .85; }
+.donation-review { margin: auto; width: min(440px,calc(100% - 24px)); max-height: 90dvh; overscroll-behavior: contain; }
+.donation-review::backdrop { background: #0008; backdrop-filter: blur(5px); }
+.donation-review-title, .donation-wallet { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.donation-review-title { font-size: 18px; font-weight: 650; margin-bottom: 14px; }
+.donation-review strong { font-size: 25px; overflow-wrap: anywhere; }
+.donation-review .donation-address { padding-block: 8px 14px; margin-block: 14px; border-block: 1px solid var(--site-border); }
+.donation-review h4 { font-weight: 600; margin-top: 18px; }
+.donation-wallet { margin-top: 8px; width: 100%; padding: 14px; border: 1px solid var(--site-border); border-radius: 12px; }
+.donation-wallet bdi { flex: 1; text-align: start; overflow-wrap: anywhere; }
+.donation-checkout :is(.donation-wallet,.donation-address button,.donation-review-title button,.donation-networks button):hover { background: var(--site-surface); }
+.donation-receipt { margin-top: 16px; border-top: 1px solid var(--site-border); padding-top: 14px; }
+.donation-receipt :is(a,button) { display: inline-flex; align-items: center; font-weight: 600; margin: 8px 14px 0 0; text-decoration: underline; }
+@media (max-width: 440px) {
+  .donation-checkout { padding: 14px; }
+  .donation-networks button { flex-direction: column; font-size: 12px; }
+  .donation-amount { padding: 10px; }
+  .donation-amount .app-select { width: 94px; }
+  .donation-amount .app-select-trigger { padding: 8px; font-size: 14px; }
+  .donation-presets button { font-size: 11px; }
+}

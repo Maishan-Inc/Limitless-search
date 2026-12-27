@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyCaptchaToken } from "@/lib/captcha";
+import { checkSearchCaptcha } from "@/lib/search-captcha";
 
 const UPSTREAM_BASE =
   process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") || "http://backend:8888";
@@ -15,20 +15,14 @@ const safeJsonParse = (input: string) => {
 export async function POST(request: NextRequest) {
   try {
     const payload = await request.json();
-    const tokenFromHeader = request.headers.get("x-captcha-token");
-    const tokenFromBody =
-      typeof payload?.captchaToken === "string"
-        ? payload.captchaToken
-        : typeof payload?.captcha_token === "string"
-          ? payload.captcha_token
-          : undefined;
-    const captcha = await verifyCaptchaToken(request, tokenFromHeader || tokenFromBody);
-    if (!captcha.ok) {
-      return NextResponse.json(
-        { message: captcha.message, detail: "detail" in captcha ? captcha.detail : [] },
-        { status: 400 },
-      );
+    if (!payload || typeof payload.kw !== "string" || !payload.kw.trim()) {
+      return NextResponse.json({ message: "Missing keyword" }, { status: 400 });
     }
+    const denied = await checkSearchCaptcha(request, "cloud", payload.kw, "search", payload.captchaToken || payload.captcha_token);
+    if (denied) return denied;
+    delete payload.captchaToken;
+    delete payload.captcha_token;
+    delete payload.captchaProvider;
 
     const upstream = await fetch(`${UPSTREAM_BASE}/api/search`, {
       method: "POST",

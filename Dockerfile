@@ -10,6 +10,7 @@ COPY web/limitless_search_web/ ./
 
 ARG NEXT_PUBLIC_API_BASE=http://127.0.0.1:8888
 
+ARG NEXT_PUBLIC_SOLANA_RPC_URL
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -60,9 +61,9 @@ LABEL org.opencontainers.image.title="Limitless Search" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.revision="${VCS_REF}" \
-      org.opencontainers.image.url="https://github.com/fish2018/pansou" \
-      org.opencontainers.image.source="https://github.com/fish2018/pansou" \
-      maintainer="fish2018"
+      org.opencontainers.image.url="https://github.com/Maishan-Inc/Limitless-search" \
+      org.opencontainers.image.source="https://github.com/Maishan-Inc/Limitless-search" \
+      maintainer="Maishan Inc."
 
 EXPOSE 3200 8888
 

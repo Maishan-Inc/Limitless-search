@@ -23,12 +23,10 @@ interface SiteCopy {
     novelTitle: string;
     novelText: string;
     driveTypes: string;
-    stackTitle: string;
     communityTitle: string;
     communityText: string;
     suggest: string;
     browseIssues: string;
-    repository: string;
   };
   novelDemo: {
     title: string;
@@ -66,9 +64,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "输入资源名，按网盘类型查看各个来源的分享链接。",
       mangaText: "按作品名找漫画，选一条线路读下去，把喜欢的作品放进书架。",
       novelText: "用书名、作品链接或 ID 找书，在线读章节，也能导出 EPUB 离线读。",
-      driveTypes: "支持的网盘与链接", stackTitle: "搜索背后的技术",
+      driveTypes: "支持的网盘与链接",
       communityTitle: "下一条搜索建议，来自你", communityText: "想添加一个网盘来源，或让翻页更顺手？到 GitHub 开个 Issue，说说你遇到的场景。",
-      suggest: "去 GitHub 提建议", browseIssues: "查看已有建议", repository: "查看源码",
+      suggest: "去 GitHub 提建议", browseIssues: "查看已有建议",
     },
     novelDemo: {
       title: "自选章节预览", book: "关于我转生变成史莱姆这档事",
@@ -76,7 +74,7 @@ export const siteCopy: Record<Language, SiteCopy> = {
     },
     footer: {
       status: "网站状态",
-      intro: "无广告 非盈利 共享开放 Web3新一代动漫社区", categories: "分类", explore: "探索", about: "关于", anime: ["中国动漫", "日韩动漫", "欧美动漫"],
+      intro: "无广告,非盈利,共享开放,Web3新一代动漫社区", categories: "分类", explore: "探索", about: "关于", anime: ["中国动漫", "日韩动漫", "欧美动漫"],
       invitation: "获取邀请码", terms: "使用条款", privacy: "隐私政策", aboutUs: "关于我们", social: "社交媒体", star: "给我们的项目一个 Star 吧", cookies: "Cookie 首选项",
     },
   },
@@ -92,9 +90,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "輸入資源名稱，依網盤類型查看各個來源的分享連結。",
       mangaText: "依作品名稱找漫畫，選一條路線繼續閱讀，把喜歡的作品放進書架。",
       novelText: "用書名、作品連結或 ID 找書，線上閱讀章節，也能匯出 EPUB 離線讀。",
-      driveTypes: "支援的網盤與連結", stackTitle: "搜尋背後的技術",
+      driveTypes: "支援的網盤與連結",
       communityTitle: "下一個搜尋點子，來自你", communityText: "想新增一個網盤來源，或讓翻頁更順手？到 GitHub 開一個 Issue，說說你的使用情境。",
-      suggest: "到 GitHub 提建議", browseIssues: "查看已有建議", repository: "查看原始碼",
+      suggest: "到 GitHub 提建議", browseIssues: "查看已有建議",
     },
     novelDemo: {
       title: "自選章節預覽", book: "關於我轉生變成史萊姆這檔事",
@@ -118,9 +116,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "Look up a file and browse sharing links from different sources, grouped by drive.",
       mangaText: "Find a series, choose a source and save it to your bookshelf for the next chapter.",
       novelText: "Find a book by title, link or ID. Read a chapter online or export an EPUB for later.",
-      driveTypes: "Supported drives and links", stackTitle: "How search works",
+      driveTypes: "Supported drives and links",
       communityTitle: "What would make search better?", communityText: "Missing a cloud source, or wishing it were easier to turn the page? Open a GitHub issue and tell us how you use the site.",
-      suggest: "Suggest on GitHub", browseIssues: "Browse issues", repository: "View source",
+      suggest: "Suggest on GitHub", browseIssues: "Browse issues",
     },
     novelDemo: {
       title: "Chapter range preview", book: "That Time I Got Reincarnated as a Slime",
@@ -144,9 +142,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "ファイル名で検索し、複数のサイトの共有リンクをストレージ別に確認できます。",
       mangaText: "作品名で探して配信元を選び、気に入った漫画は本棚に保存できます。",
       novelText: "書名、リンク、作品 ID で探し、オンラインで読むほか、章を EPUB に書き出せます。",
-      driveTypes: "対応ストレージとリンク", stackTitle: "検索を支える技術",
+      driveTypes: "対応ストレージとリンク",
       communityTitle: "検索のアイデアをお寄せください", communityText: "検索先を増やしたい、ページをめくりやすくしたい。使っていて気づいたことを GitHub の Issue でお知らせください。",
-      suggest: "GitHub で提案する", browseIssues: "既存の提案を見る", repository: "ソースコード",
+      suggest: "GitHub で提案する", browseIssues: "既存の提案を見る",
     },
     novelDemo: {
       title: "選択した章のプレビュー", book: "転生したらスライムだった件",
@@ -170,9 +168,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "Введите название файла и найдите ссылки из разных источников, сгруппированные по хранилищам.",
       mangaText: "Найдите мангу по названию, выберите источник и сохраните серию на своей полке.",
       novelText: "Ищите книги по названию, ссылке или ID. Читайте главы онлайн или скачивайте их в EPUB.",
-      driveTypes: "Хранилища и типы ссылок", stackTitle: "Как устроен поиск",
+      driveTypes: "Хранилища и типы ссылок",
       communityTitle: "Как улучшить поиск?", communityText: "Не хватает источника или неудобно листать главы? Опишите свой опыт в задаче на GitHub.",
-      suggest: "Предложить на GitHub", browseIssues: "Посмотреть предложения", repository: "Исходный код",
+      suggest: "Предложить на GitHub", browseIssues: "Посмотреть предложения",
     },
     novelDemo: {
       title: "Предпросмотр выбранных глав", book: "О моём перерождении в слизь",
@@ -196,9 +194,9 @@ export const siteCopy: Record<Language, SiteCopy> = {
       cloudText: "Cherchez un fichier et retrouvez les liens de plusieurs sources, classés par hébergeur.",
       mangaText: "Trouvez une série, choisissez une source et gardez vos mangas dans votre bibliothèque.",
       novelText: "Cherchez par titre, lien ou identifiant. Lisez en ligne ou exportez des chapitres au format EPUB.",
-      driveTypes: "Hébergeurs et types de liens", stackTitle: "Les technologies du site",
+      driveTypes: "Hébergeurs et types de liens",
       communityTitle: "Comment améliorer la recherche ?", communityText: "Il manque une source ou la lecture pourrait être plus pratique ? Ouvrez un ticket sur GitHub pour nous en parler.",
-      suggest: "Proposer sur GitHub", browseIssues: "Voir les suggestions", repository: "Voir le code",
+      suggest: "Proposer sur GitHub", browseIssues: "Voir les suggestions",
     },
     novelDemo: {
       title: "Aperçu des chapitres sélectionnés", book: "Moi, quand je me réincarne en Slime",

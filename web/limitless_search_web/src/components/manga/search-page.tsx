@@ -19,7 +19,7 @@ import { MangaUnifiedResults, MangaResultControls } from "./search-results";
 import { useMangaSourceSettings } from "./source-settings";
 import { ContentSkeleton } from "../ui/content-skeleton";
 
-export function MangaSearchPage({ base, onStatus }: { base: string; onStatus: SearchStatusListener }) {
+export function MangaSearchPage({ base, onStatus, ticket }: { base: string; ticket: string; onStatus: SearchStatusListener }) {
   const params = useSearchParams(), { language } = useLanguage();
   const ui = mangaCopy[language], copy = mangaUnifiedCopy[language];
   const settings = useMangaSourceSettings();
@@ -34,11 +34,11 @@ export function MangaSearchPage({ base, onStatus }: { base: string; onStatus: Se
     let active = true;
     const control = new MangaSearchController(mangaBrowserRuntime().client, results => {
       if (active) setSnapshot({ signature, results });
-    }, true);
+    }, true, ticket);
     controller.current = control;
-    void control.start(parseSearchContext(new URLSearchParams(signature)));
-    return () => { active = false; control.cancel(); controller.current = null; };
-  }, [allowed, signature]);
+    const timer = window.setTimeout(() => { void control.start(parseSearchContext(new URLSearchParams(signature))); }, 0);
+    return () => { window.clearTimeout(timer); active = false; control.cancel(); controller.current = null; };
+  }, [allowed, signature, ticket]);
   const results = allowed && snapshot?.signature === signature ? snapshot.results : undefined;
   const sort: MangaWorkSort = params.get("resultSort") === "title" ? "title" : params.get("resultSort") === "updated" ? "updated" : "relevance";
   const prepared = useMemo(() => prepareMangaSearchResults(results ?? {}), [results]);

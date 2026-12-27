@@ -1,3 +1,4 @@
+import { checkSearchCaptcha } from "@/lib/search-captcha";
 import { recordNovelRequest } from "@/lib/novel-request-logs";
 import { getBook, getChapter, getFont, searchBooks, SourceError } from "@/lib/novels/source";
 import { getNovelServerConfig } from "@/lib/novels/settings-server";
@@ -28,6 +29,8 @@ export async function GET(request: Request, context: { params: Promise<{ operati
       const { signal } = request;
       switch (operation) {
         case "search": {
+          const denied = await checkSearchCaptcha(request, "novel", queryText, "search");
+          if (denied) { errorCode = "captcha_required"; response = denied; break; }
           const books = await searchBooks(queryText.trim(), signal);
           resultCount = books.length;
           response = Response.json(books, { headers: jsonHeaders });

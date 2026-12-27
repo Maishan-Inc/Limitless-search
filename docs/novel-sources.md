@@ -27,7 +27,7 @@
 
 未配置独立正文服务时，保留官网公开正文和试读片段，片段仍在阅读器与 EPUB 中明确标记。
 
-默认编排从 [fanqie-lite-api v0.2.0](https://github.com/Maicy0609/fanqie-lite-api/tree/v0.2.0) 构建独立服务。主站通过以下接口获取正文。
+默认编排从 GHCR 拉取基于 [fanqie-lite-api v0.2.0](https://github.com/Maicy0609/fanqie-api-collection/tree/927806e35eaea8b44af5576a910414a8764e0e22) 构建的独立服务镜像。主站通过以下接口获取正文。
 
 ```http
 GET /api/v1/chapters/full?book_id=作品ID&item_ids=章节ID,章节ID
@@ -38,10 +38,10 @@ Authorization: Bearer 服务令牌
 
 ### Docker Compose 部署
 
-在项目根目录执行以下命令即可启用本机全文服务。首次编译需要访问 GitHub、镜像仓库和依赖源。
+在项目根目录执行以下命令即可启用本机全文服务。默认从 GHCR 拉取主站和独立全文服务镜像。
 
 ```bash
-docker compose up -d --build
+docker compose up -d --pull always
 docker compose ps
 curl -fsS http://localhost:3200/api/novels/config
 ```
@@ -54,12 +54,12 @@ curl -fsS http://localhost:3200/api/novels/config
 - **停止并移除本机全文容器**时，使用下面的轻量版命令。需要 Docker Compose 2.24.4 或更新版本。若想仅使用官网公开正文，请移除旧的全文环境变量，并关闭后台全文开关或清空已保存的地址。
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --pull always --remove-orphans
 ```
 
 轻量版只启动数据库和主站。`--remove-orphans` 会移除本项目中未在合并后编排中定义的容器，保留数据卷。后续更新时继续使用这条命令，或按[主编排文件](../docker-compose.yml)的说明设置 `COMPOSE_FILE`。
 
-**恢复本机服务**时，取消轻量版 `COMPOSE_FILE` 设置，移除旧版使用的 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN` 和 `FQ_API_TOKENS`，再执行 `docker compose up -d --build`。在后台将 API 地址留空，打开小说渠道和全文服务两个开关并保存。数据库中曾关闭的开关不会被升级自动开启。
+**恢复本机服务**时，取消轻量版 `COMPOSE_FILE` 设置，移除旧版使用的 `NOVEL_FULLTEXT_API_URL`、`NOVEL_FULLTEXT_API_TOKEN` 和 `FQ_API_TOKENS`，再执行 `docker compose up -d --pull always`。在后台将 API 地址留空，打开小说渠道和全文服务两个开关并保存。数据库中曾关闭的开关不会被升级自动开启。
 
 **使用异机服务**时，选择轻量版，保留全文开关，在后台成对设置远程 HTTPS 地址和令牌。也可将 `NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN` 通过部署平台注入主站，后台地址留空，再执行轻量版启动命令。不要把令牌写入 Git。
 

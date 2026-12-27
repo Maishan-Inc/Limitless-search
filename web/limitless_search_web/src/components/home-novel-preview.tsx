@@ -23,7 +23,7 @@ export function HomeNovelPreview() {
     setSelection({ from: first, to: last, active: Math.max(first, Math.min(active, last)) });
   };
 
-  return <section className="home-novel-demo" aria-labelledby="home-novel-demo-title" data-home-reveal>
+  return <section className="home-novel-demo" aria-labelledby="home-novel-demo-title" data-home-route-card>
     <div className="home-novel-demo-controls">
       <h3 id="home-novel-demo-title">{demo.title}</h3>
       <fieldset>

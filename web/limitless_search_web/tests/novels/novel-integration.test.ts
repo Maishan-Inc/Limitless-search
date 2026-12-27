@@ -175,7 +175,8 @@ test("novel channel settings, permissions, reading and EPUB use the same persist
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await closeDatabase();
     await database.end();
-    await control.query(`DROP DATABASE ${name} WITH (FORCE)`);
+    // Both pools have closed. Let PostgreSQL wait for their disconnects to finish.
+    await control.query(`DROP DATABASE ${name}`);
     await control.end();
     for (const [key, value] of Object.entries({ DATABASE_URL: previous.database, NOVEL_FULLTEXT_API_URL: previous.url, NOVEL_FULLTEXT_API_TOKEN: previous.token })) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

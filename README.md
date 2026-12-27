@@ -101,7 +101,7 @@ cd Limitless-search
 3. 启动完整版（默认）
 
 ```bash
-docker compose up -d --build
+docker compose up -d --pull always
 docker compose ps
 ```
 
@@ -122,12 +122,12 @@ docker compose ps
 **关闭本机全文容器**时，使用下面的轻量版命令，只启动数据库和主站。需要 Docker Compose 2.24.4 或更新版本。若配置过远程服务且不再使用，请同时关闭后台全文开关或移除对应连接配置。
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --build --remove-orphans
+docker compose -f docker-compose.yml -f docker-compose.lite.yml up -d --pull always --remove-orphans
 ```
 
 `--remove-orphans` 会移除同一 Compose 项目中未在当前编排定义的容器，保留数据卷。后续更新请沿用轻量版命令。若想一直使用轻量版，可在 Linux 或 macOS 的项目根目录 `.env` 中设置 `COMPOSE_FILE=docker-compose.yml:docker-compose.lite.yml`。Windows 将两个文件名之间的 `:` 换为 `;`。
 
-**恢复完整版**时，移除上述 `COMPOSE_FILE` 设置和旧的全文环境变量，执行 `docker compose up -d --build`。确认后台的「启用番茄小说渠道」和「启用全文服务」均已开启。使用内置连接时，将后台 API 地址留空。
+**恢复完整版**时，移除上述 `COMPOSE_FILE` 设置和旧的全文环境变量，执行 `docker compose up -d --pull always`。确认后台的「启用番茄小说渠道」和「启用全文服务」均已开启。使用内置连接时，将后台 API 地址留空。
 
 **改用远程服务**时，使用轻量版，在后台开启全文服务并填写远程 HTTPS 地址和配套令牌。也可通过部署平台向主站注入 `NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN`。后台保存的地址优先。
 
@@ -149,10 +149,29 @@ docker compose down
 cd Limitless-search
 git pull --ff-only
 # 完整版。轻量版用户请沿用上方轻量版命令或配置 COMPOSE_FILE。
-docker compose up -d --build
+docker compose up -d --pull always
 ```
 
 已有数据库中的后台开关会保留。旧版同机部署如需改用自动密钥，请在更新前同时移除原来的 `FQ_API_TOKENS`、`NOVEL_FULLTEXT_API_URL` 和 `NOVEL_FULLTEXT_API_TOKEN`。请勿执行 `docker compose down -v`，该命令会删除数据库及其他数据卷。
+
+### GHCR 镜像和本地构建
+
+| 服务 | 默认镜像 |
+| --- | --- |
+| 主站（Web 和 Go） | `ghcr.io/maishan-inc/limitless-search:latest` |
+| 独立全文服务 | `ghcr.io/maishan-inc/limitless-search:fanqie-v0.2.0` |
+
+推送到 `main` 会在两种架构的测试通过后更新 `latest` 和 `sha-<完整提交号>`。在已发布的主站提交上推送 `vX.Y.Z` 标签会为同一镜像添加 `X.Y.Z` 和 `vX.Y.Z` 标签。可在部署目录的 `.env` 中设置 `LIMITLESS_IMAGE_TAG` 固定主站版本。切换版本前先备份数据库。
+
+[GHCR 包页面](https://github.com/orgs/Maishan-Inc/packages/container/package/limitless-search)由组织管理。首次创建包后如为私有，包管理员需在 Package settings 中将可见性设为 Public，后续推送沿用该设置。
+
+独立全文服务使用 [fanqie-lite-api v0.2.0 对应源码](https://github.com/Maicy0609/fanqie-api-collection/tree/927806e35eaea8b44af5576a910414a8764e0e22)，采用 GPL-3.0。发布的全文镜像在 `/usr/share/doc/fqapi-server/` 下提供 LICENSE、NOTICE 和对应的源码归档 `source.tar.gz`。
+
+需要本地开发、定制前端公开的 `NEXT_PUBLIC_SOLANA_RPC_URL` 或首次发布时，可在源码目录使用以下覆盖文件。公开的 RPC 地址请勿包含私密凭据。
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
 
 ## 🔧 2.0 配置方式
 
@@ -161,6 +180,9 @@ docker compose up -d --build
 | 环境变量 | 描述 | 默认值 |
 |----------|------|--------|
 | `DATABASE_URL` | PostgreSQL 连接串 | `postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable` |
+| `LIMITLESS_DB_PASSWORD` | Compose 共用的 PostgreSQL 密码。首次部署建议使用独立的随机十六进制值，旧库需先同步轮换数据库角色密码 | 兼容原配置 |
+| `PROXY` | Go 网盘搜索代理，后台非空配置优先 | 空 |
+| `MANGA_SITE_ORIGIN` | 反向代理后的站点公开来源，例如 `https://search.example.org`，不带路径和末尾斜杠 | 空 |
 | `PORT` | Go 后端监听端口 | `8888` |
 | `WEB_PORT` | Next.js 前端监听端口 | `3200` |
 | `NEXT_PUBLIC_API_BASE` | 前端请求同容器 Go 后端的地址 | `http://127.0.0.1:8888` |
@@ -178,7 +200,7 @@ docker compose up -d --build
 - 排行榜自动任务：启用开关、导航入口、运行时间、时区、启动时执行、同步 Token、数据目录
 - 核心运行参数：TG 频道、启用插件、代理、缓存、异步插件参数、管理员后台地址
 
-> 当前根目录 `docker-compose.yml` 只对外开放 `3200` 端口。Go 后端 `8888` 端口仅供同容器/内部网络访问；如需从宿主机直接调试后端，请自行添加 `ports` 映射。
+> 根目录 Compose 仅发布 Web 端口 `3200`。生产环境建议通过 HTTPS 反向代理访问，并限制外部对源站端口的直接访问。Go 后端、数据库及全文服务应保留在私有网络。
 
 ### 本地开发更新
 
@@ -202,13 +224,26 @@ git pull
 
 - 默认 TG 频道：82 个
 - 默认搜索插件：53 个
-- 后端在数据库尚未初始化时也会使用同一套默认源兜底，保证 `docker compose up -d --build` 后可直接完成安装和搜索
+- 后端在数据库尚未初始化时也会使用同一套默认源兜底，保证 `docker compose up -d --pull always` 后可直接完成安装和搜索
 
 如需添加频道、禁用插件或配置代理，请进入管理员后台 Settings 的核心运行参数中修改。
 
 ### 代理配置（可选）
 
-如需使用代理访问 Telegram，请在管理员后台 Settings 的核心运行参数中填写代理地址并保存，例如 `socks5://proxy:7897`。保存后重启 `limitless-search` 容器。
+在「设置 → 核心运行参数 → 搜索代理地址」填写 HTTP、HTTPS 或 SOCKS5 地址，保存后重启主站。后台留空时使用 `PROXY`，两处均为空则直连。此项用于 Go 搜索客户端访问 Telegram 等来源，不会接管漫画、小说或各插件的独立网络请求。
+
+- 使用根目录完整版或轻量版 Compose 时，`127.0.0.1:7890`、`http://localhost:7890` 或 `socks5://[::1]:7890` 自动指向宿主机。省略协议时使用 HTTP。也可直接填写 `socks5://host.docker.internal:7890`。请根据实际协议和端口修改。
+- Linux 宿主机上的代理应监听容器可达的网桥地址，防火墙仅对受信任的容器网段放行。只监听回环地址时，桥接容器通常无法连接。请勿将代理端口开放到公网。
+- 非容器部署仍使用本机回环地址。明确填写的局域网 IP 和独立服务名保持原样。
+- 首次升级需按当前使用的编排模式拉取镜像并重新创建主站容器，以应用宿主机映射。之后只改后台地址可执行 `docker compose restart limitless-search`。修改环境变量需重新创建容器。
+
+### 人机验证和部署安全
+
+在「设置 → 人机验证」选择 Cloudflare Turnstile 或 hCaptcha，并配置同一站点的公开密钥和服务端密钥。请先在验证服务商处登记实际域名。保持 `none` 时搜索和管理员登录不弹验证。会员快捷登录继续使用 OAuth 提供方的验证策略。
+
+启用后，网盘、漫画和番茄小说每次提交搜索先验证一次。验证成功后，站内签发有效期 5 分钟的凭证，绑定搜索类型、关键词及当前服务商和站点密钥，每个漫画来源只能使用一次。同次网盘搜索的 AI 建议在开启验证要求后单独计次。阅读和目录不重复弹窗。验证页所示 IP 和地区取决于接入层传入的信息，缺失时显示未知。
+
+生产环境应由可信反向代理覆盖来访 IP 和地区头，按实际负载限制验证、搜索、登录和 AI 请求频率。部署在反向代理后时，确认漫画请求的公开来源与 `MANGA_SITE_ORIGIN` 一致。新装建议在根目录私有 `.env` 中设置随机的 `LIMITLESS_DB_PASSWORD`，使用十六进制字符可避免连接串中保留字符的解析问题。已有数据卷不会因修改这个变量而自动更换数据库密码，需先备份并安排同步轮换。限制数据库、配置、日志和备份的访问，定期检查搜索日志保留期限。
 
 ## 📁 项目结构
 
@@ -291,7 +326,7 @@ curl http://localhost:8888/api/health
 
 ### 4. 如何配置代理？
 
-进入管理员后台 Settings，在核心运行参数中填写代理地址，例如 `socks5://proxy:7897`，保存后重启 `limitless-search` 容器。
+在「设置 → 核心运行参数」填写代理地址并保存，详见[代理配置](#代理配置可选)。
 
 ## 📄 许可证
 

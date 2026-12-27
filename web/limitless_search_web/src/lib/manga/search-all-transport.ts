@@ -9,7 +9,12 @@ export function createUnifiedMangaSearchAdapters(testFetch?: typeof fetch): Mang
     async search(request, { signal }) {
       signal.throwIfAborted();
       const response = await (testFetch ?? globalThis.fetch)(MANGA_SEARCH_ALL_ENDPOINT, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", ...(request.searchId ? { "X-Manga-Search-Id": request.searchId } : {}) },
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json", Accept: "application/json",
+          ...(request.searchTicket ? { "X-Search-Ticket": request.searchTicket } : {}),
+          ...(request.searchId ? { "X-Manga-Search-Id": request.searchId } : {}),
+        },
         body: JSON.stringify({ protocol: MANGA_SEARCH_ALL_PROTOCOL, providerId, keyword: request.keyword.trim(), contentLanguage: request.contentLanguage ?? "zh" }),
         mode: "same-origin", credentials: "omit", redirect: "error", cache: "no-store", signal,
       });

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import "./captcha-dialog.css";
 import { createPortal } from "react-dom";
-import { LoaderCircle, ShieldCheck, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/i18n";
 import type { LoginCaptchaConfig } from "@/lib/member-captcha-types";
@@ -36,9 +37,6 @@ const scripts: Record<Provider, string> = {
   hcaptcha: "https://js.hcaptcha.com/1/api.js?render=explicit",
   recaptcha: "https://www.google.com/recaptcha/api.js?render=explicit",
   geetest_v4: "https://static.geetest.com/v4/gt4.js",
-};
-const providerNames: Record<LoginCaptchaConfig["provider"], string> = {
-  off: "", turnstile: "Cloudflare Turnstile", hcaptcha: "hCaptcha", recaptcha: "reCAPTCHA", geetest_v4: "GeeTest",
 };
 const pendingScripts = new Map<Provider, Promise<RenderAPI | GeetestAPI>>();
 
@@ -94,7 +92,10 @@ function CaptchaWidget({ config, language, onVerified, onError }: {
   useEffect(() => {
     const element = viewport.current;
     if (!element || config.provider === "geetest_v4") return;
-    const observer = new ResizeObserver(entries => setScale(Math.min(1, entries[0].contentRect.width / 304)));
+    const observer = new ResizeObserver(entries => {
+      const mobile = config.provider === "turnstile" && window.innerWidth <= 720;
+      setScale(Math.min(mobile ? window.innerWidth <= 300 ? 0.72 : 0.8 : 1, entries[0].contentRect.width / 304));
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, [config.provider]);
@@ -152,17 +153,40 @@ function CaptchaWidget({ config, language, onVerified, onError }: {
     };
   }, [config, language, resolvedTheme, onVerified, onError]);
 
-  return <div ref={viewport} className="relative grid w-full justify-items-center">
+  const height = config.provider === "turnstile" ? 65 : 78;
+  return <div ref={viewport} className="captcha-widget relative grid w-full justify-items-center">
     {loading && <div className="absolute inset-0 flex items-center justify-center gap-2 bg-white text-xs text-neutral-500 dark:bg-neutral-950" role="status"><LoaderCircle className="animate-spin" size={15} />{copy.captchaLoading}</div>}
-    <div style={{ width: config.provider === "geetest_v4" ? "100%" : 304 * scale, minHeight: 78 * scale }}>
-      <div ref={container} style={{ width: config.provider === "geetest_v4" ? "100%" : 304, minHeight: 78, transform: `scale(${scale})`, transformOrigin: "top left" }} />
+    <div style={{ width: config.provider === "geetest_v4" ? "100%" : 304 * scale, height: height * scale }}>
+      <div ref={container} style={{ width: config.provider === "geetest_v4" ? "100%" : 304, minHeight: height, transform: `scale(${scale})`, transformOrigin: "top left" }} />
     </div>
   </div>;
 }
 
-export function MemberCaptchaDialog({ config, language, challengeId, busy, error, onVerified, onError, onRetry, onClose, restoreFocus }: {
+function SessionInfo({ sessionId, language }: { sessionId?: string; language: Language }) {
+  const copy = memberCopy(language);
+  const [info, setInfo] = useState<{ sessionId: string; ip: string; country: string }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/client-info", { cache: "no-store", signal: controller.signal }).then(async response => {
+      if (response.ok) setInfo(await response.json());
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  let region = copy.captchaUnknown;
+  if (info?.country && /^[A-Z]{2}$/.test(info.country)) {
+    try { region = new Intl.DisplayNames(language, { type: "region" }).of(info.country) || region; }
+    catch { region = info.country; }
+  }
+  return <div className="captcha-session-info">
+    <div>{copy.captchaSession}: {sessionId || info?.sessionId || "—"}</div>
+    <div><span>{copy.captchaRegion}: {region}</span><span>{copy.captchaIp}: {info?.ip && info.ip !== "unknown" ? info.ip : "—"}</span></div>
+  </div>;
+}
+
+export function MemberCaptchaDialog({ search = false, config, language, challengeId, busy, error, onVerified, onError, onRetry, onClose, restoreFocus }: {
   config: LoginCaptchaConfig;
   language: Language;
+  search?: boolean;
   challengeId: number;
   busy: boolean;
   error: string;
@@ -195,19 +219,18 @@ export function MemberCaptchaDialog({ config, language, challengeId, busy, error
     };
   }, [onClose, restoreFocus]);
 
-  return createPortal(<div className="fixed inset-0 z-[1400] grid place-items-center bg-black/65 px-4 py-6 backdrop-blur-md" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="relative grid max-h-[calc(100dvh-48px)] w-full max-w-md justify-items-center gap-5 overflow-y-auto rounded-3xl border border-neutral-200 bg-white px-6 py-8 text-center text-neutral-950 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950 dark:text-white sm:px-9 sm:py-10">
-      <button ref={closeButton} type="button" onClick={onClose} aria-label={copy.close} className="absolute right-3 top-3 rounded-full p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 dark:hover:bg-neutral-900 dark:hover:text-white"><X size={18} /></button>
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-neutral-200 dark:border-neutral-800"><ShieldCheck size={25} strokeWidth={1.5} /></span>
-      <div><h2 id={titleId} className="text-xl font-semibold tracking-tight">{copy.captchaTitle}</h2><p id={descriptionId} className="mt-3 text-xs leading-6 text-neutral-500 dark:text-neutral-400">{copy.captchaIntro}</p></div>
-      {busy ? <p role="status" className="flex min-h-[78px] items-center justify-center gap-2 text-xs text-neutral-500 dark:text-neutral-400"><LoaderCircle className="animate-spin" size={16} />{copy.captchaVerifying}</p>
-        : error ? <div role="alert" className="min-h-[78px] text-xs leading-6 text-neutral-600 dark:text-neutral-300">{memberError(copy, error)}</div>
+  return createPortal(<div className="captcha-overlay" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
+      className={search ? "captcha-dialog captcha-search" : "captcha-dialog"}>
+      {search && <div className="captcha-brand">Onward WAF</div>}
+      <button ref={closeButton} type="button" onClick={onClose} aria-label={copy.close} className="captcha-close">{search ? "×" : <X size={20} />}</button>
+      <h2 id={titleId}>{copy.captchaTitle}</h2>
+      <p id={descriptionId}>{copy.captchaIntro}</p>
+      <SessionInfo sessionId={config.sessionId} language={language} />
+      {busy ? <p role="status" className="captcha-progress"><LoaderCircle className="animate-spin" size={16} />{copy.captchaVerifying}</p>
+        : error ? <div role="alert">{memberError(copy, error)} <button type="button" onClick={onRetry}>{copy.retry}</button></div>
         : <CaptchaWidget key={challengeId} config={config} language={language} onVerified={onVerified} onError={onError} />}
-      <div className="flex w-full items-center justify-center gap-3">
-        <button type="button" onClick={onClose} className="min-h-10 rounded-xl border border-neutral-200 px-5 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">{copy.cancel}</button>
-        {error && <button type="button" onClick={onRetry} disabled={busy} className="min-h-10 rounded-xl bg-black px-5 text-xs font-medium text-white hover:opacity-80 disabled:opacity-50 dark:bg-white dark:text-black">{copy.retry}</button>}
-      </div>
-      <p className="text-[10px] leading-5 text-neutral-400">{copy.captchaProvidedBy.replace("{provider}", providerNames[config.provider])}</p>
+      {search && <p className="captcha-footer">Powered by Onward WAF · 2026 Onward Inc.</p>}
     </section>
   </div>, document.body);
 }
