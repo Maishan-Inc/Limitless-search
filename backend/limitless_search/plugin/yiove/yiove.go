@@ -92,7 +92,7 @@ func (p *YiovePlugin) Search(keyword string, ext map[string]interface{}) ([]mode
 
 // SearchWithResult entry point
 func (p *YiovePlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func (p *YiovePlugin) searchImpl(client *http.Client, keyword string, ext map[string]interface{}) ([]model.SearchResult, error) {

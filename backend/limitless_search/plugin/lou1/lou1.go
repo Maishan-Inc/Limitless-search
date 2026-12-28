@@ -89,7 +89,7 @@ func (p *Lou1Plugin) Search(keyword string, ext map[string]interface{}) ([]model
 
 // SearchWithResult entry
 func (p *Lou1Plugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func (p *Lou1Plugin) searchImpl(client *http.Client, keyword string, ext map[string]interface{}) ([]model.SearchResult, error) {

@@ -86,7 +86,7 @@ func (p *FeikuaiPlugin) Search(keyword string, ext map[string]interface{}) ([]mo
 
 // SearchWithResult 带结果统计的搜索接口
 func (p *FeikuaiPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // searchImpl 搜索实现

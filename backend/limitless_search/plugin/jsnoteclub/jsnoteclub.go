@@ -107,7 +107,7 @@ func (p *JsNoteClubPlugin) Search(keyword string, ext map[string]interface{}) ([
 
 // SearchWithResult 扩展方法
 func (p *JsNoteClubPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func (p *JsNoteClubPlugin) searchImpl(client *http.Client, keyword string, ext map[string]interface{}) ([]model.SearchResult, error) {

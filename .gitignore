@@ -2,6 +2,16 @@
 /outputs/
 /tasks/
 /.superpowers/
+/.local-dev/
+
+# Local test reports and browser captures
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/coverage/
+*.coverprofile
+coverage.out
+*.har
 
 # Local credentials and runtime artifacts
 **/.env
@@ -13,4 +23,5 @@
 *.pem
 *.key
 *.log
+*.log.*
 .DS_Store

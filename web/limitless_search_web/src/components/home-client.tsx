@@ -46,15 +46,10 @@ type MergedEntry = {
 };
 
 type SearchResponse = {
+  pending?: boolean;
   total?: number;
   results?: BackendResult[];
   merged_by_type?: Record<string, MergedEntry[]>;
-};
-
-type ApiEnvelope = {
-  code?: number;
-  message?: string;
-  data?: SearchResponse;
 };
 
 type ParsedEnvelope = {
@@ -325,63 +320,53 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
       if (ticket) headers["X-Search-Ticket"] = ticket;
       const payload = { kw: keyword, res: "merge" };
       const started = performance.now();
-
-      const response = await fetch("/api/search", {
-        method: "POST", mode: "same-origin", redirect: "error",
-        headers,
-        body: JSON.stringify(payload),
-        cache: "no-store",
-        signal: controller.signal,
+      const fetchResults = (poll?: number) => fetch("/api/search", {
+        method: "POST", mode: "same-origin", redirect: "error", headers,
+        body: JSON.stringify({ ...payload, ...(poll ? { poll } : {}) }),
+        cache: "no-store", signal: controller.signal,
       });
+      const decodeResults = async (response: Response) => {
+        const body = response.headers.get("content-type")?.includes("application/json") ? await response.json() : await response.text();
+        if (!response.ok) throw new Error((typeof body === "string" ? body : body?.message) || t.search.errorGeneric);
+        const { data, code, message } = extractSearchData(body);
+        if (typeof code === "number" && code !== 0 && code !== 200) throw new Error(message || t.search.errorGeneric);
+        return data;
+      };
+      const display = (data: SearchResponse) => {
+        const normalized = normalizeResults(data);
+        const total = typeof data.total === "number" ? data.total : normalized.length;
+        const sources = new Set(normalized.map(item => item.channel || item.source).filter(Boolean));
+        setResults(normalized);
+        setStats({ total, sources: sources.size, latencyMs: Math.round(performance.now() - started),
+          clientIp: clientInfo.ip || undefined, country: clientInfo.country || undefined, completedAt: Date.now() });
+        return total;
+      };
+      const response = await fetchResults();
       responseStatus = response.status;
-
-      if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-        let message = "";
-
-        if (contentType?.includes("application/json")) {
-          const body = await response.json();
-          message = body?.message || JSON.stringify(body);
-        } else {
-          message = await response.text();
-        }
-
-        throw new Error(message || t.search.errorGeneric);
-      }
-
-      const parsed = (await response.json()) as ApiEnvelope | SearchResponse;
+      let data = await decodeResults(response);
       if (controller.signal.aborted) return;
-      const { data, code: respCode, message: respMessage } = extractSearchData(parsed);
-
-      if (
-        typeof respCode === "number" &&
-        respCode !== 0 &&
-        respCode !== 200
-      ) {
-        throw new Error(respMessage || t.search.errorGeneric);
+      let totalCount = display(data);
+      if (totalCount || !data.pending) setLoading(false);
+      for (const [index, delay] of [1000, 2000, 4000, 6000].entries()) {
+        if (!data.pending || controller.signal.aborted) break;
+        await new Promise<void>(resolve => {
+          if (controller.signal.aborted) { resolve(); return; }
+          const done = () => { clearTimeout(timer); controller.signal.removeEventListener("abort", done); resolve(); };
+          const timer = setTimeout(done, delay);
+          controller.signal.addEventListener("abort", done, { once: true });
+        });
+        if (controller.signal.aborted) return;
+        try {
+          const update = await decodeResults(await fetchResults(index + 1));
+          if (controller.signal.aborted) return;
+          data = update;
+          const count = update.total ?? normalizeResults(update).length;
+          if (count || !totalCount) totalCount = display(update);
+          if (totalCount) setLoading(false);
+        } catch { break; }
       }
 
-      const normalized = normalizeResults(data);
-      setResults(normalized);
-      const sources = Array.from(
-        new Set(
-          normalized
-            .map((item) => item.channel || item.source)
-            .filter(Boolean) as string[],
-        ),
-      );
-      const latencyMs = performance.now() - started;
-      const totalCount = typeof data?.total === "number" ? data.total : normalized.length;
-      setStats({
-        total: totalCount,
-        sources: sources.length,
-        latencyMs: Math.round(latencyMs),
-        clientIp: clientInfo.ip || undefined,
-        country: clientInfo.country || undefined,
-        completedAt: Date.now(),
-      });
-
-      if (!skipAi && AI_ENABLED) {
+      if (!controller.signal.aborted && !skipAi && AI_ENABLED) {
         const disableAbove = 100;
         if (totalCount >= disableAbove) {
           setShowAiModal(false);

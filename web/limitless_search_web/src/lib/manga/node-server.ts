@@ -1,4 +1,5 @@
 /** Server-only gateway. Never export node credentials through the browser barrel. */
+import { configuredMangaSiteOrigin, mangaRequestMatchesConfiguredOrigin } from "./configured-origin";
 import { MangaRequestError } from "./errors";
 import { LEGACY_PROVIDER_IDS, type ProviderId } from "./types";
 import { imageFormat } from "./media";
@@ -43,31 +44,23 @@ const jsonError = (error: string, status: number, upstreamStatus?: number, retry
 function configuration(
   env: Environment,
   kind: GatewayKind,
-): { url: string; key: string; siteOrigin: string } | undefined {
+): { url: string; key: string; siteOrigin?: string; allowHttp: boolean } | undefined {
   try {
-    const url = new URL(env.MANGA_NODE_URL || ""),
-      site = new URL(env.MANGA_SITE_ORIGIN || "");
-    const local = (u: URL) =>
-      env.NODE_ENV !== "production" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname) &&
-      u.protocol === "http:";
-    const loopbackNode = env.MANGA_NODE_LOOPBACK === "1" && url.protocol === "http:" &&
-      ["127.0.0.1", "[::1]"].includes(url.hostname);
-    const validNode = url.protocol === "https:" || local(url) || loopbackNode;
-    const validSite = site.protocol === "https:" || local(site) || (loopbackNode && site.protocol === "http:");
-    if (
-      !validNode || !validSite ||
-      [url, site].some(
-        (u) =>
-          u.username || u.password || u.search || u.hash || u.pathname !== "/",
-      ) ||
-      !/^[A-Za-z0-9_-]{43,128}$/.test(env.MANGA_NODE_KEY || "")
-    )
-      return;
+    const url = new URL(env.MANGA_NODE_URL || "");
+    const loopback = ["127.0.0.1", "[::1]"].includes(url.hostname);
+    const loopbackNode = env.MANGA_NODE_LOOPBACK === "1" && url.protocol === "http:" && loopback;
+    const localDev = env.NODE_ENV !== "production" && url.protocol === "http:" && (loopback || url.hostname === "localhost");
+    const allowHttp = loopbackNode || localDev;
+    const siteOrigin = configuredMangaSiteOrigin(env.MANGA_SITE_ORIGIN, allowHttp);
+    if ((url.protocol !== "https:" && !allowHttp) ||
+      (env.MANGA_SITE_ORIGIN ? !siteOrigin : !loopbackNode) ||
+      url.username || url.password || url.search || url.hash || url.pathname !== "/" ||
+      !/^[A-Za-z0-9_-]{43,128}$/.test(env.MANGA_NODE_KEY || "")) return;
     return {
       url: new URL("/api/v2/manga/" + kind, url).href,
       key: env.MANGA_NODE_KEY!,
-      siteOrigin: site.origin,
+      siteOrigin,
+      allowHttp,
     };
   } catch {
     return;
@@ -82,6 +75,7 @@ export function createMangaNodeGateway(
   outbound: typeof fetch = (...args) => globalThis.fetch(...args),
   kind: GatewayKind = "search-document",
   permission?: (id: ProviderId) => Promise<"allowed" | "source_disabled" | "source_config_unavailable">,
+  internalSearch = false,
 ) {
   let active = 0,
     windowAt = 0,
@@ -90,10 +84,7 @@ export function createMangaNodeGateway(
     if (request.method !== "POST") return jsonError("method_not_allowed", 405);
     const config = configuration(env(), kind);
     if (!config) return jsonError("node_unconfigured", 503);
-    if (
-      request.headers.get("Origin") !== config.siteOrigin ||
-      request.headers.get("Sec-Fetch-Site") === "cross-site"
-    )
+    if (!mangaRequestMatchesConfiguredOrigin(request, config.siteOrigin, config.allowHttp))
       return jsonError("origin_rejected", 403);
     if (
       request.headers
@@ -108,7 +99,9 @@ export function createMangaNodeGateway(
       windowAt = now;
       requests = 0;
     }
-    if (active >= 4 || requests >= (kind === "image-bytes" ? 600 : 120))
+    // Whole searches have their own admission limit and deadline. Their observed
+    // page reads still share this gateway's concurrency and the node's limits.
+    if (active >= 4 || (!internalSearch && requests >= (kind === "image-bytes" ? 600 : 120)))
       return jsonError("gateway_busy", 429, undefined, 60_000);
     requests++;
     active++;

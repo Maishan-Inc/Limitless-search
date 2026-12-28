@@ -93,7 +93,7 @@ func (p *AlupanPlugin) Search(keyword string, ext map[string]interface{}) ([]mod
 
 // SearchWithResult 主搜索方法
 func (p *AlupanPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func newHTTPClient() *http.Client {

@@ -118,7 +118,7 @@ func (p *ZhizhenAsyncPlugin) Search(keyword string, ext map[string]interface{}) 
 
 // SearchWithResult 带结果统计的搜索接口
 func (p *ZhizhenAsyncPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // searchImpl 实现具体的搜索逻辑

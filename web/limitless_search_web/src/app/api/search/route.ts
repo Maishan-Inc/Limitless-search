@@ -18,18 +18,24 @@ export async function POST(request: NextRequest) {
     if (!payload || typeof payload.kw !== "string" || !payload.kw.trim()) {
       return NextResponse.json({ message: "Missing keyword" }, { status: 400 });
     }
-    const denied = await checkSearchCaptcha(request, "cloud", payload.kw, "search", payload.captchaToken || payload.captcha_token);
+    const poll = payload.poll;
+    if (poll !== undefined && (!Number.isInteger(poll) || poll < 1 || poll > 4)) {
+      return NextResponse.json({ message: "Invalid search poll" }, { status: 400 });
+    }
+    const denied = await checkSearchCaptcha(request, "cloud", payload.kw, poll ? "search-poll-" + poll : "search", payload.captchaToken || payload.captcha_token);
     if (denied) return denied;
     delete payload.captchaToken;
     delete payload.captcha_token;
     delete payload.captchaProvider;
+    delete payload.poll;
 
     const upstream = await fetch(`${UPSTREAM_BASE}/api/search`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(poll ? { kw: payload.kw, res: "merge" } : payload),
+      signal: request.signal,
       cache: "no-store",
     });
 

@@ -2,7 +2,7 @@
 #
 # 1. 开启或恢复完整版（默认）
 #    docker compose up -d --pull always
-#    启动 PostgreSQL、番茄独立全文服务和主站。首次访问 http://localhost:3200/install
+#    启动 PostgreSQL、番茄独立全文服务和主站内的漫画节点。首次访问 http://localhost:3200/install
 #    完成安装。后台「设置 → 番茄小说」的两个开关默认开启，地址和令牌留空即可。
 #    升级会保留数据库里的原设置。若曾关闭全文，请在后台重新勾选并保存。
 #
@@ -96,19 +96,23 @@ services:
 
   # 主站镜像包含 Web 前端和 Go 后端，对外只发布 3200 端口。
   limitless-search:
-    image: ghcr.io/maishan-inc/limitless-search:${LIMITLESS_IMAGE_TAG:-latest}
+    image: ${LIMITLESS_IMAGE:-ghcr.io/maishan-inc/limitless-search:${LIMITLESS_IMAGE_TAG:-latest}}
     container_name: limitless-search
     restart: unless-stopped
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:${LIMITLESS_PROXY_GATEWAY:-host-gateway}"
     ports:
-      - "3200:3200"
+      - "${LIMITLESS_WEB_BIND:-0.0.0.0}:3200:3200"
     expose:
       - "8888" # 后端仅供容器内部和同网络服务访问
     environment:
-      # 仅转换 Go 搜索代理的回环地址。数据库和健康检查仍使用原地址。
+      # 搜索代理的回环地址映射到宿主机。数据库和健康检查不经过代理。
       PROXY_HOST_GATEWAY: host.docker.internal
       PROXY: ${PROXY:-}
+      TELEGRAM_REQUEST_TIMEOUT_SECONDS: ${TELEGRAM_REQUEST_TIMEOUT_SECONDS:-10}
+      MANGA_NODE_URL: ${MANGA_NODE_URL:-}
+      MANGA_NODE_KEY: ${MANGA_NODE_KEY:-}
+      MANGA_PROXY:
       MANGA_SITE_ORIGIN: ${MANGA_SITE_ORIGIN:-}
       PORT: "8888"
       WEB_PORT: "3200"
@@ -134,6 +138,9 @@ services:
         - |
           wget -q --spider http://127.0.0.1:8888/api/health || { echo "backend health check failed"; exit 1; }
           wget -q --spider http://127.0.0.1:3200/api/install/status || { echo "web install status check failed"; exit 1; }
+          if [ -z "$${MANGA_NODE_URL:-}" ]; then
+            wget -q -O /dev/null http://127.0.0.1:61912/healthz || { echo "manga node health check failed"; exit 1; }
+          fi
       interval: 30s
       timeout: 5s
       retries: 3

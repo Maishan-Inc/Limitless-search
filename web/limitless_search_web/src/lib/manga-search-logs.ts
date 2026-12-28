@@ -3,6 +3,7 @@ import { allRows, firstRow, mutate, queryFirstRow, runStatement, toNumber, toStr
 import { DEFAULT_MANGA_LOG_RETENTION_DAYS, MANGA_LOG_RETENTION_KEY, validMangaLogRetention } from "./manga/search-log-settings";
 import type { MangaFullSearchResult } from "./manga/search-all";
 import type { MangaError, MangaItem, ProviderId } from "./manga/types";
+import { getPublicMangaSourceConfig } from "./manga-settings-server";
 
 export interface MangaSearchLogSummary {
   id: number; searchId: string; keyword: string; searchedKeyword: string; contentLanguage: string; providerId: ProviderId; state: string;
@@ -59,4 +60,35 @@ export async function listMangaSearchLogs(filters: { keyword?: string; providerI
 export async function getMangaSearchLog(id: number): Promise<MangaSearchLogDetail | null> {
   const row = await firstRow("SELECT *, error_json IS NOT NULL AS has_error FROM manga_search_logs WHERE id = ? AND expires_at > NOW()", [id]);
   return row ? { ...summary(row), items: row.result_json as MangaItem[], error: row.error_json as MangaSearchLogDetail["error"] } : null;
+}
+
+/** Recent search observations. Never probe upstream sites or expose search terms. */
+export async function getMangaSourceHealth() {
+  const [config, rows] = await Promise.all([
+    getPublicMangaSourceConfig(),
+    allRows(`SELECT DISTINCT ON (provider_id) provider_id, state, elapsed_ms, created_at,
+        error_json->>'code' AS error_code, error_json->>'httpStatus' AS upstream_status
+      FROM manga_search_logs
+      WHERE expires_at > NOW() AND created_at >= NOW() - INTERVAL '24 hours'
+        AND state NOT IN ('cancelled', 'unconfigured')
+        AND COALESCE(error_json->>'code', '') NOT IN ('SOURCE_DISABLED', 'INVALID_REQUEST', 'INVALID_KEYWORD_LENGTH')
+      ORDER BY provider_id, id DESC`),
+  ]);
+  const byProvider = new Map(rows.map(row => [row.provider_id, row]));
+  return {
+    nodeState: config.nodeState,
+    policyState: config.policyState,
+    sources: config.sources.map(source => {
+      const row = byProvider.get(source.providerId);
+      return {
+        providerId: source.providerId,
+        enabled: source.enabled,
+        state: !source.enabled ? "disabled" : row ? toStringValue(row.state) : "unknown",
+        observedAt: row ? toStringValue(row.created_at) : null,
+        elapsedMs: row ? toNumber(row.elapsed_ms) : null,
+        errorCode: row?.error_code ? toStringValue(row.error_code) : null,
+        upstreamStatus: row?.upstream_status ? toNumber(row.upstream_status) : null,
+      };
+    }),
+  };
 }

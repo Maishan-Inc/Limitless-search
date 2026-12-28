@@ -1,6 +1,6 @@
 import { errorState, MangaRequestError, normalizeError } from "./errors";
 import { validateSearchPage } from "./client";
-import { mangaSearchFallback, mangaSearchMatcher } from "./unified-work";
+import { mangaCanonicalSearchTitle, mangaSearchFallback, mangaSearchMatcher } from "./unified-work";
 import { MANGA_SOURCES, sourceSupportsLanguage } from "./sources";
 import { isLanguage } from "../locale";
 import { isProviderId } from "./routes";
@@ -42,17 +42,27 @@ export function parseMangaFullSearchRequest(value: unknown): { providerId: Provi
   return { providerId: id, request: { keyword: payload.keyword.trim(), contentLanguage: payload.contentLanguage, pagination: { kind: "page", page: 1 } } };
 }
 
-/** Follow only next pages returned by the adapter. Never invent page addresses or discard earlier results. */
+function searchQueries(id: ProviderId, keyword: string, language: NonNullable<SearchRequest["contentLanguage"]>): string[] {
+  const canonical = mangaCanonicalSearchTitle(keyword, language);
+  const fallback = mangaSearchFallback(canonical, language);
+  const unique = [...new Set([canonical, keyword.trim(), ...(fallback ? [fallback] : [])])];
+  if (id === "dumanwu" && fallback) return [fallback, ...unique.filter(term => term !== fallback && term.length >= 2 && term.length <= 12)];
+  return id === "dumanwu" ? unique.filter(term => term.length >= 2 && term.length <= 12) : unique;
+}
+
+/** Follow source pagination and retain earlier results if a later page fails. */
 export async function collectMangaSearch(id: ProviderId, request: SearchRequest, signal: AbortSignal, search: (request: SearchRequest, signal: AbortSignal) => Promise<SearchPage>, now = Date.now): Promise<MangaFullSearchResult> {
   const started = now(), language = request.contentLanguage ?? "zh";
-  let keyword = request.keyword.trim(), pages = 0, last: SearchPage | undefined, failure: MangaError | undefined;
+  let keyword = mangaCanonicalSearchTitle(request.keyword, language), pages = 0, last: SearchPage | undefined, failure: MangaError | undefined;
   const items = new Map<string, MangaItem>(), warnings = new Map<string, MangaError>();
-  const fallback = mangaSearchFallback(keyword, language);
-  if (id === "dumanwu" && (keyword.length < 2 || keyword.length > 12) && fallback) keyword = fallback;
+  const queries = searchQueries(id, request.keyword, language), matches = mangaSearchMatcher(request.keyword, language);
   try {
-    for (let pass = 0; pass < 2; pass++) {
+    if (!queries.length) throw new MangaRequestError(id, "search", "INVALID_KEYWORD_LENGTH");
+    for (const query of queries) {
+      keyword = query;
       let page: PageRequest = { kind: "page", page: 1 };
       const seen = new Set<string>();
+      const contentSeen = new Set<string>();
       for (let index = 0; ; index++) {
         signal.throwIfAborted();
         const key = JSON.stringify(page);
@@ -66,10 +76,12 @@ export async function collectMangaSearch(id: ProviderId, request: SearchRequest,
         for (const item of data.items) items.set(displayMemberKey(item), item);
         for (const warning of data.warnings ?? []) warnings.set(warning.code, warning);
         if (!data.pagination.next) break;
+        const content = JSON.stringify(data.items.map(displayMemberKey).sort());
+        if (contentSeen.has(content)) throw new MangaRequestError(id, "search", "UNAVAILABLE");
+        contentSeen.add(content);
         page = data.pagination.next;
       }
-      if (!fallback || fallback === keyword || pass || [...items.values()].some(mangaSearchMatcher(request.keyword, language))) break;
-      keyword = fallback;
+      if ([...items.values()].some(matches)) break;
     }
   } catch (error) { failure = normalizeError(signal.aborted ? signal.reason : error, id, "search"); }
   if (failure && items.size) warnings.set(failure.code, failure);

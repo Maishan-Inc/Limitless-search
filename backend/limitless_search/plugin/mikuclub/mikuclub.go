@@ -102,7 +102,7 @@ func (p *MikuclubPlugin) Search(keyword string, ext map[string]interface{}) ([]m
 
 // SearchWithResult 主搜索
 func (p *MikuclubPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func newHTTPClient() *http.Client {

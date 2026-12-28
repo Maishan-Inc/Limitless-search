@@ -117,7 +117,7 @@ func (p *ErxiaoAsyncPlugin) Search(keyword string, ext map[string]interface{}) (
 
 // SearchWithResult 带结果统计的搜索接口
 func (p *ErxiaoAsyncPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // searchImpl 搜索实现 - HTML解析版本

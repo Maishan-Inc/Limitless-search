@@ -132,17 +132,6 @@ func initApp() {
 	// 将缓存写入管理器注入到service包
 	service.SetGlobalCacheWriteManager(globalCacheWriteManager)
 
-	// 延迟设置主缓存更新函数，确保service初始化完成
-	go func() {
-		// 等待一小段时间确保service包完全初始化
-		time.Sleep(100 * time.Millisecond)
-		if mainCache := service.GetEnhancedTwoLevelCache(); mainCache != nil {
-			globalCacheWriteManager.SetMainCacheUpdater(func(key string, data []byte, ttl time.Duration) error {
-				return mainCache.SetBothLevels(key, data, ttl)
-			})
-		}
-	}()
-
 	// 确保异步插件系统初始化
 	plugin.InitAsyncPluginSystem()
 }

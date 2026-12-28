@@ -14,7 +14,8 @@ export interface MangaWork {
 }
 export type MangaWorkSort = "relevance" | "title" | "updated";
 
-const slimeAliases = ["关于我转生变成史莱姆这档事", "关于我转生成史莱姆这档事", "关于我转生成为史莱姆这档事", "转生变成史莱姆这档事", "转生成史莱姆这档事", "关于我转生后成为史莱姆的那件事", "关于我转生成为史莱姆的那件事", "关于我转生变成史莱姆的那件事", "关于我转生成为史莱姆一事"];
+const slimeTitle = "关于我转生变成史莱姆这档事";
+const slimeAliases = [slimeTitle, "关于我变成史莱姆这档事", "关于我转生成史莱姆这档事", "关于我转生成为史莱姆这档事", "关于我转生变成史莱姆的那件事", "关于我转生后成为史莱姆的那件事", "关于我转生成为史莱姆的那件事", "转生变成史莱姆这档事", "转生成史莱姆这档事", "转生成史莱姆的那件事", "关于我转生成为史莱姆一事", "転生したらスライムだった件", "thattimeigotreincarnatedasaslime", "tensura"];
 function compact(title: string, language: ContentLanguage): string {
   const normalized = displayTitleKey(title, language);
   return normalized.replace(/[\p{P}\p{Z}\s]/gu, "") || normalized;
@@ -24,23 +25,29 @@ const slimeSideStories = new Set(["转生史莱姆日记", "魔物之国的漫�
 /** Presentation aliases only. Source IDs, chapters and side stories remain independent. */
 export function mangaWorkTitleKey(title: string, language: ContentLanguage = "zh"): string {
   const key = compact(title, language);
-  return ["zh", "zh-TW"].includes(language) && slimeAliases.includes(key) ? slimeAliases[0] : key;
+  return slimeAliases.includes(key) || slimeAliases.includes(compact(title, "zh")) ? slimeTitle : key;
+}
+export function mangaCanonicalSearchTitle(keyword: string, language: ContentLanguage): string {
+  if (mangaWorkTitleKey(keyword, language) !== slimeTitle) return keyword.trim();
+  if (language === "ja") return "転生したらスライムだった件";
+  if (language === "en") return "That Time I Got Reincarnated as a Slime";
+  return language === "zh" ? slimeTitle : keyword.trim();
 }
 export function mangaSearchFallback(keyword: string, language: ContentLanguage): string | undefined {
-  return ["zh", "zh-TW"].includes(language) && mangaWorkTitleKey(keyword, language) === slimeAliases[0] ? "史莱姆" : undefined;
+  return ["zh", "zh-TW"].includes(language) && mangaWorkTitleKey(keyword, language) === slimeTitle ? "史莱姆" : undefined;
 }
 
 /** Score the reader's original query, even when a source searched a shorter alias. */
 export function mangaSearchMatcher(keyword: string, language: ContentLanguage) {
   const query = compact(keyword, language);
-  const series = (language === "zh" || language === "zh-TW") && slimeAliases.includes(query);
+  const series = mangaWorkTitleKey(keyword, language) === slimeTitle;
   const titles = series ? slimeAliases : [query];
   return (item: MangaItem): number => {
     if (!query) return 0;
     const title = compact(item.title, language);
-    if (titles.includes(title)) return 5;
-    if (titles.some(name => title.startsWith(name))) return 4;
-    if (titles.some(name => title.includes(name))) return 3;
+    if (titles.includes(title) || (series && mangaWorkTitleKey(item.title, language) === slimeTitle)) return 5;
+    if (titles.some(name => name !== "tensura" && title.startsWith(name))) return 4;
+    if (titles.some(name => name !== "tensura" && title.includes(name))) return 3;
     if (series && slimeSideStories.has(title)) return 2;
     return item.authors?.some(author => compact(author, language).includes(query)) ? 1 : 0;
   };

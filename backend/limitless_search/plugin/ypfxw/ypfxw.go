@@ -98,7 +98,7 @@ func (p *YpfxwPlugin) Search(keyword string, ext map[string]interface{}) ([]mode
 
 // SearchWithResult 主搜索入口
 func (p *YpfxwPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 func newHTTPClient() *http.Client {

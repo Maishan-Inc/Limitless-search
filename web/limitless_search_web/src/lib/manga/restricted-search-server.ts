@@ -1,5 +1,6 @@
 /** Server-only fixed public search contracts; never exported by the browser barrel. */
-import { mangaAdminSameOrigin } from "./admin-origin";
+import { mangaRequestMatchesConfiguredOrigin } from "./configured-origin";
+import { createMangaOutbound, parseMangaProxy } from "./node-outbound";
 import { MangaRequestError, normalizeError } from "./errors";
 import { MangaIndexCache } from "./index-cache";
 import { MANGA_DOCUMENT_LIMIT, MANGA_SEARCH_PROTOCOL, nodeSearchPayload, parseNodeSearchPayload, readBoundedBytes, readBoundedJson } from "./node-protocol";
@@ -45,7 +46,13 @@ function assertPublicTarget(id: SearchOnlyProviderId, request: PublicRequest): U
   return url;
 }
 
-export function createRestrictedMangaSearchBackend(outbound: typeof fetch = (...args) => globalThis.fetch(...args), now: () => number = Date.now) {
+let configuredOutbound: typeof fetch | undefined;
+const restrictedFetch: typeof fetch = (...args) => {
+  if (!process.env.MANGA_PROXY?.trim()) return globalThis.fetch(...args);
+  configuredOutbound ??= createMangaOutbound(parseMangaProxy(process.env.MANGA_PROXY, process.env.PROXY_HOST_GATEWAY));
+  return configuredOutbound(...args);
+};
+export function createRestrictedMangaSearchBackend(outbound: typeof fetch = restrictedFetch, now: () => number = Date.now) {
   const indexes = new MangaIndexCache(8, now);
   let ganmaScript: { url: string; expiresAt: number } | undefined;
   let ganmaAction: { value: string; expiresAt: number } | undefined;
@@ -156,7 +163,7 @@ export function createRestrictedMangaSearchGateway(options: GatewayOptions = {})
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") return failure("method_not_allowed", 405);
     const configuredOrigin = options.siteOrigin?.();
-    if (request.headers.get("Sec-Fetch-Site") === "cross-site" || (configuredOrigin ? request.headers.get("Origin") !== configuredOrigin : !mangaAdminSameOrigin(request))) return failure("origin_rejected", 403);
+    if (!mangaRequestMatchesConfiguredOrigin(request, configuredOrigin, process.env.MANGA_NODE_LOOPBACK === "1")) return failure("origin_rejected", 403);
     if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return failure("json_required", 415);
     if (now() - windowAt >= 60_000) { windowAt = now(); requests = 0; }
     if (active >= 4 || requests >= 120) return failure("gateway_busy", 429, undefined, 60_000);

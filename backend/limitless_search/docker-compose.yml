@@ -21,6 +21,7 @@ services:
       - ASYNC_MAX_BACKGROUND_WORKERS=20
       - ASYNC_MAX_BACKGROUND_TASKS=100
       - ASYNC_CACHE_TTL_HOURS=1
+      - TELEGRAM_REQUEST_TIMEOUT_SECONDS=${TELEGRAM_REQUEST_TIMEOUT_SECONDS:-10}
       # 认证配置（可选）
       # - AUTH_ENABLED=true
       # - AUTH_USERS=admin:admin123,user:pass456
@@ -54,4 +55,4 @@ volumes:
 
 networks:
   pansou-network:
-    name: pansou-network 
+    name: pansou-network

@@ -14,7 +14,8 @@ ARG NEXT_PUBLIC_SOLANA_RPC_URL
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+RUN ./node_modules/.bin/esbuild src/lib/manga/node-entry.ts --bundle --platform=node --format=cjs --target=node20 --outfile=/manga-node.cjs \
+    && npm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS backend-builder
 RUN apk add --no-cache git ca-certificates tzdata
@@ -41,6 +42,7 @@ COPY --from=web-builder /web/public /app/web/public
 COPY --from=web-builder /web/.next/standalone /app/web
 COPY --from=web-builder /web/.next/static /app/web/.next/static
 COPY --from=web-builder /web/bootstrap.js /app/web/bootstrap.js
+COPY --from=web-builder /manga-node.cjs /app/manga-node.cjs
 COPY docker/start.sh /app/start.sh
 
 RUN chmod +x /app/pansou /app/start.sh

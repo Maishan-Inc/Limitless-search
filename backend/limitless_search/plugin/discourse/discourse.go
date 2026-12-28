@@ -156,7 +156,7 @@ func (p *DiscourseAsyncPlugin) Search(keyword string, ext map[string]interface{}
 // SearchWithResult 执行搜索并返回包含IsFinal标记的结果
 func (p *DiscourseAsyncPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
 	// 使用BaseAsyncPlugin的异步搜索能力
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // searchImpl 实现具体的搜索逻辑

@@ -1450,7 +1450,7 @@ func (p *PanwikiPlugin) Search(keyword string, ext map[string]interface{}) ([]mo
 
 // SearchWithResult 执行搜索并返回包含IsFinal标记的结果
 func (p *PanwikiPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // extractPasswordFromContent 从内容文本中提取指定链接的密码

@@ -174,7 +174,7 @@ func (p *PanyqPlugin) Search(keyword string, ext map[string]interface{}) ([]mode
 	}
 	
 	// 使用新的异步搜索方法
-	result, err := p.AsyncSearchWithResult(keyword, p.doSearch, p.MainCacheKey, ext)
+	result, err := p.AsyncSearchWithResult(keyword, p.doSearch, "", ext)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +192,7 @@ func (p *PanyqPlugin) Search(keyword string, ext map[string]interface{}) ([]mode
 
 // SearchWithResult 执行搜索并返回包含IsFinal标记的结果
 func (p *PanyqPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.doSearch, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.doSearch, "", ext)
 }
 
 // doSearch 实际的搜索实现

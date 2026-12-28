@@ -7,7 +7,7 @@ import { isSearchOnlyProvider } from "./search-protocol";
 import { collectMangaSearch, MANGA_SEARCH_ALL_PROTOCOL, MANGA_SEARCH_ALL_RESULT_LIMIT, MANGA_SEARCH_ALL_TIMEOUT_MS, parseMangaFullSearchRequest, publicMangaSearchResult, type MangaFullSearchResult } from "./search-all";
 import { errorState, MangaRequestError } from "./errors";
 import { readBoundedJson } from "./node-protocol";
-import { mangaAdminSameOrigin } from "./admin-origin";
+import { mangaRequestMatchesConfiguredOrigin } from "./configured-origin";
 import type { ProviderId, SearchPage, SearchRequest } from "./types";
 
 interface GatewayOptions {
@@ -15,34 +15,40 @@ interface GatewayOptions {
   authorize?: (request: Request, keyword: string, provider: ProviderId) => Promise<Response | null>;
   permission?: (id: ProviderId) => Promise<"allowed" | "source_disabled" | "source_config_unavailable">;
   record?: (searchId: string, result: MangaFullSearchResult) => Promise<void>;
-  search?: (id: ProviderId, request: SearchRequest, signal: AbortSignal) => Promise<SearchPage>;
+  search?: (id: ProviderId, request: SearchRequest, signal: AbortSignal, origin: string) => Promise<SearchPage>;
   timeoutMs?: number;
 }
 const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const fail = (error: string, status: number) => new Response(JSON.stringify({ error }), { status, headers });
 function defaultBackend() {
-  const gateway = createMangaNodeGateway();
-  const transport = createMangaNodeTransport(async (input, init) => {
-    const origin = new URL(process.env.MANGA_SITE_ORIGIN || "http://localhost");
-    return gateway(new Request(new URL(String(input), origin), { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), Origin: origin.origin, Host: origin.host } }));
-  });
-  const legacy = createMangaSourceAdapters({ searchTransport: transport });
+  const gateway = createMangaNodeGateway(undefined, undefined, "search-document", undefined, true);
   const restricted = createRestrictedMangaSearchBackend();
-  return (id: ProviderId, request: SearchRequest, signal: AbortSignal) => isSearchOnlyProvider(id)
-    ? restricted.search(id, request, signal) : legacy.find(adapter => adapter.providerId === id)!.search(request, { signal });
+  // A search session retains one adapter instance for the cursors it observes.
+  return (id: ProviderId, origin: string): NonNullable<GatewayOptions["search"]> => {
+    if (isSearchOnlyProvider(id)) return (_id, request, signal) => restricted.search(id, request, signal);
+    const transport = createMangaNodeTransport(async (input, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set("Origin", origin);
+      return gateway(new Request(new URL(String(input), origin), { ...init, headers }));
+    });
+    const adapter = createMangaSourceAdapters({ searchTransport: transport }).find(candidate => candidate.providerId === id)!;
+    return (_id, request, signal) => adapter.search(request, { signal });
+  };
 }
 
 export function createMangaFullSearchGateway(options: GatewayOptions = {}) {
-  const search = options.search ?? defaultBackend();
+  const backend = defaultBackend();
   let active = 0, windowAt = Date.now(), requests = 0;
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") return fail("method_not_allowed", 405);
     const configured = options.siteOrigin?.();
-    if (request.headers.get("Sec-Fetch-Site") === "cross-site" || (configured ? request.headers.get("Origin") !== configured : !mangaAdminSameOrigin(request))) return fail("origin_rejected", 403);
+    if (!mangaRequestMatchesConfiguredOrigin(request, configured, process.env.MANGA_NODE_LOOPBACK === "1")) return fail("origin_rejected", 403);
     if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") return fail("json_required", 415);
     let parsed: ReturnType<typeof parseMangaFullSearchRequest>;
     try { parsed = parseMangaFullSearchRequest(await readBoundedJson(new Response(request.body), 4096, request.signal)); }
     catch { return fail("invalid_request", 400); }
+    const origin = request.headers.get("Origin")!;
+    const search = options.search ?? backend(parsed.providerId, origin);
     const denied = await options.authorize?.(request, parsed.request.keyword, parsed.providerId);
     if (denied) return denied;
     const trace = request.headers.get("X-Manga-Search-Id");
@@ -61,7 +67,7 @@ export function createMangaFullSearchGateway(options: GatewayOptions = {}) {
         signal.throwIfAborted();
         if (decision !== "allowed") throw new MangaRequestError(parsed.providerId, "search", decision === "source_disabled" ? "SOURCE_DISABLED" : "SOURCE_CONFIG_UNAVAILABLE");
         if (busy) throw new MangaRequestError(parsed.providerId, "search", "RATE_LIMITED", { retryAfterMs: 60_000 });
-        return search(parsed.providerId, input, signal);
+        return search(parsed.providerId, input, signal, origin);
       });
       let body = JSON.stringify({ protocol: MANGA_SEARCH_ALL_PROTOCOL, result });
       if (new TextEncoder().encode(body).length > MANGA_SEARCH_ALL_RESULT_LIMIT) {

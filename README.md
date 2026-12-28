@@ -181,8 +181,12 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 |----------|------|--------|
 | `DATABASE_URL` | PostgreSQL 连接串 | `postgres://limitless:limitless@postgres:5432/limitless_search?sslmode=disable` |
 | `LIMITLESS_DB_PASSWORD` | Compose 共用的 PostgreSQL 密码。首次部署建议使用独立的随机十六进制值，旧库需先同步轮换数据库角色密码 | 兼容原配置 |
-| `PROXY` | Go 网盘搜索代理，后台非空配置优先 | 空 |
+| `PROXY` | Telegram 和使用共享客户端的搜索插件的代理。后台非空配置优先 | 空 |
+| `TELEGRAM_REQUEST_TIMEOUT_SECONDS` | Telegram 频道单次请求超时（1–60 秒） | 10 |
 | `MANGA_SITE_ORIGIN` | 反向代理后的站点公开来源，例如 `https://search.example.org`，不带路径和末尾斜杠 | 空 |
+| `MANGA_PROXY` | 漫画 HTTP(S) 代理。显式设为空可让漫画直连 | 继承 `PROXY` 中的 HTTP(S) 代理 |
+| `MANGA_NODE_URL`、`MANGA_NODE_KEY` | 可选的外部 HTTPS 漫画节点及其专用密钥。外接时一并配置 `MANGA_SITE_ORIGIN` | 内置回环节点，自动生成密钥 |
+| `LIMITLESS_WEB_BIND` | 宿主机 Web 端口绑定地址 | `0.0.0.0` |
 | `PORT` | Go 后端监听端口 | `8888` |
 | `WEB_PORT` | Next.js 前端监听端口 | `3200` |
 | `NEXT_PUBLIC_API_BASE` | 前端请求同容器 Go 后端的地址 | `http://127.0.0.1:8888` |
@@ -230,7 +234,9 @@ git pull
 
 ### 代理配置（可选）
 
-在「设置 → 核心运行参数 → 搜索代理地址」填写 HTTP、HTTPS 或 SOCKS5 地址，保存后重启主站。后台留空时使用 `PROXY`，两处均为空则直连。此项用于 Go 搜索客户端访问 Telegram 等来源，不会接管漫画、小说或各插件的独立网络请求。
+在「设置 → 核心运行参数 → 搜索代理地址」填写 HTTP、HTTPS 或 SOCKS5 地址，保存后重启主站。后台留空时使用 `PROXY`，两处均为空则直连。支持共用客户端的插件和 Telegram 会走此代理。配置 `MANGA_PROXY` 可单独控制漫画的代理。番茄正文和使用独立客户端的插件有各自的连接路径。
+
+默认编排会启动番茄正文服务和内置漫画节点，并启用 11 个漫画搜索来源。六个传统漫画来源提供目录和阅读接口，其余五个来源按所支持的语言提供搜索。管理员可在漫画搜索日志查看真实响应，也可查询 `GET /api/admin/manga/health` 查看最近 24 小时内每个来源的观察状态。健康检查不会主动重复访问来源。
 
 - 使用根目录完整版或轻量版 Compose 时，`127.0.0.1:7890`、`http://localhost:7890` 或 `socks5://[::1]:7890` 自动指向宿主机。省略协议时使用 HTTP。也可直接填写 `socks5://host.docker.internal:7890`。请根据实际协议和端口修改。
 - Linux 宿主机上的代理应监听容器可达的网桥地址，防火墙仅对受信任的容器网段放行。只监听回环地址时，桥接容器通常无法连接。请勿将代理端口开放到公网。

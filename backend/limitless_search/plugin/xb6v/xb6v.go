@@ -55,7 +55,6 @@ func NewXb6vPlugin() *Xb6vPlugin {
 	}
 	
 	// 设置主缓存键
-	p.BaseAsyncPlugin.SetMainCacheKey(p.Name())
 	
 	return p
 }
@@ -86,7 +85,7 @@ func (p *Xb6vPlugin) Search(keyword string, ext map[string]interface{}) ([]model
 
 // SearchWithResult 执行搜索并返回包含IsFinal标记的结果
 func (p *Xb6vPlugin) SearchWithResult(keyword string, ext map[string]interface{}) (model.PluginSearchResult, error) {
-	return p.AsyncSearchWithResult(keyword, p.searchImpl, p.MainCacheKey, ext)
+	return p.AsyncSearchWithResult(keyword, p.searchImpl, "", ext)
 }
 
 // setRequestHeaders 设置请求头

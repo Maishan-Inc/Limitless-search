@@ -16,4 +16,12 @@ downloads
 **/build
 **/.DS_Store
 **/*.log
+**/*.log.*
+**/test-results
+**/playwright-report
+**/blob-report
+**/coverage
+**/*.coverprofile
+**/coverage.out
+**/*.har
 .fulltext-source

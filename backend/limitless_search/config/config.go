@@ -33,8 +33,9 @@ type Config struct {
 	GCPercent      int  // GC触发阈值百分比
 	OptimizeMemory bool // 是否启用内存优化
 	// 插件相关配置
-	PluginTimeoutSeconds int           // 插件超时时间（秒）
-	PluginTimeout        time.Duration // 插件超时时间（Duration）
+	PluginTimeoutSeconds   int           // 插件超时时间（秒）
+	PluginTimeout          time.Duration // 插件超时时间（Duration）
+	TelegramRequestTimeout time.Duration // Telegram 频道请求超时时间
 	// 异步插件相关配置
 	AsyncPluginEnabled        bool          // 是否启用异步插件
 	EnabledPlugins            []string      // 启用的具体插件列表（空表示启用所有）
@@ -64,6 +65,7 @@ var AppConfig *Config
 func Init() {
 	proxyURL := getProxyURL()
 	pluginTimeoutSeconds := getPluginTimeout()
+	telegramRequestTimeout := getTelegramRequestTimeout()
 	asyncResponseTimeoutSeconds := getAsyncResponseTimeout()
 
 	AppConfig = &Config{
@@ -86,8 +88,9 @@ func Init() {
 		GCPercent:      getGCPercent(),
 		OptimizeMemory: getOptimizeMemory(),
 		// 插件相关配置
-		PluginTimeoutSeconds: pluginTimeoutSeconds,
-		PluginTimeout:        time.Duration(pluginTimeoutSeconds) * time.Second,
+		PluginTimeoutSeconds:   pluginTimeoutSeconds,
+		PluginTimeout:          time.Duration(pluginTimeoutSeconds) * time.Second,
+		TelegramRequestTimeout: time.Duration(telegramRequestTimeout) * time.Second,
 		// 异步插件相关配置
 		AsyncPluginEnabled:        getAsyncPluginEnabled(),
 		EnabledPlugins:            getEnabledPlugins(),
@@ -114,6 +117,19 @@ func Init() {
 	applyDatabaseSettings()
 	AppConfig.ProxyURL = resolveProxyURL(AppConfig.ProxyURL, os.Getenv("PROXY_HOST_GATEWAY"))
 	AppConfig.UseProxy = AppConfig.ProxyURL != ""
+}
+
+// getTelegramRequestTimeout reads TELEGRAM_REQUEST_TIMEOUT_SECONDS, defaulting to 10 seconds.
+func getTelegramRequestTimeout() int {
+	value := strings.TrimSpace(os.Getenv("TELEGRAM_REQUEST_TIMEOUT_SECONDS"))
+	if value == "" {
+		return 10
+	}
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds < 1 || seconds > 60 {
+		return 10
+	}
+	return seconds
 }
 
 // Only the combined Docker deployment opts in. Native processes keep localhost.
