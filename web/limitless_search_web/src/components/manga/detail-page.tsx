@@ -21,7 +21,7 @@ import { mangaBrowserRuntime, mangaOperation } from "@/lib/manga/browser-runtime
 import { compareCatalogCoverage } from "@/lib/manga/catalog-coverage";
 import { useLineCatalogs } from "./use-line-catalogs";
 import { chapterRangeIndex, chapterRanges, displayChapterSections } from "@/lib/manga/chapter-navigation";
-import { MangaRequestError, normalizeError } from "@/lib/manga/errors";
+import { isMangaGatewayError, MangaRequestError, normalizeError } from "@/lib/manga/errors";
 import { encodeItemId, mangaBookshelfHref, mangaDetailHref, mangaReaderHref, parseSearchContext, searchContextParams } from "@/lib/manga/routes";
 import { preserveMangaSearchDisplay } from "@/lib/manga/search-display";
 import { sourceSupportsOperation } from "@/lib/manga/sources";
@@ -31,7 +31,7 @@ import { mangaLineName } from "@/lib/manga/line-name";
 import { mangaWorkSnapshot, parseMangaWorkMembers, rememberMangaWork, unifiedMangaWorks, type MangaWorkMember } from "@/lib/manga/unified-work";
 import { displayMemberKey, prepareMangaSearchResults } from "@/lib/manga/search-view";
 import { useMangaSourceSettings } from "./source-settings";
-import { MangaCover, MangaLoading } from "./shared";
+import { MangaCover, MangaLoading, MangaFailure, MangaVerificationNotice } from "./shared";
 import { ReaderDialog } from "./reader/reader-dialog";
 import { ChapterRangeTabs } from "./chapter-ranges";
 
@@ -78,6 +78,8 @@ export function MangaDetailPage({ base, identity }: { base: string; identity: It
     if (bestHref && !interacted.current) router.replace(bestHref, { scroll: false });
   }, [bestHref, router]);
   const [detailError, setDetailError] = useState<MangaError>();
+  const gatewayError = [detailError, catalogError].find(isMangaGatewayError);
+  const showFailure = !!sourceSettings.challengeStatus || !!gatewayError;
   const [detailLoading, setDetailLoading] = useState(false);
   const [filter, setFilter] = useState(params.get("cf") ?? ""), [reverse, setReverse] = useState(params.get("cr") === "1");
   const [range, setRange] = useState<number>();
@@ -112,7 +114,7 @@ export function MangaDetailPage({ base, identity }: { base: string; identity: It
       } else if (!known) {
         const result = await runtime.client.searchSource(providerId, { keyword: titleHint || context.keyword || itemId, contentLanguage: context.contentLanguage, pagination: { kind: "page", page: 1 } }, controller.signal);
         const data = result.data?.items.find(candidate => candidate.itemId === itemId);
-        if (!data) throw new MangaRequestError(providerId, "detail", "UNAVAILABLE");
+        if (!data) throw new MangaRequestError(providerId, "detail", result.error?.code ?? "UNAVAILABLE");
         if (!controller.signal.aborted) setItem(data);
       }
     } catch (error) { if (!controller.signal.aborted) setDetailError(normalizeError(error, providerId, "detail")); }
@@ -174,7 +176,8 @@ export function MangaDetailPage({ base, identity }: { base: string; identity: It
 
   return <div className="manga-detail-page" onPointerDownCapture={() => { interacted.current = true; }} onKeyDownCapture={() => { interacted.current = true; }}>
     {detailLoading && !item && <MangaLoading shape="detail" label={ui.detail + " · " + ui.loading} />}
-    {detailError && !item && <p role="status" className="manga-muted">{copy.unavailable}</p>}
+    {sourceSettings.challengeStatus ? <MangaVerificationNotice /> : gatewayError && <MangaFailure error={gatewayError} />}
+    {!showFailure && detailError && !item && <p role="status" className="manga-muted">{copy.unavailable}</p>}
     {item && <article className="manga-detail" data-item-id={item.itemId}>
       <div className="manga-detail-mobile-heading"><h1>{title}</h1><span className="manga-detail-type">{ui.manga}</span></div>
       <MangaCover item={{ ...item, title, coverUrl }} /><div className="manga-detail-copy">
@@ -205,8 +208,8 @@ export function MangaDetailPage({ base, identity }: { base: string; identity: It
         })}</Select></label>}
       </div>
       {catalogLoading && <MangaLoading shape="catalog" label={ui.catalog + " · " + ui.loading} />}
-      {readable && !catalogLoading && !catalogError && !count && <p role="status" className="manga-muted">{copy.emptyCatalog}</p>}
-      {catalogError && <p role="status" className="manga-muted">{count ? ui.incomplete : ui.failed}</p>}
+      {readable && sourceSettings.loaded && !showFailure && !catalogLoading && !catalogError && !count && <p role="status" className="manga-muted">{copy.emptyCatalog}</p>}
+      {!showFailure && catalogError && <p role="status" className="manga-muted">{count ? ui.incomplete : ui.failed}</p>}
       {!!count && <>
         <div className="manga-catalog-tools"><label><span className="sr-only">{ui.chapterSearch}</span><input type="search" value={filter} placeholder={ui.chapterSearch} onChange={event => { setFilter(event.target.value); setRange(0); }} /></label><button type="button" className="manga-button" aria-pressed={reverse} onClick={() => { setReverse(!reverse); setRange(reverse ? 0 : Math.max(0, ranges.length - 1)); }}>{reverse ? ui.reverseOrder : copy.ascending}</button></div>
         <ChapterRangeTabs ranges={ranges} active={activeRange} select={setRange} reverse={reverse} />

@@ -192,8 +192,8 @@ function MangaReaderSession({ base, identity: initial, replaceChapter }: MangaRe
     <MangaSourceStatus id={identity.providerId} />
     {sourceEnabled && suspended && !error && <button className="manga-button" onClick={recoverSource}>{copy.reparse}</button>}
     {catalog && catalog.completeness !== "complete" && <p className="manga-muted">{copy.partialCatalog}</p>}
-    {detailError && <MangaFailure error={detailError} />}
-    {error && <><MangaFailure error={error} retry={canRetry || suspended ? () => suspended ? recoverSource() : void load(identity, !continued && resumeRequested) : undefined} retryAllowed={sourceEnabled && (error.retryable || ["SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE"].includes(error.code))} />{error.code === "INVALID_REQUEST" && <p>{copy.chapterUnknown}</p>}{!canRetry && <p className="manga-muted">{copy.retryLimit}</p>}</>}
+    {!sourceSettings.challengeStatus && detailError && error?.code !== "CLOUDFLARE_CHALLENGE" && <MangaFailure error={detailError} />}
+    {!sourceSettings.challengeStatus && error && <><MangaFailure error={error} retry={canRetry || suspended ? () => suspended ? recoverSource() : void load(identity, !continued && resumeRequested) : undefined} retryAllowed={sourceEnabled && (error.retryable || ["SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE"].includes(error.code))} />{error.code === "INVALID_REQUEST" && <p>{copy.chapterUnknown}</p>}{!canRetry && <p className="manga-muted">{copy.retryLimit}</p>}</>}
     {resumeProblem && <div role="status" className="manga-error"><p>{resumeProblem === "chapter_missing" ? local.chapterMissing : resumeProblem === "content_changed" ? local.contentChanged : resumeProblem === "missing" ? local.progressMissing : local.identityChanged}</p><Link href={detailHref} className="manga-button">{local.selectChapter}</Link></div>}
     {images && !images.length && <p role="status">{copy.emptyChapter}</p>}
     </div>

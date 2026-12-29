@@ -1,10 +1,11 @@
 import { createMangaSourceAdapters, createMangaNodeTransport, MangaSearchClient, SearchCache, MANGA_SOURCES, LEGACY_PROVIDER_IDS, normalizeError, chapterPageIssues, readImageBytes, createBrowserTransport, type ProviderId, type LegacyProviderId, type MangaItem, type MangaChapter, type PageRequest, MangaRequestError } from '../src/lib/manga';
 import { MANGA_NODE_ENDPOINT, MANGA_DOCUMENT_LIMIT, readBoundedJson } from '../src/lib/manga/node-protocol';
+import { isCloudflareChallenge } from '../src/lib/site-api';
 // Development evidence only: return the original response to the real adapter.
 const reports:unknown[]=[];
 const observedFetch:typeof fetch=async(input,init)=>{
  const response=await fetch(input,init);
- if(String(input)===MANGA_NODE_ENDPOINT){
+ if(String(input)===MANGA_NODE_ENDPOINT && !isCloudflareChallenge(response)){
   try{
    const payload=JSON.parse(String(init?.body)) as {providerId:ProviderId};
    const data=await readBoundedJson(response.clone(),MANGA_DOCUMENT_LIMIT*6+4096,init?.signal??undefined);

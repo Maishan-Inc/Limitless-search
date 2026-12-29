@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_SESSION_COOKIE, authenticateAdmin, getAdminUserCount } from "@/lib/admin-auth";
 import { verifyCaptchaToken } from "@/lib/captcha";
+import { readSiteWrite } from "@/lib/site-request";
 
 const cookieOptions = (expiresAt: string) => ({
   httpOnly: true,
@@ -11,25 +12,21 @@ const cookieOptions = (expiresAt: string) => ({
 });
 
 export async function POST(request: NextRequest) {
+  const body = await readSiteWrite(request, 16 * 1024);
+  if (!body.ok) return body.response;
   const adminUserCount = await getAdminUserCount();
   if (adminUserCount === 0) {
     return NextResponse.json({ message: "Admin setup required" }, { status: 409 });
   }
 
-  const payload = (await request.json()) as {
-    email?: string;
-    password?: string;
-    captchaToken?: string;
-  };
+  const { email: address, password, captchaToken } = body.data;
+  const email = typeof address === "string" ? address.trim() : "";
 
-  const email = payload.email?.trim() || "";
-  const password = payload.password || "";
-
-  if (!email || !password) {
+  if (!email || typeof password !== "string" || !password) {
     return NextResponse.json({ message: "Email and password are required" }, { status: 400 });
   }
 
-  const captcha = await verifyCaptchaToken(request, payload.captchaToken);
+  const captcha = await verifyCaptchaToken(request, typeof captchaToken === "string" ? captchaToken : undefined);
   if (!captcha.ok) {
     return NextResponse.json(
       { message: captcha.message, detail: "detail" in captcha ? captcha.detail : [] },
@@ -50,7 +47,9 @@ export async function POST(request: NextRequest) {
     response.cookies.set(ADMIN_SESSION_COOKIE, result.session.token, cookieOptions(result.session.expiresAt));
     return response;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Login failed";
-    return NextResponse.json({ message }, { status: 401 });
+    if (error instanceof Error && error.message === "Invalid email or password") {
+      return NextResponse.json({ message: "Invalid email or password" }, { status: 401 });
+    }
+    return NextResponse.json({ message: "Login unavailable" }, { status: 503 });
   }
 }

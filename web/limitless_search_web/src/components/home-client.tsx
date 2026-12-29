@@ -9,6 +9,7 @@ import { ContentSkeleton } from "./ui/content-skeleton";
 import { languageToLocale, useLanguage } from "@/lib/i18n";
 import { formatRegion, getPublicCopy } from "@/lib/public-i18n";
 import { PROJECT_REPOSITORY } from "@/lib/site-links";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 
 // --- Types ---
 
@@ -187,7 +188,7 @@ function normalizeResults(data: SearchResponse): SearchResult[] {
 // --- Main Component ---
 
 type ErrorModalState = {
-  key: "emptyQuery" | "verificationMissing" | "backendUnavailable" | "generic" | "missingCaptcha" | "captchaFailed" | "captchaRequired";
+  key: "emptyQuery" | "verificationMissing" | "backendUnavailable" | "generic" | "missingCaptcha" | "captchaFailed" | "captchaRequired" | "siteChallenge";
   provider?: string;
   details?: string;
 };
@@ -320,10 +321,10 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
       if (ticket) headers["X-Search-Ticket"] = ticket;
       const payload = { kw: keyword, res: "merge" };
       const started = performance.now();
-      const fetchResults = (poll?: number) => fetch("/api/search", {
-        method: "POST", mode: "same-origin", redirect: "error", headers,
+      const fetchResults = (poll?: number) => fetchSiteApi("/api/search", {
+        method: "POST", headers,
         body: JSON.stringify({ ...payload, ...(poll ? { poll } : {}) }),
-        cache: "no-store", signal: controller.signal,
+        signal: controller.signal,
       });
       const decodeResults = async (response: Response) => {
         const body = response.headers.get("content-type")?.includes("application/json") ? await response.json() : await response.text();
@@ -363,7 +364,10 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
           const count = update.total ?? normalizeResults(update).length;
           if (count || !totalCount) totalCount = display(update);
           if (totalCount) setLoading(false);
-        } catch { break; }
+        } catch (error) {
+          if (error instanceof CloudflareChallengeError) throw error;
+          break;
+        }
       }
 
       if (!controller.signal.aborted && !skipAi && AI_ENABLED) {
@@ -377,9 +381,9 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
       }
     } catch (err) {
       if (controller.signal.aborted) return;
+      if (err instanceof CloudflareChallengeError) { showErrorModal("siteChallenge"); return; }
       const rawMessage = err instanceof Error ? err.message : "";
       const translated = interpretErrorMessage(rawMessage);
-      console.error("Search failed", err);
       showErrorModal(translated, responseStatus ? `HTTP ${responseStatus}` : undefined);
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -394,9 +398,9 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
     }
 
     try {
-      const resp = await fetch("/api/ai-suggest", {
+      const resp = await fetchSiteApi("/api/ai-suggest", {
         signal,
-        method: "POST", mode: "same-origin", redirect: "error",
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(AI_REQUIRE_CAPTCHA && ticket ? { "X-Search-Ticket": ticket } : {}),
@@ -408,10 +412,7 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
         }),
       });
 
-      if (!resp.ok) {
-        const text = await resp.text();
-        throw new Error(text || t.search.suggest.failed);
-      }
+      if (!resp.ok) throw new Error(t.search.suggest.failed);
 
       const json = (await resp.json()) as { suggestion?: AiSuggestion };
       setAiSuggestion(json?.suggestion || null);
@@ -421,7 +422,7 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
       }
     } catch (err) {
       setShowAiModal(false);
-      if (!signal.aborted) console.error("Failed to request AI suggestion", err);
+      if (!signal.aborted && err instanceof CloudflareChallengeError) showErrorModal("siteChallenge");
     }
   };
 
@@ -514,14 +515,12 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
   React.useEffect(() => {
     const fetchClientInfo = async () => {
       try {
-        const resp = await fetch("/api/client-info", { cache: "no-store" });
+        const resp = await fetchSiteApi("/api/client-info");
         if (resp.ok) {
           const data = (await resp.json()) as ClientInfo;
           setClientInfo(data);
         }
-      } catch (err) {
-        console.error("Failed to fetch client info", err);
-      }
+      } catch { /* Client location is optional. */ }
     };
     fetchClientInfo();
   }, []);
@@ -711,7 +710,7 @@ export default function CloudResults({ ticket, runtimeConfig, keyword: query, on
                   </button>
                 </div>
                 <p className="text-base text-neutral-700 dark:text-neutral-200 leading-relaxed">
-                  {errorModal.key === "emptyQuery" ? t.search.emptyQuery : errorModal.key === "missingCaptcha" ? ui.missingCaptcha.replace("{provider}", errorModal.provider || "") : errorModal.key === "captchaFailed" || errorModal.key === "captchaRequired" ? ui[errorModal.key] : t.search.errors[errorModal.key]}
+                  {errorModal.key === "siteChallenge" ? siteChallengeText[language] : errorModal.key === "emptyQuery" ? t.search.emptyQuery : errorModal.key === "missingCaptcha" ? ui.missingCaptcha.replace("{provider}", errorModal.provider || "") : errorModal.key === "captchaFailed" || errorModal.key === "captchaRequired" ? ui[errorModal.key] : t.search.errors[errorModal.key]}
                 </p>
                 {errorModal.details && (
                   <div className="mt-4 text-sm text-neutral-600 dark:text-neutral-300">

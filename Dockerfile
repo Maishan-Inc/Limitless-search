@@ -1,11 +1,9 @@
-FROM node:20-alpine AS web-deps
+FROM node:24-alpine AS web-deps
 WORKDIR /web
 COPY web/limitless_search_web/package.json web/limitless_search_web/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --maxsockets=8
 
-FROM node:20-alpine AS web-builder
-WORKDIR /web
-COPY --from=web-deps /web/node_modules ./node_modules
+FROM web-deps AS web-builder
 COPY web/limitless_search_web/ ./
 
 ARG NEXT_PUBLIC_API_BASE=http://127.0.0.1:8888
@@ -17,11 +15,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN ./node_modules/.bin/esbuild src/lib/manga/node-entry.ts --bundle --platform=node --format=cjs --target=node20 --outfile=/manga-node.cjs \
     && npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS backend-builder
 RUN apk add --no-cache git ca-certificates tzdata
 WORKDIR /backend
 COPY backend/limitless_search/go.mod backend/limitless_search/go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download && go mod verify
 COPY backend/limitless_search/ ./
 
 ARG VERSION=dev
@@ -29,9 +27,9 @@ ARG BUILD_DATE=unknown
 ARG VCS_REF=unknown
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-s -w -extldflags '-static'" -o /out/pansou .
+RUN --mount=type=cache,target=/go/pkg/mod CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-s -w -extldflags '-static'" -o /out/pansou .
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
 

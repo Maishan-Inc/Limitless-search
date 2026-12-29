@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 import { Select } from "@/components/ui/select";
 
 import Link from "next/link";
@@ -35,7 +36,7 @@ import {
 import { languageToLocale, useLanguage } from "@/lib/i18n";
 
 type TabKey = "published" | "draft" | "versions" | "create";
-type Feedback = { tone: "success" | "error"; key: keyof AdminRankingCopy };
+type Feedback = { tone: "success" | "error"; key: keyof AdminRankingCopy | "challenge" };
 type EditableItem = {
   id: string;
   versionId?: string;
@@ -76,11 +77,11 @@ class RankingRequestError extends Error {
 }
 
 async function requestJson(
-  url: string,
+  url: `/api/admin/rankings/${string}`,
   method: string,
   payload: object,
 ): Promise<ApiResult> {
-  const response = await fetch(url, {
+  const response = await fetchSiteApi(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -196,7 +197,7 @@ export function AdminRankingsManager({
       setFeedback({ tone: "success", key });
       startTransition(() => router.refresh());
     } catch (error) {
-      setFeedback({ tone: "error", key: errorKey(error) });
+      setFeedback({ tone: "error", key: error instanceof CloudflareChallengeError ? "challenge" : errorKey(error) });
     } finally {
       setBusyAction(null);
     }
@@ -365,7 +366,7 @@ export function AdminRankingsManager({
       role={feedback.tone === "error" ? "alert" : "status"}
       className={`rounded-xl border px-4 py-3 text-sm ${feedback.tone === "error" ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300" : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"}`}
     >
-      {t[feedback.key]}
+      {feedback.key === "challenge" ? siteChallengeText[language] : t[feedback.key]}
     </div>
   );
 

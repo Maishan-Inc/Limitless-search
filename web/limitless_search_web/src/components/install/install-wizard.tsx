@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi } from "@/lib/site-api";
 import { LanguageSelect } from "@/components/language-select";
 import { SiteLogo } from "@/components/site-logo";
 import "./install-wizard.css";
@@ -376,7 +377,7 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
 
     setLoading(true);
     try {
-      const response = await fetch("/api/admin/setup", {
+      const response = await fetchSiteApi("/api/admin/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password, confirmPassword, adminPath, licenseAccepted: accepted }),
@@ -387,8 +388,8 @@ export function InstallWizard({ initialLanguage }: InstallWizardProps) {
         return;
       }
       window.location.href = (json.adminPath || adminPath) + "/dashboard";
-    } catch {
-      setError({ server: "network" });
+    } catch (error) {
+      setError({ server: error instanceof CloudflareChallengeError ? "challenge" : "network" });
     } finally {
       setLoading(false);
     }

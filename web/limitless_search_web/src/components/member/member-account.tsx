@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 
 import { SiteLogo } from "@/components/site-logo";
 import Link from "next/link";
@@ -16,8 +17,8 @@ export function MemberAccount({ user }: { user: SiteUser }) {
   async function logout() {
     if (busy) return;
     setBusy(true); setError("");
-    try { const response = await fetch("/api/auth/logout", { method: "POST" }); if (!response.ok) throw new Error(); window.location.assign("/"); }
-    catch { setBusy(false); setError(copy.network); }
+    try { const response = await fetchSiteApi("/api/auth/logout", { method: "POST" }); if (!response.ok) throw new Error(); window.location.assign("/"); }
+    catch (error) { setBusy(false); setError(error instanceof CloudflareChallengeError ? siteChallengeText[language] : copy.network); }
   }
   const rows = [[copy.username, user.username], [copy.nickname, user.nickname || copy.unavailableField], [copy.email, user.email || copy.unavailableField], [copy.upstreamGroup, user.upstreamGroup || copy.unavailableField], [copy.upstreamLevel, user.upstreamLevel === null ? copy.unavailableField : `Lv. ${user.upstreamLevel}`], [copy.source, user.issuer]];
   return <div className="min-h-screen bg-[#fafafa] text-neutral-900 dark:bg-[#0b0b0b] dark:text-neutral-100"><header className="flex min-h-20 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 dark:border-neutral-800 dark:bg-neutral-950 sm:px-10"><Link href="/" className="shrink-0 text-base sm:text-lg"><SiteLogo /></Link><LanguageSelect compact /></header>

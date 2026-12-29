@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
 import { getAdminPath, settingDefinitions, updateSettingValues, validateAdminPath, type SettingValue } from "@/lib/app-settings";
 import { MANGA_SOURCE_SETTING_KEY, parseMangaSourceSettings } from "@/lib/manga/source-settings";
-import { readBoundedJson } from "@/lib/manga/node-protocol";
-import { mangaAdminSameOrigin } from "@/lib/manga/admin-origin";
+import { readSiteWrite } from "@/lib/site-request";
 import { MANGA_LOG_RETENTION_KEY, validMangaLogRetention } from "@/lib/manga/search-log-settings";
 import { validNovelSettingValues } from "@/lib/novels/settings";
 
@@ -13,11 +12,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  let payload: unknown;
-  try { payload = await readBoundedJson(new Response(request.body), 64 * 1024, request.signal); }
-  catch { return NextResponse.json({ message: "Invalid settings payload" }, { status: 400 }); }
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ message: "Invalid settings payload" }, { status: 400 });
-  const values = (payload as { values?: Record<string, SettingValue> }).values;
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const values = body.data.values as Record<string, SettingValue> | undefined;
   if (!values || typeof values !== "object" || Array.isArray(values)) {
     return NextResponse.json({ message: "Invalid settings payload" }, { status: 400 });
   }
@@ -25,17 +22,14 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ message: "Use the third-party sign-in settings page" }, { status: 400 });
   }
   if (Object.keys(values).some(key => key.startsWith("novel."))) {
-    if (!mangaAdminSameOrigin(request, process.env.MANGA_SITE_ORIGIN)) return NextResponse.json({ message: "novel_origin_rejected" }, { status: 403 });
     if (!validNovelSettingValues(values)) return NextResponse.json({ message: "invalid_novel_settings" }, { status: 400 });
   }
   if (MANGA_SOURCE_SETTING_KEY in values) {
-    if (!mangaAdminSameOrigin(request, process.env.MANGA_SITE_ORIGIN)) return NextResponse.json({ message: "manga_origin_rejected" }, { status: 403 });
     const parsed = parseMangaSourceSettings(values[MANGA_SOURCE_SETTING_KEY]);
     if (!parsed) return NextResponse.json({ message: "invalid_manga_sources" }, { status: 400 });
     values[MANGA_SOURCE_SETTING_KEY] = { ...parsed };
   }
   if (MANGA_LOG_RETENTION_KEY in values) {
-    if (!mangaAdminSameOrigin(request, process.env.MANGA_SITE_ORIGIN)) return NextResponse.json({ message: "manga_origin_rejected" }, { status: 403 });
     if (!validMangaLogRetention(values[MANGA_LOG_RETENTION_KEY])) return NextResponse.json({ message: "invalid_manga_log_retention" }, { status: 400 });
   }
 

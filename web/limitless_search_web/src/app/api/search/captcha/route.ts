@@ -1,12 +1,10 @@
-import { readBoundedJson } from "@/lib/manga/node-protocol";
+import { readSiteWrite } from "@/lib/site-request";
 import { captchaError, issueSearchTicket } from "@/lib/search-captcha";
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") return captchaError();
-  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return new Response(null, { status: 415 });
-  const body = await readBoundedJson(new Response(request.body), 16_384, request.signal).catch(() => null);
-  if (!body || typeof body !== "object") return captchaError();
-  const { type, keyword, token } = body as Record<string, unknown>;
+  const body = await readSiteWrite(request, 16_384);
+  if (!body.ok) return body.response;
+  const { type, keyword, token } = body.data;
   if ((type !== "cloud" && type !== "manga" && type !== "novel") || typeof keyword !== "string" || !keyword.trim()
     || keyword.length > 2048 || typeof token !== "string" || !token) return captchaError();
   try {

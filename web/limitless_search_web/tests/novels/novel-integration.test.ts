@@ -9,6 +9,7 @@ import { getAllSettings, seedDefaultSettings, updateSettingValues } from "../../
 import { listNovelRequestLogs } from "../../src/lib/novel-request-logs";
 import { GET } from "../../src/app/api/novels/[operation]/route";
 import { createEpub } from "../../src/lib/novels/epub";
+import { CloudflareChallengeError } from "../../src/lib/site-api";
 import { NOVEL_SETTING_KEYS as keys } from "../../src/lib/novels/settings";
 import { getNovelServerConfig } from "../../src/lib/novels/settings-server";
 import type { Novel, NovelChapter } from "../../src/lib/novels/types";
@@ -16,6 +17,26 @@ import type { Novel, NovelChapter } from "../../src/lib/novels/types";
 const controlURL = process.env.NOVEL_TEST_DATABASE_URL;
 const book = "7205966785126861880", chapter = "7712945776380363326";
 const title = "第1章 接入测试";
+
+test("EPUB stops on a site challenge instead of silently skipping a chapter or packing HTML as a font", async t => {
+  const entries = [chapter, "2"].map(id => ({ id, title, volume: "", available: true, excerptOnly: false }));
+  const novel = { id: book, title, author: "", cover: "", description: "", chapters: entries };
+  let status = 403;
+  const fetch = t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+    assert.equal(init.credentials, "same-origin");
+    if (input.startsWith("/api/novels/chapter") && status === 200) {
+      return Response.json({ id: chapter, title, font: "fixture", paragraphs: [title], excerpt: false });
+    }
+    return new Response("<html>verification</html>", { status, headers: { "cf-mitigated": "challenge" } });
+  });
+  const download = () => createEpub(novel, entries, new AbortController().signal, () => assert.fail("Unexpected progress"));
+  await assert.rejects(download, CloudflareChallengeError);
+  assert.equal(fetch.mock.callCount(), 1);
+  status = 200;
+  await assert.rejects(download, CloudflareChallengeError);
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
 const state = (value: unknown) => `<script>window.__INITIAL_STATE__ = ${JSON.stringify(value)};\n</script>`;
 
 test("novel channel settings, permissions, reading and EPUB use the same persisted service", { skip: !controlURL, timeout: 60000 }, async t => {

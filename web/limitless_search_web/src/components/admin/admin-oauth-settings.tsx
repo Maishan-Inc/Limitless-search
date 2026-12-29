@@ -1,4 +1,5 @@
 "use client";
+import { fetchSiteApi } from "@/lib/site-api";
 
 import { useState, type FormEvent } from "react";
 import { Check, Copy, ExternalLink, Fingerprint, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -37,7 +38,7 @@ export function AdminOAuthSettings({ configuration }: { configuration: Configura
     if (busy) return;
     setBusy(true); setError(""); setSaved(false);
     try {
-      const response = await fetch("/api/admin/oauth", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
+      const response = await fetchSiteApi("/api/admin/oauth", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "network");
       setSettings(result.settings); setSecretConfigured(result.secretConfigured); setSaved(true);
@@ -49,7 +50,7 @@ export function AdminOAuthSettings({ configuration }: { configuration: Configura
     if (checking) return;
     setChecking(true); setError(""); setEndpoints(null);
     try {
-      const response = await fetch("/api/admin/oauth/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ issuer: settings.issuer }) });
+      const response = await fetchSiteApi("/api/admin/oauth/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ issuer: settings.issuer }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "network");
       setEndpoints(result.discovery);

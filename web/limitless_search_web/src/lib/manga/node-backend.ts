@@ -58,6 +58,7 @@ export function createMangaNodeBackend(outbound: typeof fetch) {
         body,
         headers,
         signal,
+        credentials: "omit",
         redirect: "manual",
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -152,6 +153,7 @@ export function createMangaNodeBackend(outbound: typeof fetch) {
       const response = await outbound(target.href, {
         method: "GET",
         headers,
+        credentials: "omit",
         redirect: "manual",
         signal,
       });

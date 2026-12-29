@@ -12,6 +12,7 @@ import { LANGUAGE_CODES } from "@/lib/locale";
 import { mangaContentLanguageName } from "@/lib/manga-language-i18n";
 import { mangaBookshelfHref } from "@/lib/manga/routes";
 import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
+import { siteChallengeText } from "@/lib/site-api";
 import { novelCopy } from "@/lib/novels/copy";
 import { siteCopy } from "@/lib/site-i18n";
 import { PROJECT_ISSUES, PROJECT_NEW_ISSUE } from "@/lib/site-links";
@@ -83,7 +84,7 @@ export function HomeShowcase({ mangaPath, onChoose }: { mangaPath: string; onCho
             <summary><Languages size={15} aria-hidden="true" />{copy.supportedLanguages}<ChevronDown size={14} aria-hidden="true" /></summary>
             {!settings.loaded ? <p role="status">{t.search.loading}</p> : languages.length
               ? <ul>{languages.map(code => <li key={code}>{mangaContentLanguageName(code, language)}</li>)}</ul>
-              : <p>{mangaUnifiedCopy[language].unavailable}</p>}
+              : <p>{settings.challengeStatus ? siteChallengeText[language] : mangaUnifiedCopy[language].unavailable}</p>}
           </details>
         </SearchCard>
         <SearchCard type="novel" title={feature.novelTitle} description={feature.novelText} onChoose={onChoose}>

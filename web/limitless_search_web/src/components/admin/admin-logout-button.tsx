@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 
 import { useState } from "react";
 import { Loader2, LogOut } from "lucide-react";
@@ -13,16 +14,16 @@ export function AdminLogoutButton({
   const { language } = useLanguage();
   const copy = getAdminCopy(language);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"challenge" | "logout">();
   const handleLogout = async () => {
     setBusy(true);
-    setFailed(false);
+    setFailed(undefined);
     try {
-      const response = await fetch("/api/admin/logout", { method: "POST" });
+      const response = await fetchSiteApi("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw new Error("logout");
       window.location.href = adminBasePath;
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error instanceof CloudflareChallengeError ? "challenge" : "logout");
       setBusy(false);
     }
   };
@@ -46,7 +47,7 @@ export function AdminLogoutButton({
           role="alert"
           className="mt-2 px-3 text-xs text-red-600 dark:text-red-400"
         >
-          {copy.logoutError}
+          {failed === "challenge" ? siteChallengeText[language] : copy.logoutError}
         </p>
       )}
     </div>

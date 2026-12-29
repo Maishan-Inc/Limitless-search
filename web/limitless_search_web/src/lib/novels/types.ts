@@ -27,10 +27,10 @@ export interface NovelChapter {
   excerpt: boolean;
 }
 
-export function chapterUrl(book: string, id: string) {
+export function chapterUrl(book: string, id: string): `/api/novels/chapter?${string}` {
   return `/api/novels/chapter?book=${encodeURIComponent(book)}&id=${encodeURIComponent(id)}`;
 }
 
-export function fontUrl(id: string) {
+export function fontUrl(id: string): `/api/novels/font?${string}` {
   return `/api/novels/font?id=${encodeURIComponent(id)}`;
 }

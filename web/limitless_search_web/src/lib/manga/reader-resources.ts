@@ -33,13 +33,15 @@ export class ReaderResources {
   private attempts = new Map<number, number>();
   private suppressed = new Set<number>();
   private failures = new Map<number, PageResource>();
+  private verification?: PageResource;
   private disposed = false;
   private bytes = 0;
   private concurrency = 1;
   private retryTimers = new Set<ReturnType<typeof setTimeout>>();
   private retryPending = new Set<number>();
   constructor(private readonly images: readonly MangaImage[], private readonly loader: PageLoader, private readonly changed: () => void) {}
-  get(page: number) { return this.entries.get(page); }
+  get(page: number) { return this.entries.get(page) ?? (this.verification && this.desired.includes(page) ? this.verification : undefined); }
+  get needsVerification() { return !!this.verification; }
   indices() { return [...this.entries.keys()]; }
   stats() { return { entries: this.entries.size, active: this.jobs.size, bytes: this.bytes, urls: [...this.entries.values()].filter(e => e.page).length, disposed: this.disposed, concurrency: this.concurrency }; }
   setWindow(pages: readonly number[], current: number, columns: ReaderColumns = 1) {
@@ -61,7 +63,7 @@ export class ReaderResources {
   }
   retry(index: number) {
     const error = this.entries.get(index)?.error;
-    if (this.disposed || !error?.retryable || (this.attempts.get(index) ?? 0) >= 1 + READER_LIMITS.retries || this.jobs.has(index) || this.retryPending.has(index)) return;
+    if (this.disposed || this.verification || !error?.retryable || (this.attempts.get(index) ?? 0) >= 1 + READER_LIMITS.retries || this.jobs.has(index) || this.retryPending.has(index)) return;
     this.retryPending.add(index);
     const timer = setTimeout(() => { this.retryTimers.delete(timer); this.retryPending.delete(index); if (this.disposed || !this.desired.includes(index) || (this.attempts.get(index) ?? 0) >= 1 + READER_LIMITS.retries) return; this.failures.delete(index); this.remove(index); this.pump(); }, Math.min(60_000, Math.max(0, error.retryAfterMs ?? 0)));
     this.retryTimers.add(timer);
@@ -70,7 +72,7 @@ export class ReaderResources {
     const entry = this.entries.get(index); if (entry?.page) { this.loader.revoke(entry.page.url); this.bytes -= entry.page.bytes; } this.entries.delete(index);
   }
   private pump() {
-    if (this.disposed) return;
+    if (this.disposed || this.verification) return;
     for (const index of this.desired) {
       if (this.jobs.size >= this.concurrency) break;
       if (!this.entries.has(index) && this.failures.has(index)) { this.entries.set(index, this.failures.get(index)!); this.changed(); }
@@ -107,6 +109,11 @@ export class ReaderResources {
     } catch (error) {
       if (!this.disposed && this.desired.includes(index) && (!job.signal.aborted || job.signal.reason instanceof MangaRequestError)) {
         const failure: PageResource = { state: "failed", attempts, error: normalizeError(job.signal.aborted ? job.signal.reason : error, image.providerId, "imageBytes") };
+        if (failure.error?.code === "CLOUDFLARE_CHALLENGE") {
+          // Retain decoded pages, but stop queued and in-flight prefetch until a document reload.
+          this.verification = failure;
+          for (const other of this.jobs.values()) if (other !== job) other.abort();
+        }
         this.entries.set(index, failure); this.failures.set(index, failure);
       } else { this.remove(index); this.attempts.set(index, attempts - 1); }
     } finally {

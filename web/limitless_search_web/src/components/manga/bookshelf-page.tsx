@@ -17,7 +17,7 @@ import { mangaDetailHref, mangaReaderHref } from "@/lib/manga/routes";
 import type { MangaError } from "@/lib/manga/types";
 import { mangaLineName } from "@/lib/manga/line-name";
 import { MangaSourceStatus, useMangaSourceSettings } from "./source-settings";
-import { MangaCover, MangaFailure, MangaLoading } from "./shared";
+import { MangaCover, MangaFailure, MangaLoading, MangaVerificationNotice } from "./shared";
 import { MangaClearDialog, MangaLocalWarning, useMangaLocalData, useMangaLocalNotice } from "./local-data";
 
 function BookshelfCard({ record, progress, base, remove }: { record: BookshelfRecord; progress?: ReadingProgress; base: string; remove: () => void }) {
@@ -62,12 +62,12 @@ function BookshelfCard({ record, progress, base, remove }: { record: BookshelfRe
   return <article ref={element} id={cardElementId(record.item)} className="manga-shelf-card" data-provider-id={record.item.providerId} data-item-id={record.item.itemId} data-source-id={record.item.sourceId} data-shelf-state={state}>
     <Link href={detailHref} prefetch={false} onClick={remember} aria-label={`${record.item.title} · ${ui.detail}`}><MangaCover item={record.item} /></Link>
     <div className="manga-shelf-copy"><span className="manga-eyebrow">{mangaLineName(record.item.providerId, sourceSettings.global.sources, language)}</span><h2><Link href={detailHref} prefetch={false} onClick={remember}>{record.item.title}</Link></h2>
-      <MangaSourceStatus id={record.item.providerId} />
+      {!sourceSettings.challengeStatus && <MangaSourceStatus id={record.item.providerId} />}
       {state === "checking" && <MangaLoading label={copy.checking} />}{state === "unverified" && <p className="manga-muted">{copy.unverified}</p>}
       {state === "no_progress" && <p className="manga-muted">{copy.noProgress}</p>}
       {resume?.state === "valid" && current?.result?.state === "ready" && <p className="manga-shelf-progress" data-progress-page={resume.page} data-progress-offset={resume.offset} data-progress-chapter={progress?.chapterId}>{mangaText(copy.lastRead, { chapter: current.result.chapter?.title ?? progress!.chapterId, page: new Intl.NumberFormat(language).format(resume.page + 1), total: new Intl.NumberFormat(language).format(progress!.pageCount) })}</p>}
       {state === "chapter_missing" && <p role="status" className="manga-error">{copy.chapterMissing}</p>}{state === "identity_changed" && <p role="status" className="manga-error">{copy.identityChanged}</p>}{state === "content_changed" && <p role="status" className="manga-error">{copy.contentChanged}</p>}
-      {current?.error && <><MangaFailure error={current.error} retry={() => setAttempt(n => n + 1)} retryAllowed={sourceEnabled && (current.error.retryable || ["SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE"].includes(current.error.code))} />{[404, 410].includes(current.error.httpStatus ?? 0) || current.error.code === "INVALID_REQUEST" ? <p>{copy.workUnavailable}</p> : null}</>}
+      {!sourceSettings.challengeStatus && current?.error && <><MangaFailure error={current.error} retry={() => setAttempt(n => n + 1)} retryAllowed={sourceEnabled && (current.error.retryable || ["SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE"].includes(current.error.code))} />{[404, 410].includes(current.error.httpStatus ?? 0) || current.error.code === "INVALID_REQUEST" ? <p>{copy.workUnavailable}</p> : null}</>}
       <div className="manga-detail-actions"><Link href={detailHref} prefetch={false} className="manga-button" onClick={remember}>{["chapter_missing", "identity_changed", "content_changed"].includes(state ?? "") ? copy.selectChapter : ui.detail}</Link>
         {sourceEnabled && resume?.state === "valid" && progress && <Link href={mangaReaderHref(base, { ...progress, sourceId: record.item.sourceId }, `${context}&resume=1`)} prefetch={false} scroll={false} className="manga-button manga-primary" onClick={remember}>{mangaReaderCopy[language].resume}</Link>}
         <button type="button" className="manga-button" aria-label={`${copy.unfavorite} · ${record.item.title}`} onClick={remove}>{copy.unfavorite}</button>
@@ -78,6 +78,7 @@ function BookshelfCard({ record, progress, base, remove }: { record: BookshelfRe
 
 export function MangaBookshelfPage({ base }: { base: string }) {
   const { language } = useLanguage(), copy = mangaLibraryCopy[language];
+  const { challengeStatus } = useMangaSourceSettings();
   const { bookshelf, progress, initialized, mutate } = useMangaLocalData();
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false);
   const notice = useMangaLocalNotice();
@@ -104,6 +105,7 @@ export function MangaBookshelfPage({ base }: { base: string }) {
     <Link href={mangaHomeHref(`lang=${language}`)} className="manga-back"><ArrowLeft aria-hidden="true" size={18} />{copy.goSearch}</Link>
     <header className="manga-page-heading"><div className="manga-section-heading"><h1 id="manga-bookshelf-heading" tabIndex={-1}>{copy.bookshelf}</h1><button type="button" className="manga-button" disabled={!initialized || (!bookshelf.records.length && bookshelf.status === "ready")} aria-haspopup="dialog" onClick={() => setConfirm(true)}>{copy.clearShelf}</button></div><p>{copy.local}</p><p>{mangaText(copy.shelfLimit, { n: LIBRARY_LIMITS.shelf }, language)}</p></header>
     <MangaLocalWarning view={bookshelf} clean={() => void clean()} />
+    {!!challengeStatus && !!bookshelf.records.length && <MangaVerificationNotice />}
     {!initialized && <MangaLoading />}{initialized && !bookshelf.records.length && <div className="manga-shelf-empty"><p role="status">{copy.shelfEmpty}</p><Link href={mangaHomeHref(`lang=${language}`)} className="manga-button manga-primary">{copy.goSearch}</Link></div>}
     <div className="manga-shelf-grid">{bookshelf.records.map(record => <BookshelfCard key={localItemKey(record.item)} record={record} progress={progress.find(p => localItemKey(p) === localItemKey(record.item))} base={base} remove={() => void remove(record)} />)}</div>
     <p role="status" className="manga-muted">{notice.message}</p>

@@ -1,10 +1,15 @@
 import type { ErrorCode, MangaError, Operation, ProviderId, RequestState } from "./types";
+import { siteChallengeText, siteOriginText } from "../site-api";
 
 const messages: Record<ErrorCode, string> = {
   TIMEOUT: "该来源响应超时，请稍后重试。",
   CANCELLED: "请求已取消。",
   RATE_LIMITED: "该来源请求过于频繁，请稍后重试。",
   ACCESS_FAILED: "浏览器未能读取该来源。可能与网络或跨域许可有关。",
+  CLOUDFLARE_CHALLENGE: siteChallengeText.zh,
+  SITE_ORIGIN_REJECTED: siteOriginText.zh,
+  SEARCH_CAPTCHA_FAILED: "搜索验证失败或已过期，请重新提交搜索并完成验证。",
+  SEARCH_CAPTCHA_UNAVAILABLE: "搜索验证服务暂时不可用，请稍后再试。",
   HTTP_ERROR: "该来源返回了访问错误。",
   PARSE_FAILED: "来源返回的内容无法解析，请稍后重试或打开源站查看。",
   UNAVAILABLE: "该来源暂不支持此操作。",
@@ -27,8 +32,21 @@ const messages: Record<ErrorCode, string> = {
   CONTENT_LANGUAGE_UNSUPPORTED: "该来源不支持所选漫画内容语言。",
 };
 
+const nonRetryable = new Set<ErrorCode>([
+  "CANCELLED", "CLOUDFLARE_CHALLENGE", "SITE_ORIGIN_REJECTED", "SEARCH_CAPTCHA_FAILED", "SEARCH_CAPTCHA_UNAVAILABLE",
+  "IMAGE_TOO_LARGE", "UNCONFIGURED", "UNAVAILABLE", "SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE",
+  "INVALID_REQUEST", "INVALID_KEYWORD_LENGTH", "SEARCH_MATCH_UNVERIFIED", "NODE_UNCONFIGURED", "NODE_UNAUTHORIZED",
+  "PROTOCOL_MISMATCH", "GEOIP_BLOCKING", "CONTENT_LANGUAGE_UNSUPPORTED", "UPSTREAM_UNAUTHORIZED",
+]);
+
+/** These errors affect the submission, independently of the selected source. */
+export function isMangaGatewayError(error?: MangaError) {
+  return error?.code === "CLOUDFLARE_CHALLENGE" || error?.code === "SITE_ORIGIN_REJECTED"
+    || error?.code === "SEARCH_CAPTCHA_FAILED" || error?.code === "SEARCH_CAPTCHA_UNAVAILABLE";
+}
+
 export function mangaError(providerId: ProviderId, operation: Operation, code: ErrorCode, details: { httpStatus?: number; retryAfterMs?: number } = {}): MangaError {
-  return { providerId, operation, code, message: messages[code], retryable: !["CANCELLED", "IMAGE_TOO_LARGE", "UNCONFIGURED", "UNAVAILABLE", "SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE", "INVALID_REQUEST", "INVALID_KEYWORD_LENGTH", "SEARCH_MATCH_UNVERIFIED", "NODE_UNCONFIGURED", "NODE_UNAUTHORIZED", "PROTOCOL_MISMATCH", "GEOIP_BLOCKING", "CONTENT_LANGUAGE_UNSUPPORTED", "UPSTREAM_UNAUTHORIZED"].includes(code), ...details };
+  return { providerId, operation, code, message: messages[code], retryable: !nonRetryable.has(code), ...details };
 }
 
 /** Only our own errors can supply diagnostic fields. Never show thrown messages/stacks/URLs. */

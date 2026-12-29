@@ -211,7 +211,7 @@ test("browser transport and client distinguish empty, network, parsing, maintena
   for (const entry of cases) {
     const gateway = createRestrictedMangaSearchGateway({ outbound: async () => entry.response() });
     const transport = createRestrictedMangaSearchTransport(async (target, init) => {
-      assert.equal(String(target), "/api/manga/search"); assert.equal(init?.mode, "same-origin"); assert.equal(init?.credentials, "omit"); assert.equal(init?.redirect, "error"); assert.equal(new Headers(init?.headers).has("Authorization"), false);
+      assert.equal(String(target), "/api/manga/search"); assert.equal(init?.mode, "same-origin"); assert.equal(init?.credentials, "same-origin"); assert.equal(init?.redirect, "error"); assert.equal(new Headers(init?.headers).has("Authorization"), false);
       return gateway(browserRequest(JSON.parse(String(init?.body))));
     });
     const client = new MangaSearchClient({ adapters: createSearchOnlyMangaAdapters(transport) });

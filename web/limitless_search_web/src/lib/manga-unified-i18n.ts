@@ -1,6 +1,8 @@
 import type { Language } from "./locale";
 
 const messages = {
+  captchaFailed: ["搜索验证失败或已过期，请重新提交搜索并完成验证。", "搜尋驗證失敗或已過期，請重新搜尋並完成驗證。", "Verification failed or expired. Submit the search again and complete verification.", "検索の認証に失敗したか、有効期限が切れました。もう一度検索して認証してください。", "Проверка не пройдена или устарела. Повторите поиск и пройдите проверку.", "La vérification a échoué ou a expiré. Relancez la recherche et validez la vérification."],
+  captchaUnavailable: ["搜索验证服务暂时不可用，请稍后再试。", "搜尋驗證服務暫時無法使用，請稍後再試。", "Search verification is temporarily unavailable. Try again later.", "検索の認証サービスを利用できません。しばらくしてからお試しください。", "Проверка поискового запроса временно недоступна. Повторите попытку позже.", "La vérification de la recherche est temporairement indisponible. Réessayez plus tard."],
   ascending: ["正序", "正序", "Ascending", "昇順", "По возрастанию", "Ordre croissant"],
   line: ["线路 {n}", "線路 {n}", "Route {n}", "ルート {n}", "Канал {n}", "Canal {n}"],
   lines: ["选择线路", "選擇線路", "Choose a route", "ルートを選択", "Выбрать канал", "Choisir un canal"],

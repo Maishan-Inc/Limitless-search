@@ -104,7 +104,7 @@ export default function UnifiedHomeClient({ mangaPath, novelPath, runtimeConfig 
     submitDisabled={draft.type === "novel" && (novelUnavailable || config.status === "error" || draft.keyword.trim().length > 200)}
     invalid={!!validation} descriptionId={feedback || draft.type === "novel" && config.status === "error" ? "home-feedback" : undefined}>
     {feedback && <p className="home-form-feedback" id="home-feedback" role="status">{feedback}</p>}
-    {draft.type === "novel" && config.status === "error" && <p className="home-form-feedback" id="home-feedback" role="alert">{novel.error} <button type="button" onClick={config.retry}>{novel.retry}</button></p>}
+    {draft.type === "novel" && config.status === "error" && <p className="home-form-feedback" id="home-feedback" role="alert">{config.errorMessage} <button type="button" onClick={config.retry}>{novel.retry}</button></p>}
   </HomeSearchForm>;
 
   return <div className="search-home" data-search-phase={phase}>

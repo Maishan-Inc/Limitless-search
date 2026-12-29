@@ -34,6 +34,8 @@ export function createMangaOutbound(proxy?: URL): typeof fetch {
     const signal = init.signal ?? AbortSignal.timeout(12_000);
     signal.throwIfAborted();
     const headers = new Headers(init.headers);
+    // node:https has no Fetch credentials mode. Keep site and gateway credentials off source requests.
+    for (const name of ["cookie", "authorization", "proxy-authorization", "x-search-ticket", "x-captcha-token"]) headers.delete(name);
     headers.set("Accept-Encoding", "identity");
     if (init.body !== undefined && init.body !== null) {
       if (typeof init.body !== "string") throw new Error("Invalid manga request body");

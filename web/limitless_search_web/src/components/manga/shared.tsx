@@ -6,6 +6,8 @@ import Link from "next/link";
 import { BookOpen, LoaderCircle } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { mangaCopy, mangaErrorText } from "@/lib/manga-i18n";
+import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
+import { siteChallengeText } from "@/lib/site-api";
 import { mangaCountText } from "@/lib/manga-count-i18n";
 import { mangaResultsCopy } from "@/lib/manga-results-i18n";
 import { mangaContentLanguageName } from "@/lib/manga-language-i18n";
@@ -27,6 +29,14 @@ export function ReaderSpinner({ centered = false }: { centered?: boolean }) {
   </span>;
 }
 
+export function MangaVerificationNotice() {
+  const { language } = useLanguage();
+  return <div role="alert" className="manga-error" data-error-code="CLOUDFLARE_CHALLENGE">
+    <p>{siteChallengeText[language]}</p>
+    <button type="button" className="manga-button" onClick={() => window.location.reload()}>{mangaUnifiedCopy[language].refresh}</button>
+  </div>;
+}
+
 export function MangaFailure({ error, retry, retryAllowed = error.retryable }: { error: MangaError; retry?: () => void; retryAllowed?: boolean }) {
   const { language } = useLanguage();
   const ui = mangaCopy[language];
@@ -39,6 +49,7 @@ export function MangaFailure({ error, retry, retryAllowed = error.retryable }: {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [error.code, error.retryAfterMs]);
+  if (error.code === "CLOUDFLARE_CHALLENGE") return <MangaVerificationNotice />;
   return <div role="status" className="manga-error" data-error-code={error.code} data-http-status={error.httpStatus}>
     <p>{mangaErrorText(error, language)} <span className="manga-code">{error.code}{error.httpStatus ? ` · HTTP ${error.httpStatus}` : ""}</span></p>
     {retry && retryAllowed && <button type="button" className="manga-button" disabled={remaining > 0} onClick={retry}>{remaining ? mangaCountText("retryIn", remaining, language) : ui.retry}</button>}

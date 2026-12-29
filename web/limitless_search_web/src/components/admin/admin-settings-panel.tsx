@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi } from "@/lib/site-api";
 import { Select } from "@/components/ui/select";
 
 import { useMemo, useState, useTransition } from "react";
@@ -93,7 +94,7 @@ export function AdminSettingsPanel({ settings, adminBasePath }: AdminSettingsPan
       if (setting) payload[field] = parseInputValue(values[field] ?? "", setting.value);
     }
     try {
-      const response = await fetch("/api/admin/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: payload }) });
+      const response = await fetchSiteApi("/api/admin/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: payload }) });
       const json = (await response.json().catch(() => ({}))) as { message?: string; adminPath?: string };
       if (!response.ok) { setError(classifyAdminError(json.message, response.status)); return; }
       setFeedback(true);
@@ -106,7 +107,7 @@ export function AdminSettingsPanel({ settings, adminBasePath }: AdminSettingsPan
       setSavedValues((previous) => ({ ...previous, ...Object.fromEntries(active.fields.map((name) => { const key = settingDefinitions[name].key; return [key, cleared[key]]; })) }));
       startTransition(() => router.refresh());
       if (json.adminPath && json.adminPath !== adminBasePath) window.location.href = `${json.adminPath}/settings`;
-    } catch { setError("network"); }
+    } catch (error) { setError(error instanceof CloudflareChallengeError ? "challenge" : "network"); }
     finally { setSaving(false); }
   };
 

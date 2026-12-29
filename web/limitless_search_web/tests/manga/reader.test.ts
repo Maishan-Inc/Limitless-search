@@ -94,6 +94,26 @@ test("a new chapter requests its current page before speculative pages and a mea
  const pool=new ReaderResources(chapter().images,fake.loader,()=>{});pool.setWindow([2,1,3],2);assert.deepEqual(started,[2]);
  t.mock.timers.tick(25_000);releases.get(2)!();for(let i=0;i<12;i++)await Promise.resolve();assert.equal(pool.stats().concurrency,1);assert.equal(pool.stats().active,1);assert.deepEqual(started,[2,3]);pool.dispose();for(let i=0;i<12;i++)await Promise.resolve();assert.equal(pool.stats().active,0);assert.equal(fake.alive.size,0);
 });
+test("a site challenge stops image prefetch and retries while retaining decoded pages", async () => {
+  const fake = fakeLoader(), requested: number[] = [];
+  fake.loader.bytes = async img => {
+    requested.push(img.pageIndex);
+    if (img.pageIndex > 0) throw new MangaRequestError("dm5", "imageBytes", "CLOUDFLARE_CHALLENGE", { httpStatus: 403 });
+    return { bytes, format: "png", contentType: "image/png" };
+  };
+  const pool = new ReaderResources(chapter().images, fake.loader, () => {});
+  pool.setWindow([0, 1, 2, 3], 0);
+  await wait();
+  assert.equal(pool.needsVerification, true);
+  assert.equal(pool.get(0)?.state, "ready");
+  assert.equal(pool.get(1)?.error?.retryable, false);
+  pool.retry(1); pool.setWindow([0, 1, 2, 3, 4], 2);
+  await wait();
+  assert.equal(pool.get(2)?.error?.code, "CLOUDFLARE_CHALLENGE");
+  assert.deepEqual(requested, [0, 1]);
+  assert.equal(pool.stats().active, 0);
+  pool.dispose(); assert.equal(fake.alive.size, 0);
+});
 test("single image failure keeps successful pages and retries stop at three total attempts",async()=>{
  const fake=fakeLoader();fake.loader.bytes=async img=>{if(img.pageIndex===1)throw new MangaRequestError('dm5','imageBytes','HTTP_ERROR',{httpStatus:403});return {bytes,format:'png',contentType:'image/png'}};
  const pool=new ReaderResources(chapter().images,fake.loader,()=>{});pool.setWindow([0,1],0);await wait();assert.equal(pool.get(0)?.state,'ready');assert.equal(pool.get(1)?.error?.code,'HTTP_ERROR');

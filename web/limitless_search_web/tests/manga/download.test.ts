@@ -68,6 +68,23 @@ async function saveGenerated(queue: MangaDownloadQueue, id: string) {
   await queue.save(id, volume.id);
 }
 
+test("a Cloudflare challenge terminates a bulk download before the next batch or chapter", async () => {
+  const { queue, calls, parseCalls, saved } = harness({
+    bytes: async () => { throw new MangaRequestError("dm5", "imageBytes", "CLOUDFLARE_CHALLENGE", { httpStatus: 403 }); },
+  });
+  const id = queue.add(plan());
+  await until(queue, () => !queue.stats().activeTasks);
+  const task = current(queue, id);
+  assert.equal(task.state, "failed");
+  assert.equal(task.error?.error?.code, "CLOUDFLARE_CHALLENGE");
+  assert.equal(task.canRetry, false);
+  assert.ok(calls.length > 0 && calls.length <= DEFAULT_DOWNLOAD_OPTIONS.imageConcurrency);
+  assert.equal(parseCalls.size, 1);
+  assert.equal(queue.stats().requests, 0);
+  assert.equal(queue.stats().workers, 0);
+  assert.equal(saved.length, 0);
+  queue.dispose();
+});
 test("download selection preserves groups, original source order and Unicode/slash identities", () => {
   const raw = JSON.stringify(catalog), sorted = validateDownloadPlan(plan()).chapters;
   assert.deepEqual(sorted.map(c => c.sourceOrder), [1, 4, 8]);

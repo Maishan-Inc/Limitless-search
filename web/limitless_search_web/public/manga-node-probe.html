@@ -20,7 +20,13 @@ document.getElementById('run').onclick=async()=>{
   if(controller.signal.aborted)break;
   status.textContent='正在核验 '+names[providerId];const startedAt=new Date().toISOString();
   try{
-   const response=await fetch('/api/manga/search-document',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocol:'freeanime-manga-access/v2',providerId,keyword,pagination:{kind:'page',page:1}}),signal:controller.signal,mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store'});
+   const response=await fetch('/api/manga/search-document',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocol:'freeanime-manga-access/v2',providerId,keyword,pagination:{kind:'page',page:1}}),signal:controller.signal,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'strict-origin'});
+   if(response.headers.get('cf-mitigated')?.trim().toLowerCase()==='challenge'){
+    void response.body?.cancel().catch(()=>{});
+    results.push({providerId,status:response.status,readableDocument:false,error:'cloudflare_challenge'});
+    out.textContent=JSON.stringify(results,null,2);
+    status.textContent='请刷新页面，完成 Cloudflare 验证后重试。';cancel.disabled=true;run.disabled=false;return;
+   }
    const data=await response.json();
    const result={providerId,name:names[providerId],origin:location.origin,method:'POST',startedAt,completedAt:new Date().toISOString(),status:response.status,readableDocument:response.ok&&data.protocol==='freeanime-manga-access/v2'&&typeof data.document==='string',protocol:data.protocol||null,error:data.error||null};
    if(result.readableDocument){result.sourceUrl=data.sourceUrl;result.contentType=data.contentType;result.documentBytes=new TextEncoder().encode(data.document).length;result.fetchedAt=data.fetchedAt;result.parsedSearchVerified=false;}

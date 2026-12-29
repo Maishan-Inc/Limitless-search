@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 import { useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { mangaSourceCopy, mangaSourceName } from "@/lib/manga-source-i18n";
@@ -20,17 +21,17 @@ export function AdminMangaSettings({ value, updatedAt }: { value: unknown; updat
   const [config, setConfig] = useState(() => parseMangaSourceSettings(value) ?? defaultMangaSources());
   const [saved, setSaved] = useState(() => parseMangaSourceSettings(value));
   const [at, setAt] = useState(updatedAt), [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<"saved" | "invalidConfig" | "unauthorized" | "originRejected" | "network">();
+  const [message, setMessage] = useState<"saved" | "invalidConfig" | "unauthorized" | "originRejected" | "network" | "challenge">();
   const move = (from: number, to: number) => setConfig(before => { const sources = [...before.sources]; const [entry] = sources.splice(from, 1); sources.splice(to, 0, entry); return { version: 1, sources }; });
   const save = async () => {
     if (busy) return; setBusy(true); setMessage(undefined);
     try {
-      const response = await fetch("/api/admin/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: { [MANGA_SOURCE_SETTING_KEY]: config } }) });
+      const response = await fetchSiteApi("/api/admin/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: { [MANGA_SOURCE_SETTING_KEY]: config } }) });
       if (!response.ok) { setMessage(response.status === 401 ? "unauthorized" : response.status === 403 ? "originRejected" : response.status === 400 ? "invalidConfig" : "network"); return; }
       setSaved(structuredClone(config)); setAt(new Date().toISOString()); setMessage("saved");
       try { localStorage.setItem(MANGA_SOURCE_CONFIG_EVENT_KEY, String(Date.now())); } catch { /* Same-tab event works without persistence. */ }
       notifyMangaLocalChange(MANGA_SOURCE_CONFIG_EVENT_KEY);
-    } catch { setMessage("network"); } finally { setBusy(false); }
+    } catch (error) { setMessage(error instanceof CloudflareChallengeError ? "challenge" : "network"); } finally { setBusy(false); }
   };
   return <section className="manga-source-settings manga-admin-source-settings" aria-labelledby="admin-manga-sources-heading" data-admin-manga-settings>
     <h2 id="admin-manga-sources-heading">{copy.globalTitle}</h2><p>{copy.globalScope}</p><p>{unified.namingHint}</p>{!saved && <p className="manga-error" role="status">{copy.configInvalid}</p>}
@@ -45,6 +46,6 @@ export function AdminMangaSettings({ value, updatedAt }: { value: unknown; updat
         <SourceOrderButtons id={source.providerId} index={index} length={config.sources.length} move={move} disabled={busy} />
       </li>;
     })}</ol>
-    <div className="manga-source-settings-actions"><button type="button" className="manga-button manga-primary" disabled={busy || JSON.stringify(config) === JSON.stringify(saved)} onClick={() => void save()}>{busy ? copy.saving : copy.save}</button>{at && <time dateTime={at}>{localTimeReady ? mangaDate(at, language) ?? copy.dateUnknown : at.slice(0, 10)}</time>}</div><p role="status" data-admin-source-feedback={message}>{message ? copy[message] : ""}</p>
+    <div className="manga-source-settings-actions"><button type="button" className="manga-button manga-primary" disabled={busy || JSON.stringify(config) === JSON.stringify(saved)} onClick={() => void save()}>{busy ? copy.saving : copy.save}</button>{at && <time dateTime={at}>{localTimeReady ? mangaDate(at, language) ?? copy.dateUnknown : at.slice(0, 10)}</time>}</div><p role="status" data-admin-source-feedback={message}>{message === "challenge" ? siteChallengeText[language] : message ? copy[message] : ""}</p>
   </section>;
 }

@@ -113,6 +113,7 @@ services:
       MANGA_NODE_URL: ${MANGA_NODE_URL:-}
       MANGA_NODE_KEY: ${MANGA_NODE_KEY:-}
       MANGA_PROXY:
+      # Cloudflare / HTTPS 反向代理部署时填写浏览器所见的完整来源，例如 https://search.example.org
       MANGA_SITE_ORIGIN: ${MANGA_SITE_ORIGIN:-}
       PORT: "8888"
       WEB_PORT: "3200"

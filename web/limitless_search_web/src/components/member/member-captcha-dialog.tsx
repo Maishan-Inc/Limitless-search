@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { LoaderCircle, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/i18n";
+import { fetchSiteApi } from "@/lib/site-api";
 import type { LoginCaptchaConfig } from "@/lib/member-captcha-types";
 import { memberCopy, memberError } from "@/lib/member-i18n";
 
@@ -167,7 +168,7 @@ function SessionInfo({ sessionId, language }: { sessionId?: string; language: La
   const [info, setInfo] = useState<{ sessionId: string; ip: string; country: string }>();
   useEffect(() => {
     const controller = new AbortController();
-    void fetch("/api/client-info", { cache: "no-store", signal: controller.signal }).then(async response => {
+    void fetchSiteApi("/api/client-info", { signal: controller.signal }).then(async response => {
       if (response.ok) setInfo(await response.json());
     }).catch(() => {});
     return () => controller.abort();
@@ -228,6 +229,7 @@ export function MemberCaptchaDialog({ search = false, config, language, challeng
       <p id={descriptionId}>{copy.captchaIntro}</p>
       <SessionInfo sessionId={config.sessionId} language={language} />
       {busy ? <p role="status" className="captcha-progress"><LoaderCircle className="animate-spin" size={16} />{copy.captchaVerifying}</p>
+        : error === "cloudflare_challenge" ? <div role="alert">{copy.siteChallenge} <button type="button" onClick={() => window.location.reload()}>{copy.retry}</button></div>
         : error ? <div role="alert">{memberError(copy, error)} <button type="button" onClick={onRetry}>{copy.retry}</button></div>
         : <CaptchaWidget key={challengeId} config={config} language={language} onVerified={onVerified} onError={onError} />}
       {search && <p className="captcha-footer">Powered by Onward WAF · 2026 Onward Inc.</p>}

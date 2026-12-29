@@ -1,3 +1,4 @@
+import { siteChallengeText, siteOriginText } from "./site-api";
 import type { Language } from "./i18n";
 const index: Record<Language, number> = { zh: 0, "zh-TW": 1, en: 2, ja: 3, ru: 4, fr: 5 };
 const labels = {
@@ -97,11 +98,14 @@ const labels = {
   errorBanned: ["本站账户已被封禁 请联系管理员", "本站帳戶已被封鎖 請聯絡管理員", "This account is banned Contact the administrator", "アカウントが停止されています 管理者に連絡してください", "Аккаунт заблокирован Свяжитесь с администратором", "Ce compte est bloqué Contactez l’administrateur"],
   errorRateLimited: ["登录请求过于频繁 请稍后重试", "登入請求過於頻繁 請稍後重試", "Too many sign-in attempts Please retry later", "ログイン試行が多すぎます 後で再試行してください", "Слишком много попыток входа Попробуйте позже", "Trop de tentatives Réessayez plus tard"],
 } satisfies Record<string, readonly [string, string, string, string, string, string]>;
-export type MemberCopy = { [K in keyof typeof labels]: string };
+export type MemberCopy = { [K in keyof typeof labels]: string } & { siteChallenge: string; siteOrigin: string };
 export function memberCopy(language: Language): MemberCopy {
-  return Object.fromEntries(Object.entries(labels).map(([key, values]) => [key, values[index[language]]])) as MemberCopy;
+  const copy = Object.fromEntries(Object.entries(labels).map(([key, values]) => [key, values[index[language]]])) as Record<keyof typeof labels, string>;
+  return { ...copy, siteChallenge: siteChallengeText[language], siteOrigin: siteOriginText[language] };
 }
 export function memberError(copy: MemberCopy, code: string) {
+  if (code === "origin") return copy.siteOrigin;
+  if (code === "cloudflare_challenge") return copy.siteChallenge;
   const key: Record<string, keyof MemberCopy> = { disabled: "errorDisabled", configuration: "errorConfiguration", invalid_state: "errorInvalidState", access_denied: "errorAccessDenied", identity: "errorIdentity", unavailable: "errorUnavailable", banned: "errorBanned", rate_limited: "errorRateLimited", unauthorized: "unauthorized", invalid_user: "invalidUser", user_not_found: "userNotFound", captcha_required: "errorCaptchaRequired", captcha_failed: "errorCaptchaFailed", captcha_unavailable: "errorCaptchaUnavailable", captcha_load_failed: "errorCaptchaLoad", captcha_expired: "errorCaptchaExpired" };
   return copy[key[code] || "network"];
 }

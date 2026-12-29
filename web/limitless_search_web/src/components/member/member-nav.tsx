@@ -1,4 +1,5 @@
 "use client";
+import { fetchSiteApi } from "@/lib/site-api";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -12,7 +13,7 @@ export function MemberNav() {
   const [user, setUser] = useState<SiteUser | null>();
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/auth/session", { signal: controller.signal, cache: "no-store" }).then(r => r.json()).then(data => { if (!controller.signal.aborted) setUser(data.user || null); }).catch(() => { if (!controller.signal.aborted) setUser(null); });
+    fetchSiteApi("/api/auth/session", { signal: controller.signal }).then(r => r.json()).then(data => { if (!controller.signal.aborted) setUser(data.user || null); }).catch(() => { if (!controller.signal.aborted) setUser(null); });
     return () => controller.abort();
   }, [pathname]);
   if (user === undefined) return <span className="account-skeleton" aria-hidden="true" />;

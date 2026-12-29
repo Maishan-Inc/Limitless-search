@@ -8,7 +8,7 @@ import { editingTarget, pageAt, pageLayout, readerColumns, readerWindow, READER_
 import { ReaderResources, type PageLoader } from "@/lib/manga/reader-resources";
 import type { ReaderSettings } from "@/lib/manga/reader-storage";
 import type { MangaImage } from "@/lib/manga/types";
-import { MangaFailure, ReaderSpinner } from "../shared";
+import { MangaFailure, MangaVerificationNotice, ReaderSpinner } from "../shared";
 
 export interface ReaderCanvasHandle { go(page: number, offset?: number): void; stop(): void; }
 interface Props { active: boolean; entryOffset?: number; onPrepared: (id: string) => void; images: readonly MangaImage[]; loader: PageLoader; settings: ReaderSettings; resume: { page: number; offset: number }; onPosition(page: number, offset: number, read: number): void; onTap(): void; onReadingGesture(): void; reparse(): void; canReparse: boolean; }
@@ -40,13 +40,14 @@ export const ReaderCanvas = forwardRef<ReaderCanvasHandle, Props>(function Reade
   const single = settings.mode === "single";
   const layout = useMemo(() => pageLayout(images, width, ratios, columns), [images, width, ratios, columns]);
   const reportAnchor = useCallback((page: number, offset: number) => {
+    if (pool?.needsVerification) return;
     const rowStart = page - page % columns;
     const visiblePages = Math.min(columns, images.length - rowStart);
     const bottom = element.current?.getBoundingClientRect().bottom;
     const finished = (!single || page === images.length - 1) && bottom !== undefined && bottom <= window.innerHeight + 1;
     const read = Math.max(page, rowStart + visiblePages * offset);
     report.current(page, offset, finished ? images.length : read);
-  }, [single, columns, images.length]);
+  }, [single, columns, images.length, pool]);
   const pages = useMemo(() => active ? readerWindow(page, images.length, columns) : images.slice(0, columns).map(image => image.pageIndex), [active, page, images, columns]);
   const mounted = settings.mode === "single" ? [page] : pages;
   useEffect(() => {
@@ -163,7 +164,8 @@ export const ReaderCanvas = forwardRef<ReaderCanvasHandle, Props>(function Reade
   const gesture = useRef<{ x: number; y: number; id: number } | null>(null);
   const stats = pool?.stats();
   return <>
-    {active && restoring && !pool?.get(page)?.error && <ReaderSpinner centered />}
+    {active && pool?.needsVerification && <div className="manga-reader-verification"><MangaVerificationNotice /></div>}
+    {active && restoring && !pool?.needsVerification && !pool?.get(page)?.error && <ReaderSpinner centered />}
     <div ref={element} className="manga-reader-canvas" role="group" tabIndex={0} aria-label={mangaNavigationCopy[language].toggle} data-mode={settings.mode} data-active={active} data-columns={columns} data-current-page={page} data-restoring={restoring} data-resource-entries={stats?.entries ?? 0} data-active-requests={stats?.active ?? 0} data-blob-urls={stats?.urls ?? 0} data-cache-bytes={stats?.bytes ?? 0} data-request-concurrency={stats?.concurrency ?? 1}
       onPointerDown={event => {
         if (editingTarget(event.target)) { gesture.current = null; return; }
@@ -187,7 +189,7 @@ export const ReaderCanvas = forwardRef<ReaderCanvasHandle, Props>(function Reade
           {data ?
             // eslint-disable-next-line @next/next/no-img-element
             <img src={data.url} width={data.width} height={data.height} alt={`${ui.reader} · ${ui.page.replace("{n}", String(p + 1))}`} draggable={false} /> : <div className="manga-reader-placeholder">
-            {resource?.error ? <><p>{resource.error.code === "EXPIRED_IMAGE" ? copy.expired : copy.pageFailed}</p><MangaFailure error={resource.error} retry={resource.attempts <= READER_LIMITS.retries && resource.error.code !== "EXPIRED_IMAGE" ? () => pool?.retry(p) : undefined} />
+            {pool?.needsVerification ? null : resource?.error ? <><p>{resource.error.code === "EXPIRED_IMAGE" ? copy.expired : copy.pageFailed}</p><MangaFailure error={resource.error} retry={resource.attempts <= READER_LIMITS.retries && resource.error.code !== "EXPIRED_IMAGE" ? () => pool?.retry(p) : undefined} />
               {resource.error.code === "EXPIRED_IMAGE" && canReparse && <button className="manga-button" onClick={reparse}>{copy.reparse}</button>}
               {resource.attempts > READER_LIMITS.retries && <p>{copy.retryLimit}</p>}</> : !(active && restoring) && <ReaderSpinner />}
           </div>}

@@ -78,7 +78,7 @@ export function validateSearchPage(data: SearchPage, providerId: ProviderId, lan
   }
 }
 
-interface InFlight { controller: AbortController; users: number; promise: Promise<SourceSearchResult> }
+interface InFlight { searchId?: string; controller: AbortController; users: number; promise: Promise<SourceSearchResult> }
 export interface SearchClientOptions {
   adapters?: readonly MangaAdapter[];
   concurrency?: number;
@@ -142,6 +142,12 @@ export class MangaSearchClient {
       return { providerId, state: safe.warnings?.length ? "partial" : safe.items.length ? "success" : "empty", data: safe, completedAt, fromCache: false };
     } catch (error) {
       const result = this.failure(providerId, controller.signal.aborted ? controller.signal.reason : error);
+      if (request.searchId && (result.error?.code === "CLOUDFLARE_CHALLENGE" || result.error?.code === "SITE_ORIGIN_REJECTED")) {
+        // Remove queued siblings before releasing this slot. Other submissions remain independent.
+        for (const other of this.inFlight.values()) {
+          if (other.searchId === request.searchId && other.controller !== controller) other.controller.abort();
+        }
+      }
       this.diagnostics?.record(providerId, "search", result.state, result.error, attempt);
       return result;
     } finally {
@@ -159,7 +165,8 @@ export class MangaSearchClient {
     if (signal?.aborted) return Promise.resolve(cancelled());
     try { validateRequest(request, providerId); } catch (error) { return Promise.resolve(this.failure(providerId, error)); }
     const normalized = structuredClone({ ...request, keyword: request.keyword.trim(), contentLanguage: searchContentLanguage(request) });
-    const key = JSON.stringify([this.adapters.get(providerId)?.accessPath ?? 'source_direct', searchCacheKey(providerId, normalized)]);
+    // A search ID groups only the routes of one submission. Never put the single-use ticket in a cache key.
+    const key = JSON.stringify([this.adapters.get(providerId)?.accessPath ?? 'source_direct', normalized.searchId, searchCacheKey(providerId, normalized)]);
     const cached = this.cache.getRecord(key);
     if (cached) return Promise.resolve({ providerId, state: cached.data.warnings?.length ? "partial" : cached.data.items.length ? "success" : "empty", data: cached.data, completedAt: cached.fetchedAt, fromCache: true });
     let entry = this.inFlight.get(key);
@@ -167,7 +174,7 @@ export class MangaSearchClient {
     if (entry?.controller.signal.aborted) entry = undefined;
     if (!entry) {
       const controller = new AbortController();
-      entry = { controller, users: 0, promise: this.run(providerId, normalized, key, controller) };
+      entry = { searchId: normalized.searchId, controller, users: 0, promise: this.run(providerId, normalized, key, controller) };
       this.inFlight.set(key, entry);
       const created = entry;
       void entry.promise.then(() => { if (this.inFlight.get(key) === created) this.inFlight.delete(key); });

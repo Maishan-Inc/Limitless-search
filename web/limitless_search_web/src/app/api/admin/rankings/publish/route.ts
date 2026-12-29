@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rankingEditFailure } from "../response";
+import { readSiteWrite } from "@/lib/site-request";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
 import { publishRankingVersion } from "@/lib/admin-rankings";
 
@@ -8,12 +10,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    versionId?: number | string;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
   const versionId = Number(payload.versionId);
-  if (!Number.isInteger(versionId) || versionId <= 0) {
+  if (!Number.isSafeInteger(versionId) || versionId <= 0) {
     return NextResponse.json({ message: "Version id is required" }, { status: 400 });
   }
 
@@ -28,7 +30,6 @@ export async function POST(request: NextRequest) {
       versionId,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to publish version";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }

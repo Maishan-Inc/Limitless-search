@@ -1,4 +1,5 @@
 "use client";
+import { fetchSiteApi } from "@/lib/site-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Fingerprint, LoaderCircle } from "lucide-react";
@@ -51,7 +52,7 @@ export function MemberLogin({ enabled, providerName, returnTo, error }: { enable
     setBusy("verify");
     try {
       const query = new URLSearchParams({ returnTo: attempt.returnTo, lang: attempt.language });
-      const response = await fetch(`/api/auth/oauth/start?${query}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ captchaToken, sessionId }), signal: attempt.controller.signal });
+      const response = await fetchSiteApi(`/api/auth/oauth/start?${query}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ captchaToken, sessionId }), signal: attempt.controller.signal });
       const result = await readLoginResponse(response);
       if (!current(attempt)) return;
       if (typeof result.authorizationUrl !== "string") throw new Error("configuration");
@@ -78,7 +79,7 @@ export function MemberLogin({ enabled, providerName, returnTo, error }: { enable
     setBusy("config");
     try {
       const query = new URLSearchParams({ lang: attempt.language });
-      const config = readCaptchaConfig(await readLoginResponse(await fetch(`/api/auth/captcha/config?${query}`, { credentials: "same-origin", cache: "no-store", signal: attempt.controller.signal })));
+      const config = readCaptchaConfig(await readLoginResponse(await fetchSiteApi(`/api/auth/captcha/config?${query}`, { signal: attempt.controller.signal })));
       if (!current(attempt)) return;
       if (config.enabled) { setChallenge({ attempt, config }); setBusy("idle"); }
       else { setChallenge(null); await submit(attempt, "", undefined, false); }

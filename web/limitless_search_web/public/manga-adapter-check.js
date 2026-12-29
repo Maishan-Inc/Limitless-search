@@ -495,12 +495,60 @@
   var PROVIDER_IDS = [...LEGACY_PROVIDER_IDS, ...SEARCH_ONLY_PROVIDER_IDS];
   var chapterKey = (chapter) => JSON.stringify([chapter.providerId, chapter.itemId, chapter.chapterId, ...chapter.contentLanguage && chapter.contentLanguage !== "zh" ? [chapter.contentLanguage] : []]);
 
+  // src/lib/site-api.ts
+  var siteChallengeText = {
+    zh: "\u8BF7\u5237\u65B0\u9875\u9762\uFF0C\u5B8C\u6210 Cloudflare \u9A8C\u8BC1\u540E\u91CD\u8BD5\u3002",
+    "zh-TW": "\u8ACB\u91CD\u65B0\u6574\u7406\u9801\u9762\uFF0C\u5B8C\u6210 Cloudflare \u9A57\u8B49\u5F8C\u518D\u8A66\u4E00\u6B21\u3002",
+    en: "Refresh the page, complete the Cloudflare check, then try again.",
+    ja: "\u30DA\u30FC\u30B8\u3092\u518D\u8AAD\u307F\u8FBC\u307F\u3057\u3066 Cloudflare \u306E\u8A8D\u8A3C\u3092\u5B8C\u4E86\u3057\u3001\u3082\u3046\u4E00\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002",
+    ru: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u043F\u0440\u043E\u0439\u0434\u0438\u0442\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 Cloudflare \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+    fr: "Actualisez la page, terminez la v\xE9rification Cloudflare et r\xE9essayez."
+  };
+  var siteOriginText = {
+    zh: "\u7AD9\u70B9\u62D2\u7EDD\u4E86\u8BF7\u6C42\uFF0C\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u6838\u5BF9\u516C\u5F00\u8BBF\u95EE\u5730\u5740\u3002",
+    "zh-TW": "\u7DB2\u7AD9\u62D2\u7D55\u4E86\u8ACB\u6C42\uFF0C\u8ACB\u806F\u7D61\u7BA1\u7406\u54E1\u78BA\u8A8D\u516C\u958B\u7DB2\u5740\u3002",
+    en: "The site rejected the request. Ask the administrator to check the public site address.",
+    ja: "\u30EA\u30AF\u30A8\u30B9\u30C8\u304C\u62D2\u5426\u3055\u308C\u307E\u3057\u305F\u3002\u7BA1\u7406\u8005\u306B\u30B5\u30A4\u30C8\u306E\u516C\u958B URL \u306E\u78BA\u8A8D\u3092\u4F9D\u983C\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
+    ru: "\u0421\u0430\u0439\u0442 \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B \u0437\u0430\u043F\u0440\u043E\u0441. \u041F\u043E\u043F\u0440\u043E\u0441\u0438\u0442\u0435 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u043F\u0443\u0431\u043B\u0438\u0447\u043D\u044B\u0439 \u0430\u0434\u0440\u0435\u0441 \u0441\u0430\u0439\u0442\u0430.",
+    fr: "Le site a refus\xE9 la requ\xEAte. Demandez \xE0 l\u2019administrateur de v\xE9rifier l\u2019adresse publique du site."
+  };
+  var CloudflareChallengeError = class extends Error {
+    constructor(status2) {
+      super("cloudflare_challenge");
+      this.status = status2;
+      this.name = "CloudflareChallengeError";
+    }
+  };
+  function isCloudflareChallenge(response) {
+    return response.headers.get("cf-mitigated")?.trim().toLowerCase() === "challenge";
+  }
+  async function fetchSiteApi(path, init = {}, fetchImpl = globalThis.fetch) {
+    const response = await fetchImpl(path, {
+      ...init,
+      mode: "same-origin",
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      referrerPolicy: "strict-origin"
+    });
+    if (isCloudflareChallenge(response)) {
+      void response.body?.cancel().catch(() => {
+      });
+      throw new CloudflareChallengeError(response.status);
+    }
+    return response;
+  }
+
   // src/lib/manga/errors.ts
   var messages = {
     TIMEOUT: "\u8BE5\u6765\u6E90\u54CD\u5E94\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
     CANCELLED: "\u8BF7\u6C42\u5DF2\u53D6\u6D88\u3002",
     RATE_LIMITED: "\u8BE5\u6765\u6E90\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
     ACCESS_FAILED: "\u6D4F\u89C8\u5668\u672A\u80FD\u8BFB\u53D6\u8BE5\u6765\u6E90\u3002\u53EF\u80FD\u4E0E\u7F51\u7EDC\u6216\u8DE8\u57DF\u8BB8\u53EF\u6709\u5173\u3002",
+    CLOUDFLARE_CHALLENGE: siteChallengeText.zh,
+    SITE_ORIGIN_REJECTED: siteOriginText.zh,
+    SEARCH_CAPTCHA_FAILED: "\u641C\u7D22\u9A8C\u8BC1\u5931\u8D25\u6216\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u63D0\u4EA4\u641C\u7D22\u5E76\u5B8C\u6210\u9A8C\u8BC1\u3002",
+    SEARCH_CAPTCHA_UNAVAILABLE: "\u641C\u7D22\u9A8C\u8BC1\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002",
     HTTP_ERROR: "\u8BE5\u6765\u6E90\u8FD4\u56DE\u4E86\u8BBF\u95EE\u9519\u8BEF\u3002",
     PARSE_FAILED: "\u6765\u6E90\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u6216\u6253\u5F00\u6E90\u7AD9\u67E5\u770B\u3002",
     UNAVAILABLE: "\u8BE5\u6765\u6E90\u6682\u4E0D\u652F\u6301\u6B64\u64CD\u4F5C\u3002",
@@ -522,8 +570,29 @@
     UPSTREAM_UNAUTHORIZED: "\u6765\u6E90\u8981\u6C42\u6388\u6743\uFF0C\u5F53\u524D\u641C\u7D22\u4E0D\u53EF\u7528\u3002",
     CONTENT_LANGUAGE_UNSUPPORTED: "\u8BE5\u6765\u6E90\u4E0D\u652F\u6301\u6240\u9009\u6F2B\u753B\u5185\u5BB9\u8BED\u8A00\u3002"
   };
+  var nonRetryable = /* @__PURE__ */ new Set([
+    "CANCELLED",
+    "CLOUDFLARE_CHALLENGE",
+    "SITE_ORIGIN_REJECTED",
+    "SEARCH_CAPTCHA_FAILED",
+    "SEARCH_CAPTCHA_UNAVAILABLE",
+    "IMAGE_TOO_LARGE",
+    "UNCONFIGURED",
+    "UNAVAILABLE",
+    "SOURCE_DISABLED",
+    "SOURCE_CONFIG_UNAVAILABLE",
+    "INVALID_REQUEST",
+    "INVALID_KEYWORD_LENGTH",
+    "SEARCH_MATCH_UNVERIFIED",
+    "NODE_UNCONFIGURED",
+    "NODE_UNAUTHORIZED",
+    "PROTOCOL_MISMATCH",
+    "GEOIP_BLOCKING",
+    "CONTENT_LANGUAGE_UNSUPPORTED",
+    "UPSTREAM_UNAUTHORIZED"
+  ]);
   function mangaError(providerId, operation, code, details = {}) {
-    return { providerId, operation, code, message: messages[code], retryable: !["CANCELLED", "IMAGE_TOO_LARGE", "UNCONFIGURED", "UNAVAILABLE", "SOURCE_DISABLED", "SOURCE_CONFIG_UNAVAILABLE", "INVALID_REQUEST", "INVALID_KEYWORD_LENGTH", "SEARCH_MATCH_UNVERIFIED", "NODE_UNCONFIGURED", "NODE_UNAUTHORIZED", "PROTOCOL_MISMATCH", "GEOIP_BLOCKING", "CONTENT_LANGUAGE_UNSUPPORTED", "UPSTREAM_UNAUTHORIZED"].includes(code), ...details };
+    return { providerId, operation, code, message: messages[code], retryable: !nonRetryable.has(code), ...details };
   }
   var MangaRequestError = class extends Error {
     constructor(providerId, operation, code, details) {
@@ -807,6 +876,11 @@
         return { providerId, state: safe.warnings?.length ? "partial" : safe.items.length ? "success" : "empty", data: safe, completedAt, fromCache: false };
       } catch (error) {
         const result = this.failure(providerId, controller2.signal.aborted ? controller2.signal.reason : error);
+        if (request.searchId && (result.error?.code === "CLOUDFLARE_CHALLENGE" || result.error?.code === "SITE_ORIGIN_REJECTED")) {
+          for (const other of this.inFlight.values()) {
+            if (other.searchId === request.searchId && other.controller !== controller2) other.controller.abort();
+          }
+        }
         this.diagnostics?.record(providerId, "search", result.state, result.error, attempt);
         return result;
       } finally {
@@ -827,14 +901,14 @@
         return Promise.resolve(this.failure(providerId, error));
       }
       const normalized = structuredClone({ ...request, keyword: request.keyword.trim(), contentLanguage: searchContentLanguage(request) });
-      const key = JSON.stringify([this.adapters.get(providerId)?.accessPath ?? "source_direct", searchCacheKey(providerId, normalized)]);
+      const key = JSON.stringify([this.adapters.get(providerId)?.accessPath ?? "source_direct", normalized.searchId, searchCacheKey(providerId, normalized)]);
       const cached = this.cache.getRecord(key);
       if (cached) return Promise.resolve({ providerId, state: cached.data.warnings?.length ? "partial" : cached.data.items.length ? "success" : "empty", data: cached.data, completedAt: cached.fetchedAt, fromCache: true });
       let entry = this.inFlight.get(key);
       if (entry?.controller.signal.aborted) entry = void 0;
       if (!entry) {
         const controller2 = new AbortController();
-        entry = { controller: controller2, users: 0, promise: this.run(providerId, normalized, key, controller2) };
+        entry = { searchId: normalized.searchId, controller: controller2, users: 0, promise: this.run(providerId, normalized, key, controller2) };
         this.inFlight.set(key, entry);
         const created = entry;
         void entry.promise.then(() => {
@@ -1411,6 +1485,75 @@
     return { missing, duplicates, complete: chapter.completeness === "complete" && validCount && !invalid && !duplicates.length && !missing.length && !chapter.missingPageIndices.length && chapter.images.length === count };
   }
 
+  // src/lib/manga/browser-api.ts
+  var gatewayErrors = {
+    origin_rejected: "SITE_ORIGIN_REJECTED",
+    captcha_failed: "SEARCH_CAPTCHA_FAILED",
+    captcha_unavailable: "SEARCH_CAPTCHA_UNAVAILABLE",
+    source_disabled: "SOURCE_DISABLED",
+    source_config_unavailable: "SOURCE_CONFIG_UNAVAILABLE",
+    source_access_failed: "ACCESS_FAILED",
+    source_parse_failed: "PARSE_FAILED",
+    node_unconfigured: "NODE_UNCONFIGURED",
+    node_unauthorized: "NODE_UNAUTHORIZED",
+    protocol_mismatch: "PROTOCOL_MISMATCH",
+    invalid_request: "INVALID_REQUEST",
+    operation_unavailable: "UNAVAILABLE",
+    image_too_large: "IMAGE_TOO_LARGE",
+    image_invalid: "INVALID_IMAGE",
+    image_expired: "EXPIRED_IMAGE",
+    geoip_blocking: "GEOIP_BLOCKING",
+    maintenance: "MAINTENANCE",
+    upstream_error: "UPSTREAM_ERROR",
+    upstream_unauthorized: "UPSTREAM_UNAUTHORIZED",
+    content_language_unsupported: "CONTENT_LANGUAGE_UNSUPPORTED"
+  };
+  function isJson(response) {
+    return response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === "application/json";
+  }
+  async function gatewayError(response, id, op, signal) {
+    const data = isJson(response) ? await readBoundedJson(response, 4096, signal).catch(() => null) : null;
+    if (!response.bodyUsed) void response.body?.cancel().catch(() => {
+    });
+    const { error, upstreamStatus, retryAfterMs } = data ?? {};
+    const code = typeof error === "string" && Object.hasOwn(gatewayErrors, error) ? gatewayErrors[error] : response.status === 429 ? "RATE_LIMITED" : response.status === 504 ? "TIMEOUT" : response.status === 400 ? "INVALID_REQUEST" : "HTTP_ERROR";
+    return new MangaRequestError(id, op, code, {
+      httpStatus: typeof upstreamStatus === "number" && Number.isInteger(upstreamStatus) && upstreamStatus >= 100 && upstreamStatus <= 599 ? upstreamStatus : response.status,
+      retryAfterMs: typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs) && retryAfterMs > 0 ? Math.min(retryAfterMs, 3e5) : void 0
+    });
+  }
+  async function postMangaApi(endpoint, payload, id, op, signal, fetchImpl, searchHeaders) {
+    if (!fetchImpl && typeof window === "undefined") throw new MangaRequestError(id, op, "UNAVAILABLE");
+    signal.throwIfAborted();
+    try {
+      const response = await fetchSiteApi(endpoint, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: op === "imageBytes" ? "image/*" : "application/json",
+          ...searchHeaders
+        }
+      }, fetchImpl);
+      if (response.type === "opaque" || response.status === 0) throw new MangaRequestError(id, op, "ACCESS_FAILED");
+      if (!response.ok) {
+        const error = await gatewayError(response, id, op, signal);
+        throw error;
+      }
+      if (op !== "imageBytes" && !isJson(response)) {
+        void response.body?.cancel().catch(() => {
+        });
+        throw new MangaRequestError(id, op, "PROTOCOL_MISMATCH");
+      }
+      return response;
+    } catch (error) {
+      if (signal.aborted) throw new MangaRequestError(id, op, "CANCELLED");
+      if (error instanceof CloudflareChallengeError) throw new MangaRequestError(id, op, "CLOUDFLARE_CHALLENGE", { httpStatus: error.status });
+      throw error;
+    }
+  }
+
   // src/lib/manga/node-transport.ts
   function createMangaNodeTransport(testFetch) {
     const guarded = async (id, op, signal, work) => {
@@ -1428,42 +1571,7 @@
         });
       }
     };
-    const post = async (endpoint, payload, id, op, signal) => {
-      if (!testFetch && typeof window === "undefined")
-        throw new MangaRequestError(id, op, "UNAVAILABLE");
-      const response = await (testFetch ?? globalThis.fetch)(endpoint, {
-        method: "POST",
-        body: JSON.stringify(payload),
-        headers: {
-          "Content-Type": "application/json",
-          Accept: op === "imageBytes" ? "image/*" : "application/json"
-        },
-        signal,
-        mode: "same-origin",
-        credentials: "omit",
-        redirect: "error",
-        cache: "no-store"
-      });
-      if (response.type === "opaque" || response.status === 0)
-        throw new MangaRequestError(id, op, "ACCESS_FAILED");
-      if (!response.ok) {
-        let data = {};
-        try {
-          data = await readBoundedJson(response, 4096, signal);
-        } catch {
-        }
-        const code = data.error;
-        const error = code === "source_disabled" ? "SOURCE_DISABLED" : code === "source_config_unavailable" ? "SOURCE_CONFIG_UNAVAILABLE" : code === "node_unconfigured" ? "NODE_UNCONFIGURED" : code === "protocol_mismatch" ? "PROTOCOL_MISMATCH" : code === "node_unauthorized" ? "NODE_UNAUTHORIZED" : code === "origin_rejected" || code === "source_access_failed" ? "ACCESS_FAILED" : code === "source_parse_failed" ? "PARSE_FAILED" : code === "invalid_request" ? "INVALID_REQUEST" : code === "operation_unavailable" ? "UNAVAILABLE" : code === "image_too_large" ? "IMAGE_TOO_LARGE" : code === "image_invalid" ? "INVALID_IMAGE" : code === "image_expired" ? "EXPIRED_IMAGE" : response.status === 429 ? "RATE_LIMITED" : response.status === 504 ? "TIMEOUT" : "HTTP_ERROR";
-        throw new MangaRequestError(id, op, error, {
-          httpStatus: Number.isInteger(data.upstreamStatus) ? data.upstreamStatus : response.status,
-          retryAfterMs: typeof data.retryAfterMs === "number" && Number.isFinite(data.retryAfterMs) && data.retryAfterMs > 0 ? Math.min(data.retryAfterMs, 3e5) : void 0
-        });
-      }
-      return response;
-    };
     const json = async (response, id, op, signal) => {
-      if (response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json")
-        throw new MangaRequestError(id, op, "PROTOCOL_MISMATCH");
       try {
         return await readBoundedJson(
           response,
@@ -1483,7 +1591,7 @@
           signal,
           async () => validateSearchDocument(
             await json(
-              await post(MANGA_NODE_ENDPOINT, payload, id, "search", signal),
+              await postMangaApi(MANGA_NODE_ENDPOINT, payload, id, "search", signal, testFetch),
               id,
               "search",
               signal
@@ -1502,12 +1610,13 @@
           signal,
           async () => validateSourceDocument(
             await json(
-              await post(
+              await postMangaApi(
                 MANGA_SOURCE_ENDPOINT,
                 payload,
                 payload.providerId,
                 op,
-                signal
+                signal,
+                testFetch
               ),
               payload.providerId,
               op,
@@ -1520,19 +1629,19 @@
       async imageBytes(input, signal) {
         const payload = parseImagePayload(input);
         return guarded(payload.providerId, "imageBytes", signal, async () => {
-          const response = await post(
+          const response = await postMangaApi(
             MANGA_IMAGE_ENDPOINT,
             payload,
             payload.providerId,
             "imageBytes",
-            signal
+            signal,
+            testFetch
           );
-          if (response.headers.get("X-Manga-Page-Index") !== String(payload.pageIndex) || response.headers.get("X-Manga-Page-Count") !== String(payload.expectedPages))
-            throw new MangaRequestError(
-              payload.providerId,
-              "imageBytes",
-              "PARSE_FAILED"
-            );
+          if (response.headers.get("X-Manga-Page-Index") !== String(payload.pageIndex) || response.headers.get("X-Manga-Page-Count") !== String(payload.expectedPages)) {
+            void response.body?.cancel().catch(() => {
+            });
+            throw new MangaRequestError(payload.providerId, "imageBytes", "PARSE_FAILED");
+          }
           let bytes;
           try {
             bytes = await readBoundedBytes(response, MANGA_IMAGE_LIMIT, signal);
@@ -10438,7 +10547,7 @@
   var reports = [];
   var observedFetch = async (input, init) => {
     const response = await fetch(input, init);
-    if (String(input) === MANGA_NODE_ENDPOINT) {
+    if (String(input) === MANGA_NODE_ENDPOINT && !isCloudflareChallenge(response)) {
       try {
         const payload = JSON.parse(String(init?.body));
         const data = await readBoundedJson(response.clone(), MANGA_DOCUMENT_LIMIT * 6 + 4096, init?.signal ?? void 0);

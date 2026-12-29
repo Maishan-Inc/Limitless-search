@@ -165,6 +165,8 @@ export class MangaDownloadQueue {
     try { return await abortable(signal, () => this.deps.operation(id, operation, signal, work)); }
     catch (error) {
       const safe = normalizeError(error, id, operation);
+      // A challenge applies to the site. Do not keep requesting every page of a large ZIP.
+      if (safe.code === "CLOUDFLARE_CHALLENGE" && !task.controller.signal.aborted) task.controller.abort(error);
       if (safe.retryAfterMs) this.cooldown.set(id, Math.max(this.cooldown.get(id) ?? 0, this.now() + safe.retryAfterMs));
       throw error;
     } finally { this.requests--; release?.(); }

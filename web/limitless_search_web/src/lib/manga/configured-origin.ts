@@ -13,7 +13,8 @@ export function configuredMangaSiteOrigin(value: string | undefined, allowHttp =
 
 /** Validate Origin against the configured public origin, falling back to request-host validation. */
 export function mangaRequestMatchesConfiguredOrigin(request: Request, configured: string | undefined, allowHttp = false): boolean {
-  if (request.headers.get("Sec-Fetch-Site") === "cross-site") return false;
+  const site = request.headers.get("Sec-Fetch-Site")?.trim().toLowerCase();
+  if (site === "cross-site" || site === "same-site") return false;
   if (configured) {
     const expected = configuredMangaSiteOrigin(configured, allowHttp);
     return !!expected && request.headers.get("Origin") === expected;

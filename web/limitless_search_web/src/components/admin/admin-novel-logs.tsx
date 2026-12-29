@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi, siteChallengeText } from "@/lib/site-api";
 
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -16,20 +17,20 @@ export function AdminNovelLogs({ workspace }: { workspace: Workspace }) {
   const [failed, setFailed] = useState(false);
   const [filters, setFilters] = useState({ query: "", operation: "", failed: false });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"challenge" | "loadFailed">();
 
   const load = async (next = filters, append = false) => {
     if (busy) return;
-    setBusy(true); setError(false);
+    setBusy(true); setError(undefined);
     const params = new URLSearchParams({ q: next.query, operation: next.operation, failed: next.failed ? "1" : "" });
     if (append && data.logs.length) params.set("before", String(data.logs.at(-1)!.id));
     try {
-      const response = await fetch(`/api/admin/novel-logs?${params}`, { cache: "no-store" });
+      const response = await fetchSiteApi(`/api/admin/novel-logs?${params}`);
       if (!response.ok) throw new Error();
       const result = await response.json() as Workspace;
       setData(previous => ({ ...result, logs: append ? [...previous.logs, ...result.logs] : result.logs }));
       setFilters(next);
-    } catch { setError(true); } finally { setBusy(false); }
+    } catch (error) { setError(error instanceof CloudflareChallengeError ? "challenge" : "loadFailed"); } finally { setBusy(false); }
   };
   const submit = (event: FormEvent) => { event.preventDefault(); void load({ query, operation, failed }); };
   const operationLabel = (value: string) => copy[value as keyof typeof copy] ?? value;
@@ -45,7 +46,7 @@ export function AdminNovelLogs({ workspace }: { workspace: Workspace }) {
       <button type="submit" className="manga-button" disabled={busy}>{copy.filter}</button>
       <button type="button" className="manga-button" disabled={busy} onClick={() => void load()}>{copy.refresh}</button>
     </form>
-    {error && <p role="alert">{copy.loadFailed}</p>}
+    {error && <p role="alert">{error === "challenge" ? siteChallengeText[language] : copy.loadFailed}</p>}
     <div className="manga-log-table-wrap"><table className="manga-log-table"><thead><tr><th>{copy.operation}</th><th>{copy.request}</th><th>{copy.bookId}</th><th>{copy.chapterId}</th><th>{copy.status}</th><th>{copy.results}</th><th>{copy.duration}</th><th>{copy.time}</th></tr></thead><tbody>
       {data.logs.map(log => <tr key={log.id} data-novel-log-id={log.id}>
         <td>{operationLabel(log.operation)}</td><td><strong>{log.query || "—"}</strong>{log.errorCode && <small>{log.errorCode}</small>}</td><td><small>{log.bookId || "—"}</small></td><td><small>{log.chapterId || "—"}</small></td>

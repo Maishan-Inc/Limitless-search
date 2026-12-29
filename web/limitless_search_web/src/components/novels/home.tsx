@@ -33,6 +33,6 @@ export default function NovelResults({ base, keyword, ticket, onStatus, onRetry 
             </div>
           </Link>
         </li>)}</ul> : <p role="status">{copy.empty}</p>
-      : <p role="alert">{copy.error} <button className="novel-link" onClick={onRetry}>{copy.retry}</button></p>}
+      : <p role="alert">{result.errorMessage} <button className="novel-link" onClick={result.challenge ? result.retry : onRetry}>{copy.retry}</button></p>}
   </section>;
 }

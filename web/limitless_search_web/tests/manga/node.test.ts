@@ -46,10 +46,14 @@ test('gateway fails closed before outbound for configuration, origin and arbitra
 test('gateway supplies only its dedicated node Key and sanitizes response fields', async () => {
   let init: RequestInit | undefined, url: string | undefined;
   const gateway = createMangaNodeGateway(() => config, async (input, options) => { url = String(input); init = options; return response({ ...document(), token: key, cookie: 'private' }); });
-  const result = await gateway(request());
+  const incoming = request();
+  incoming.headers.set('Cookie', 'site-cookie=local-test-only');
+  incoming.headers.set('X-Search-Ticket', 'local-test-only');
+  const result = await gateway(incoming);
   assert.equal(result.status, 200); assert.equal(url, 'https://node.example.com/api/v2/manga/search-document');
   assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + key);
   assert.equal(new Headers(init?.headers).get('Cookie'), null); assert.equal(init?.redirect, 'error');
+  assert.equal(new Headers(init?.headers).has('X-Search-Ticket'), false); assert.equal(init?.credentials, 'omit');
   const value = await result.json(); assert.equal(value.document, document().document); assert.ok(!JSON.stringify(value).includes(key)); assert.equal(value.cookie, undefined);
 });
 
@@ -76,7 +80,7 @@ test('browser node transport uses only a same-origin endpoint and propagates sou
   let init: RequestInit | undefined, url: string | undefined;
   const transport = createMangaNodeTransport(async (input, options) => { url = String(input); init = options; return response(); });
   await transport.searchDocument('tuku', search, new AbortController().signal);
-  assert.equal(url, '/api/manga/search-document'); assert.equal(init?.mode, 'same-origin'); assert.equal(init?.credentials, 'omit'); assert.equal(init?.redirect, 'error'); assert.equal(new Headers(init?.headers).has('Authorization'), false);
+  assert.equal(url, '/api/manga/search-document'); assert.equal(init?.mode, 'same-origin'); assert.equal(init?.credentials, 'same-origin'); assert.equal(init?.redirect, 'error'); assert.equal(new Headers(init?.headers).has('Authorization'), false);
   const adapter = createMangaNodeSearchAdapter('tuku', () => { throw new Error('challenge html secret'); }, transport);
   const result = await new MangaSearchClient({ adapters: [adapter] }).searchSource('tuku', search);
   assert.equal(result.state, 'parse_failed'); assert.equal(result.data, undefined); assert.ok(!JSON.stringify(result).includes('secret'));

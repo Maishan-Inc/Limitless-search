@@ -1,4 +1,5 @@
 import { MangaRequestError } from "./errors";
+import { CloudflareChallengeError } from "../site-api";
 import { notifyMangaLocalChange } from "./local-events";
 import type { LocalWriteResult } from "./library-storage";
 import type { LocalStorageLike } from "./reader-storage";
@@ -20,6 +21,7 @@ export interface MangaSourceAccess {
 export interface MangaSourceSettingsSnapshot {
   loaded: boolean;
   refreshing: boolean;
+  challengeStatus?: number;
   global: PublicMangaSourceConfig;
   local: SourcePreferenceView;
   sources: ReturnType<typeof effectiveMangaSources>;
@@ -61,9 +63,13 @@ export class MangaSourceSettingsStore implements MangaSourceAccess {
       });
     };
   }
-  private apply(patch: Partial<Pick<MangaSourceSettingsSnapshot, "loaded" | "refreshing" | "global" | "local">>) {
+  private apply(patch: Partial<Omit<MangaSourceSettingsSnapshot, "sources">>) {
     const next = { ...this.view, ...patch };
-    next.sources = effectiveMangaSources(next.global, this.useLocalPreferences ? next.local.value : defaultSourcePreferences());
+    // Keep the source list stable during polling. A refresh flag alone must not restart route discovery.
+    if (next.local !== this.view.local || next.global !== this.view.global) {
+      const sources = effectiveMangaSources(next.global, this.useLocalPreferences ? next.local.value : defaultSourcePreferences());
+      if (JSON.stringify(sources) !== JSON.stringify(this.view.sources)) next.sources = sources;
+    }
     this.view = next;
     // Cancellation happens before UI subscribers run, including queued and cached work.
     for (const [controller, scope] of this.active) {
@@ -85,11 +91,12 @@ export class MangaSourceSettingsStore implements MangaSourceAccess {
       try {
         const value = await abortable(controller.signal, () => this.load(controller.signal));
         const global = parsePublicMangaSourceConfig(value) ?? blockedMangaSourceConfig("invalid");
-        this.apply({ global, loaded: true, refreshing: false });
-      } catch {
+        this.apply({ global, loaded: true, refreshing: false, challengeStatus: undefined });
+      } catch (error) {
         if (controller.signal.reason === this.releasedRequest) { this.apply({ refreshing: false }); return; }
         // An unavailable policy cannot silently resurrect defaults or old permission.
-        this.apply({ global: blockedMangaSourceConfig("unavailable"), loaded: true, refreshing: false });
+        this.apply({ global: blockedMangaSourceConfig("unavailable"), loaded: true, refreshing: false,
+          challengeStatus: error instanceof CloudflareChallengeError ? error.status : undefined });
       } finally { clearTimeout(timer); this.request = undefined; }
     })();
     this.request = { controller, done };
@@ -117,6 +124,7 @@ export class MangaSourceSettingsStore implements MangaSourceAccess {
     } catch (error) { return { ok: false, reason: error instanceof Error && error.name === "QuotaExceededError" ? "quota" : "unavailable" }; }
   }
   denied(id: ProviderId, operation: Operation): MangaRequestError | undefined {
+    if (this.view.challengeStatus) return new MangaRequestError(id, operation, "CLOUDFLARE_CHALLENGE", { httpStatus: this.view.challengeStatus });
     if (!this.view.loaded || ["invalid", "unavailable"].includes(this.view.global.policyState)) return new MangaRequestError(id, operation, "SOURCE_CONFIG_UNAVAILABLE");
     if (!this.view.sources.find(s => s.id === id)?.enabled) return new MangaRequestError(id, operation, "SOURCE_DISABLED");
     if (!sourceSupportsOperation(id, operation)) return new MangaRequestError(id, operation, "UNAVAILABLE");

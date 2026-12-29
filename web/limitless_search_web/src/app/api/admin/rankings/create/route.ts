@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rankingEditFailure } from "../response";
+import { readSiteWrite } from "@/lib/site-request";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
 import { createManualRankingDraft } from "@/lib/admin-rankings";
 
@@ -8,13 +10,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    name?: string;
-    year?: number | string;
-    month?: number | string;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
-  const name = payload.name?.trim() || "";
+  const name = typeof payload.name === "string" ? payload.name.trim() : "";
   const year = Number(payload.year);
   const month = Number(payload.month);
 
@@ -41,7 +41,6 @@ export async function POST(request: NextRequest) {
       versionId,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create draft";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }

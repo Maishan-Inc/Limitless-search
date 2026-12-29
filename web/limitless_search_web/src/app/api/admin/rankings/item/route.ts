@@ -1,9 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rankingEditFailure } from "../response";
+import { readSiteWrite } from "@/lib/site-request";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
 import { createRankingItem, deleteRankingItem, moveRankingItem, updateRankingItem, type RankingItemPatch } from "@/lib/admin-rankings";
 import type { RankingKey } from "@/lib/rankings";
 
 const rankingKeys: RankingKey[] = ["yearly", "monthly", "daily", "bili_rank"];
+
+function isRankingSourceUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+  } catch { return false; }
+}
+
+function parseItemPatch(value: unknown): RankingItemPatch | Response {
+  const invalid = (message = "Item details are invalid") => NextResponse.json({ message }, { status: 400 });
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
+  const fields = value as Record<string, unknown>;
+  const title = typeof fields.title === "string" ? fields.title.trim() : "";
+  const query = typeof fields.query === "string" ? fields.query.trim() : "";
+  if (!title || !query) return invalid("Title and query are required");
+  const raw = fields.score;
+  const score = typeof raw === "number" || (typeof raw === "string" && raw.trim()) ? Number(raw) : Number.NaN;
+  if (!Number.isFinite(score) || score < 0 || score > 100) return invalid("Score must be a valid number from 0 to 100");
+  if ((fields.displayTime !== undefined && typeof fields.displayTime !== "string") ||
+      (fields.sourceUrl !== undefined && typeof fields.sourceUrl !== "string") ||
+      (fields.hidden !== undefined && typeof fields.hidden !== "boolean")) return invalid();
+  const sourceUrl = fields.sourceUrl?.trim() || undefined;
+  if (sourceUrl && !isRankingSourceUrl(sourceUrl)) return invalid("Source URL must use http or https");
+  return { title, query, score, displayTime: fields.displayTime?.trim() || undefined, sourceUrl, hidden: fields.hidden === true };
+}
 
 export async function POST(request: NextRequest) {
   const currentUser = await getCurrentAdminUser();
@@ -11,16 +38,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    versionId?: number | string;
-    listKey?: string;
-    patch?: unknown;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
   const versionId = Number(payload.versionId);
   const listKey = payload.listKey as RankingKey | undefined;
 
-  if (!Number.isInteger(versionId) || versionId <= 0) {
+  if (!Number.isSafeInteger(versionId) || versionId <= 0) {
     return NextResponse.json(
       { message: "Draft version id is required" },
       { status: 400 },
@@ -33,77 +58,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let patch: RankingItemPatch | undefined;
-  if (payload.patch !== undefined) {
-    if (
-      !payload.patch ||
-      typeof payload.patch !== "object" ||
-      Array.isArray(payload.patch)
-    ) {
-      return NextResponse.json(
-        { message: "Item details are invalid" },
-        { status: 400 },
-      );
-    }
-    const fields = payload.patch as Record<string, unknown>;
-    const title = typeof fields.title === "string" ? fields.title.trim() : "";
-    const query = typeof fields.query === "string" ? fields.query.trim() : "";
-    const rawScore = fields.score;
-    const score =
-      typeof rawScore === "number" ||
-      (typeof rawScore === "string" && rawScore.trim())
-        ? Number(rawScore)
-        : Number.NaN;
-    if (!title || !query) {
-      return NextResponse.json(
-        { message: "Title and query are required" },
-        { status: 400 },
-      );
-    }
-    if (!Number.isFinite(score) || score < 0 || score > 100) {
-      return NextResponse.json(
-        { message: "Score must be a valid number from 0 to 100" },
-        { status: 400 },
-      );
-    }
-    if (
-      (fields.displayTime !== undefined &&
-        typeof fields.displayTime !== "string") ||
-      (fields.sourceUrl !== undefined &&
-        typeof fields.sourceUrl !== "string") ||
-      (fields.hidden !== undefined && typeof fields.hidden !== "boolean")
-    ) {
-      return NextResponse.json(
-        { message: "Item details are invalid" },
-        { status: 400 },
-      );
-    }
-    const sourceUrl =
-      typeof fields.sourceUrl === "string" ? fields.sourceUrl.trim() : "";
-    if (sourceUrl) {
-      try {
-        const url = new URL(sourceUrl);
-        if (url.protocol !== "http:" && url.protocol !== "https:")
-          throw new Error("Invalid protocol");
-      } catch {
-        return NextResponse.json(
-          { message: "Source URL must use http or https" },
-          { status: 400 },
-        );
-      }
-    }
-    patch = {
-      title,
-      query,
-      score,
-      displayTime:
-        typeof fields.displayTime === "string"
-          ? fields.displayTime.trim() || undefined
-          : undefined,
-      sourceUrl: sourceUrl || undefined,
-      hidden: fields.hidden === true,
-    };
-  }
+  const patch = payload.patch === undefined ? undefined : parseItemPatch(payload.patch);
+  if (patch instanceof Response) return patch;
 
   try {
     const itemId = await createRankingItem({
@@ -117,9 +73,7 @@ export async function POST(request: NextRequest) {
       itemId,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to create item";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }
 
@@ -129,51 +83,26 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    itemId?: number | string;
-    title?: string;
-    query?: string;
-    score?: number | string;
-    displayTime?: string;
-    sourceUrl?: string;
-    hidden?: boolean;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
   const itemId = Number(payload.itemId);
-  const title = payload.title?.trim() || "";
-  const query = payload.query?.trim() || "";
-  const score = Number(payload.score);
-
-  if (!Number.isInteger(itemId) || itemId <= 0) {
+  if (!Number.isSafeInteger(itemId) || itemId <= 0) {
     return NextResponse.json({ message: "Item id is required" }, { status: 400 });
   }
-  if (!title || !query) {
-    return NextResponse.json({ message: "Title and query are required" }, { status: 400 });
-  }
-  if (!Number.isFinite(score)) {
-    return NextResponse.json({ message: "Score must be a valid number" }, { status: 400 });
-  }
+  const patch = parseItemPatch(payload);
+  if (patch instanceof Response) return patch;
 
   try {
-    await updateRankingItem({
-      itemId,
-      patch: {
-        title,
-        query,
-        score,
-        displayTime: payload.displayTime?.trim() || undefined,
-        sourceUrl: payload.sourceUrl?.trim() || undefined,
-        hidden: Boolean(payload.hidden),
-      },
-    });
+    await updateRankingItem({ itemId, patch });
 
     return NextResponse.json({
       ok: true,
       itemId,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update item";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }
 
@@ -183,12 +112,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    itemId?: number | string;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
   const itemId = Number(payload.itemId);
-  if (!Number.isInteger(itemId) || itemId <= 0) {
+  if (!Number.isSafeInteger(itemId) || itemId <= 0) {
     return NextResponse.json({ message: "Item id is required" }, { status: 400 });
   }
 
@@ -199,8 +128,7 @@ export async function DELETE(request: NextRequest) {
       itemId,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to delete item";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }
 
@@ -210,15 +138,14 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as {
-    itemId?: number | string;
-    direction?: string;
-  };
+  const body = await readSiteWrite(request, 64 * 1024);
+  if (!body.ok) return body.response;
+  const payload = body.data;
 
   const itemId = Number(payload.itemId);
   const direction = payload.direction === "down" ? "down" : payload.direction === "up" ? "up" : null;
 
-  if (!Number.isInteger(itemId) || itemId <= 0) {
+  if (!Number.isSafeInteger(itemId) || itemId <= 0) {
     return NextResponse.json({ message: "Item id is required" }, { status: 400 });
   }
   if (!direction) {
@@ -237,7 +164,6 @@ export async function PUT(request: NextRequest) {
       moved,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to reorder item";
-    return NextResponse.json({ message }, { status: 500 });
+    return rankingEditFailure(error);
   }
 }

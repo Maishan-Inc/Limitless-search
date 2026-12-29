@@ -12,6 +12,7 @@ downloads
 **/*.key
 **/node_modules
 **/.next
+**/*.tsbuildinfo
 **/dist
 **/build
 **/.DS_Store

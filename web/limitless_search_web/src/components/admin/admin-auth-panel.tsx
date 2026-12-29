@@ -1,4 +1,5 @@
 "use client";
+import { CloudflareChallengeError, fetchSiteApi } from "@/lib/site-api";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -38,14 +39,14 @@ export function AdminAuthPanel({ bootstrap, adminBasePath = "/admin" }: AdminAut
     setChallenge(false);
     setLoading(true);
     try {
-      const response = await fetch("/api/admin/login", {
+      const response = await fetchSiteApi("/api/admin/login", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password, captchaToken }),
       });
       const json = (await response.json().catch(() => ({}))) as { message?: string };
       if (!response.ok) { setError(classifyAdminError(json.message, response.status)); return; }
       window.location.href = `${adminBasePath}/dashboard`;
-    } catch { setError("network"); }
+    } catch (error) { setError(error instanceof CloudflareChallengeError ? "challenge" : "network"); }
     finally { setLoading(false); }
   }, [email, password, adminBasePath]);
 

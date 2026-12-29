@@ -57,7 +57,7 @@ export function createBundledMangaHandler(key: string, outbound: typeof fetch) {
       let target = initial, method = spec.method, form = spec.body?.toString();
       for (let redirects = 0; ; redirects++) {
         signal.throwIfAborted();
-        response = await outbound(target.href, { method, body: form, signal, redirect: "manual", headers: {
+        response = await outbound(target.href, { method, body: form, signal, credentials: "omit", redirect: "manual", headers: {
           Accept: "text/html,application/xhtml+xml", "Accept-Encoding": "identity", "User-Agent": parsed.providerId === "rumanhua" ? mobileAgent : desktopAgent,
           ...(form !== undefined ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
         } });

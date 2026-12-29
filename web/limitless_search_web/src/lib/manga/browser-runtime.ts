@@ -9,21 +9,17 @@ import { guardMangaSourceAdapter } from "./source-access";
 import { MangaSourceSettingsStore } from "./source-settings-store";
 import { MANGA_SOURCE_CONFIG_EVENT_KEY } from "./source-settings";
 import { subscribeMangaLocalChanges } from "./local-events";
-import { readBoundedJson } from "./node-protocol";
+import { loadMangaConfig } from "./browser-api";
 import type { Operation, ProviderId } from "./types";
 import { mangaOperationTimeout } from "./request-limits";
 
 function createRuntime() {
   const diagnostics = new MangaDiagnostics(window.location.origin, Date.now, 300_000, "freeanime_manga_v2");
-  const settings = new MangaSourceSettingsStore(async signal => {
-    const response = await fetch("/api/manga/config", { signal, mode: "same-origin", credentials: "omit", cache: "no-store", redirect: "error" });
-    if (response.status !== 200 && response.status !== 503) throw new Error("Configuration unavailable");
-    return readBoundedJson(response, 8192, signal);
-  }, () => window.localStorage, store => {
+  const settings = new MangaSourceSettingsStore(loadMangaConfig, () => window.localStorage, store => {
     const global = subscribeMangaLocalChanges(window, [MANGA_SOURCE_CONFIG_EVENT_KEY], () => { void store.invalidate(); });
-    const refresh = () => { if (document.visibilityState === "visible") void store.refresh(); };
+    const refresh = () => { if (document.visibilityState === "visible" && !store.snapshot().challengeStatus) void store.refresh(); };
     window.addEventListener("focus", refresh); window.addEventListener("pageshow", refresh); document.addEventListener("visibilitychange", refresh);
-    const timer = setInterval(() => { if (document.visibilityState === "visible") void store.refresh(); }, 30_000);
+    const timer = setInterval(refresh, 30_000);
     return () => { global(); clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("pageshow", refresh); document.removeEventListener("visibilitychange", refresh); };
   }, false);
   const adapters = createMangaSourceAdapters({ nodeTransport: createMangaNodeTransport() }).map(a => guardMangaSourceAdapter(a, settings));

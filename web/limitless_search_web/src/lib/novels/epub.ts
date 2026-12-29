@@ -1,4 +1,5 @@
 import { strToU8, zipSync, type Zippable } from "fflate";
+import { fetchSiteApi } from "../site-api";
 import { chapterUrl, fontUrl, type CatalogEntry, type Novel, type NovelChapter } from "./types";
 
 function escapeXml(value: string) {
@@ -17,13 +18,13 @@ export interface EpubResources {
 
 const remoteResources: EpubResources = {
   async chapter(book, id, signal) {
-    const response = await fetch(chapterUrl(book, id), { signal });
+    const response = await fetchSiteApi(chapterUrl(book, id), { signal });
     if ([403, 404, 422].includes(response.status)) return null;
     if (!response.ok) throw new Error(`Chapter ${id}`);
     return response.json();
   },
   async font(id, signal) {
-    const response = await fetch(fontUrl(id), { signal });
+    const response = await fetchSiteApi(fontUrl(id), { signal });
     if (!response.ok) throw new Error(`Font ${id}`);
     return new Uint8Array(await response.arrayBuffer());
   },

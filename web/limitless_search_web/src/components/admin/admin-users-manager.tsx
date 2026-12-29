@@ -1,4 +1,5 @@
 "use client";
+import { fetchSiteApi } from "@/lib/site-api";
 import { Select } from "@/components/ui/select";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -44,7 +45,7 @@ export function AdminUsersManager({ workspace }: { workspace: UserWorkspace }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/admin/users?${new URLSearchParams({ ...activeFilter, page: String(page) })}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetchSiteApi(`/api/admin/users?${new URLSearchParams({ ...activeFilter, page: String(page) })}`, { signal: controller.signal });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "network");
       if (controller.signal.aborted) return;
@@ -74,7 +75,7 @@ export function AdminUsersManager({ workspace }: { workspace: UserWorkspace }) {
     setBusy(true);
     setDialogError("");
     try {
-      const response = await fetch("/api/admin/users", { method: mode === "delete" ? "DELETE" : "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selected.id, ...(mode === "delete" ? {} : { values }) }) });
+      const response = await fetchSiteApi("/api/admin/users", { method: mode === "delete" ? "DELETE" : "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selected.id, ...(mode === "delete" ? {} : { values }) }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "network");
       setNotice(mode === "delete" ? "deleted" : "saved");

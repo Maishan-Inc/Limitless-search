@@ -60,7 +60,9 @@ export function useLineCatalogs(lines: readonly MangaWorkMember[], selected: Man
           if (signal.aborted) return;
           // Only chapters delivered before a failed subsequent page are confirmed.
           if (catalog) catalog = { ...catalog, completeness: "partial" };
-          publish(key, { catalog, coverage: coverage && { ...coverage, complete: false }, error: normalizeError(error, member.providerId, "catalog"), done: true });
+          const failure = normalizeError(error, member.providerId, "catalog");
+          publish(key, { catalog, coverage: coverage && { ...coverage, complete: false }, error: failure, done: true });
+          if (failure.code === "CLOUDFLARE_CHALLENGE" || failure.code === "SITE_ORIGIN_REJECTED") return;
         }
       }
     }

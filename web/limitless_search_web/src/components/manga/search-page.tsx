@@ -6,8 +6,10 @@ import { X } from "lucide-react";
 import { mangaHomeHref, type SearchStatusListener } from "@/lib/home-search";
 import { siteCopy } from "@/lib/site-i18n";
 import { useLanguage } from "@/lib/i18n";
-import { mangaCopy } from "@/lib/manga-i18n";
+import { mangaCopy, mangaErrorText } from "@/lib/manga-i18n";
+import { isMangaGatewayError } from "@/lib/manga/errors";
 import { mangaUnifiedCopy } from "@/lib/manga-unified-i18n";
+import { mangaSourceCopy } from "@/lib/manga-source-i18n";
 import { mangaBrowserRuntime } from "@/lib/manga/browser-runtime";
 import { browsePosition, cardElementId, searchBrowseKey } from "@/lib/manga/browse-position";
 import { MangaSearchController } from "@/lib/manga/search-controller";
@@ -17,6 +19,7 @@ import { prepareMangaSearchResults } from "@/lib/manga/search-view";
 import { unifiedMangaWorks, type MangaWorkSort } from "@/lib/manga/unified-work";
 import { MangaUnifiedResults, MangaResultControls } from "./search-results";
 import { useMangaSourceSettings } from "./source-settings";
+import { MangaVerificationNotice } from "./shared";
 import { ContentSkeleton } from "../ui/content-skeleton";
 
 export function MangaSearchPage({ base, onStatus, ticket }: { base: string; ticket: string; onStatus: SearchStatusListener }) {
@@ -43,7 +46,15 @@ export function MangaSearchPage({ base, onStatus, ticket }: { base: string; tick
   const sort: MangaWorkSort = params.get("resultSort") === "title" ? "title" : params.get("resultSort") === "updated" ? "updated" : "relevance";
   const prepared = useMemo(() => prepareMangaSearchResults(results ?? {}), [results]);
   const works = unifiedMangaWorks(prepared, context.keyword, sort, settings.sources.map(source => source.id));
-  const busy = !settings.loaded || (allowed && (!results || Object.values(results).some(result => result.state === "loading")));
+  const responses = Object.values(results ?? {});
+  const busy = !settings.loaded || (allowed && (!results || responses.some(result => result.state === "loading")));
+  const gatewayError = responses.find(result => isMangaGatewayError(result.error))?.error;
+  const challenged = !!settings.challengeStatus || responses.some(result => result.error?.code === "CLOUDFLARE_CHALLENGE");
+  const failed = responses.length > 0 && responses.every(result => !!result.error || result.state === "cancelled");
+  const cancelled = failed && responses.every(result => result.state === "cancelled");
+  const emptyMessage = settings.global.policyState === "invalid" ? mangaSourceCopy[language].configInvalid
+    : settings.global.policyState === "unavailable" ? mangaSourceCopy[language].configUnavailable
+    : !allowed ? copy.unavailable : cancelled ? ui.cancelled : failed ? ui.failed : copy.empty;
   const found = works.length > 0;
   useEffect(() => onStatus(busy, found), [busy, found, onStatus]);
   useEffect(() => {
@@ -64,13 +75,14 @@ export function MangaSearchPage({ base, onStatus, ticket }: { base: string; tick
     <header className="manga-section-heading manga-home-toolbar"><h2>{siteCopy[language].results}</h2>
       {busy && results && <button className="manga-button" type="button" onClick={() => controller.current?.cancel()}><X size={16} aria-hidden="true" />{ui.cancel}</button>}
     </header>
-    {(found || !busy && allowed) && <MangaResultControls count={works.length} sort={sort} change={next => {
+    {challenged ? <MangaVerificationNotice /> : gatewayError && <p role="alert" className="manga-error" data-error-code={gatewayError.code}>{mangaErrorText(gatewayError, language)}</p>}
+    {(found || !busy && allowed && !challenged && !gatewayError && !failed) && <MangaResultControls count={works.length} sort={sort} change={next => {
       const query = new URLSearchParams(params.toString());
       if (next === "relevance") query.delete("resultSort"); else query.set("resultSort", next);
       window.history.replaceState(null, "", mangaHomeHref(query));
     }} />}
     {found && <MangaUnifiedResults works={works} base={base} context={resultContext.toString()} />}
     {busy && <ContentSkeleton shape="manga" label={ui.loading} count={found ? 2 : 6} />}
-    {!busy && !found && <p role="status" className="manga-unified-empty">{allowed ? copy.empty : copy.unavailable}</p>}
+    {!busy && !found && !challenged && !gatewayError && <p role="status" className="manga-unified-empty">{emptyMessage}</p>}
   </section>;
 }

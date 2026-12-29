@@ -7,6 +7,11 @@ import { getAdminRankingWorkspace as getFallbackWorkspace } from "@/lib/admin-pr
 import { allRows, insertAndReturnId, mutate, queryFirstRow, queryRows, queryScalar, runStatement, toBooleanValue, toNumber, toStringValue } from "@/lib/admin-db";
 import { getRankingDataFileAsync, readRankingDataset, type RankingDataset, type RankingItem, type RankingKey, type RankingTitles } from "@/lib/rankings";
 
+/** Only explicit domain errors may be shown to the caller. */
+export class RankingEditError extends Error {
+  constructor(readonly status: 404 | 409, message: string) { super(message); }
+}
+
 type VersionStatus = "published" | "draft" | "generated";
 type VersionSource = "ai" | "manual" | "clone";
 
@@ -325,7 +330,7 @@ const buildSections = (
 const createDatasetFromVersion = async (versionId: number): Promise<RankingDataset> => {
   const version = await getVersionRowById(versionId);
   if (!version) {
-    throw new Error("Version not found");
+    throw new RankingEditError(404, "Version not found");
   }
 
   const itemRows = await allRows(
@@ -620,7 +625,7 @@ export const cloneRankingVersionToDraft = async (input: {
     );
 
     if (!row) {
-      throw new Error("Version not found");
+      throw new RankingEditError(404, "Version not found");
     }
 
     const sourceVersion = mapVersionRow(row);
@@ -645,10 +650,10 @@ export const createRankingItem = async (input: {
     );
 
     if (!versionRow) {
-      throw new Error("Draft version not found");
+      throw new RankingEditError(404, "Draft version not found");
     }
     if (toStringValue(versionRow.status) !== "draft") {
-      throw new Error("Only draft versions can be edited");
+      throw new RankingEditError(409, "Only draft versions can be edited");
     }
 
     const listRow = await queryFirstRow(
@@ -658,7 +663,7 @@ export const createRankingItem = async (input: {
     );
 
     if (!listRow) {
-      throw new Error("Ranking group not found");
+      throw new RankingEditError(404, "Ranking group not found");
     }
 
     const listId = toNumber(listRow.id);
@@ -718,10 +723,10 @@ export const updateRankingItem = async (input: {
     );
 
     if (!row) {
-      throw new Error("Ranking item not found");
+      throw new RankingEditError(404, "Ranking item not found");
     }
     if (toStringValue(row.status) !== "draft") {
-      throw new Error("Only draft items can be edited");
+      throw new RankingEditError(409, "Only draft items can be edited");
     }
 
     const versionId = toNumber(row.version_id);
@@ -784,10 +789,10 @@ export const moveRankingItem = async (input: {
     );
 
     if (!currentRow) {
-      throw new Error("Ranking item not found");
+      throw new RankingEditError(404, "Ranking item not found");
     }
     if (toStringValue(currentRow.status) !== "draft") {
-      throw new Error("Only draft items can be reordered");
+      throw new RankingEditError(409, "Only draft items can be reordered");
     }
 
     const listId = toNumber(currentRow.list_id);
@@ -839,10 +844,10 @@ export const deleteRankingItem = async (input: { itemId: number }) =>
     );
 
     if (!currentRow) {
-      throw new Error("Ranking item not found");
+      throw new RankingEditError(404, "Ranking item not found");
     }
     if (toStringValue(currentRow.status) !== "draft") {
-      throw new Error("Only draft items can be deleted");
+      throw new RankingEditError(409, "Only draft items can be deleted");
     }
 
     const listId = toNumber(currentRow.list_id);
@@ -866,7 +871,7 @@ export const publishRankingVersion = async (input: {
     );
 
     if (!row) {
-      throw new Error("Version not found");
+      throw new RankingEditError(404, "Version not found");
     }
 
     const publishedAt = nowIso();

@@ -49,7 +49,7 @@
 - 管理员在 Settings 的漫画配置中设置“前台线路名称”，可填写“线路一”“学校”等；留空使用默认线路编号。前台隐藏实际来源名称、空渠道及渠道错误。
 - 管理员后台新增“漫画搜索日志”，保存搜索词、实际渠道查询词、返回作品、耗时和失败原因。日志默认保留 7 天，支持设置 1–365 天，到期自动删除；修改期限同时应用于已有日志。
 
-详细操作和升级说明见 [漫画统一搜索说明](docs/manga-unified-search.md)。
+使用 Cloudflare Under Attack 或 HTTPS 反向代理时，在私有 `.env` 内设置 `MANGA_SITE_ORIGIN=https://search.example.org`，替换为浏览器实际访问的公开来源。网页与站内 API 必须同源。变更后重建主站容器。详见 [漫画统一搜索、Cloudflare 部署和故障排查](docs/manga-unified-search.md)。
 
 ## 番茄小说
 
@@ -183,7 +183,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 | `LIMITLESS_DB_PASSWORD` | Compose 共用的 PostgreSQL 密码。首次部署建议使用独立的随机十六进制值，旧库需先同步轮换数据库角色密码 | 兼容原配置 |
 | `PROXY` | Telegram 和使用共享客户端的搜索插件的代理。后台非空配置优先 | 空 |
 | `TELEGRAM_REQUEST_TIMEOUT_SECONDS` | Telegram 频道单次请求超时（1–60 秒） | 10 |
-| `MANGA_SITE_ORIGIN` | 反向代理后的站点公开来源，例如 `https://search.example.org`，不带路径和末尾斜杠 | 空 |
+| `MANGA_SITE_ORIGIN` | 漫画、后台写入、登录及搜索验证使用的站点公开来源，例如 `https://search.example.org`，含非默认端口，不带路径 | 空 |
 | `MANGA_PROXY` | 漫画 HTTP(S) 代理。显式设为空可让漫画直连 | 继承 `PROXY` 中的 HTTP(S) 代理 |
 | `MANGA_NODE_URL`、`MANGA_NODE_KEY` | 可选的外部 HTTPS 漫画节点及其专用密钥。外接时一并配置 `MANGA_SITE_ORIGIN` | 内置回环节点，自动生成密钥 |
 | `LIMITLESS_WEB_BIND` | 宿主机 Web 端口绑定地址 | `0.0.0.0` |

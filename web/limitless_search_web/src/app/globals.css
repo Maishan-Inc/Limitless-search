@@ -595,6 +595,8 @@ button.manga-detail-description { cursor: zoom-in; border-radius: 4px; }
 .manga-reader-seek::-moz-range-thumb { width: 9px; height: 9px; border: 3px solid var(--reader-bg); border-radius: 50%; background: var(--reader-fg); box-shadow: 0 0 0 1px color-mix(in srgb,var(--reader-fg) 24%,transparent); }
 .manga-reader-seek:disabled { opacity: .4; cursor: default; }
 .manga-reader-notices:empty { display: none; }
+.manga-reader-verification { position: fixed; z-index: 28; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); color: var(--foreground); }
+.manga-reader-verification .manga-error { margin: 0; background: var(--background); box-shadow: 0 6px 24px #0002; }
 .manga-reader-notices:not(:empty) { padding: calc(144px + env(safe-area-inset-top)) 20px 20px; }
 .manga-reader[data-controls-visible=false] :is(.manga-reader-gui-top,.manga-reader-bottom-bar) { visibility: hidden; opacity: 0; pointer-events: none; }
 .manga-reader-lock { position: fixed; right: max(16px,env(safe-area-inset-right)); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 35; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid color-mix(in srgb,var(--reader-fg) 20%,transparent); border-radius: 50%; background: color-mix(in srgb,var(--reader-bg) 92%,transparent); color: var(--reader-fg); backdrop-filter: blur(12px); box-shadow: 0 4px 16px rgb(0 0 0 / .12); cursor: pointer; }

@@ -3,18 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { ReaderDialog } from "@/components/manga/reader/reader-dialog";
 import { Download } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import { CloudflareChallengeError, siteChallengeText } from "@/lib/site-api";
 import { novelCopy } from "@/lib/novels/copy";
 import type { Novel } from "@/lib/novels/types";
 import { browserSaveBlob } from "@/lib/manga/download/save";
 
 export function NovelDownloadButton({ book, index }: { book: Novel; index: number }) {
-  const copy = novelCopy[useLanguage().language];
+  const { language } = useLanguage(), copy = novelCopy[language];
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("current");
   const [from, setFrom] = useState(String(index + 1));
   const [to, setTo] = useState(String(index + 1));
   const [progress, setProgress] = useState<number | null>(null);
-  const [result, setResult] = useState<"done" | "error" | null>(null);
+  const [result, setResult] = useState<"done" | "error" | "challenge" | null>(null);
   const [skipped, setSkipped] = useState(0);
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => { job.current?.abort(); }, []);
@@ -36,8 +37,8 @@ export function NovelDownloadButton({ book, index }: { book: Novel; index: numbe
       await browserSaveBlob(blob, `${name} (${start}-${end}).epub`, controller.signal);
       setSkipped(skipped);
       setResult("done");
-    } catch {
-      if (!controller.signal.aborted) setResult("error");
+    } catch (error) {
+      if (!controller.signal.aborted) setResult(error instanceof CloudflareChallengeError ? "challenge" : "error");
     } finally {
       job.current = null;
       setProgress(null);
@@ -59,7 +60,7 @@ export function NovelDownloadButton({ book, index }: { book: Novel; index: numbe
     </fieldset>
     {range.length > available.length && <p>{copy.locked} · {range.length - available.length}</p>}
     {progress !== null && <div className="novel-controls"><progress max={range.length} value={progress} aria-label={copy.download}/><span role="status">{progress} / {range.length}</span><button className="novel-link" onClick={() => job.current?.abort()}>{copy.cancel}</button></div>}
-    {result && <p role="status">{result === "done" ? copy.done : copy.error}{result === "done" && skipped > 0 && ` · ${copy.locked} · ${skipped}`}</p>}
+    {result && <p role="status">{result === "challenge" ? siteChallengeText[language] : result === "done" ? copy.done : copy.error}{result === "done" && skipped > 0 && ` · ${copy.locked} · ${skipped}`}</p>}
     </section></ReaderDialog>}
   </>;
 }

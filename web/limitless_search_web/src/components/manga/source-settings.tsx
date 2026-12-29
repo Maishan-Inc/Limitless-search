@@ -7,6 +7,7 @@ import { mangaBrowserRuntime } from "@/lib/manga/browser-runtime";
 import { blockedMangaSourceConfig, defaultSourcePreferences, effectiveMangaSources } from "@/lib/manga/source-settings";
 import type { MangaSourceSettingsSnapshot } from "@/lib/manga/source-settings-store";
 import type { ProviderId } from "@/lib/manga/types";
+import { MangaVerificationNotice } from "./shared";
 
 const global = blockedMangaSourceConfig("unavailable"), local = { value: defaultSourcePreferences(), status: "ready" as const };
 const serverSnapshot: MangaSourceSettingsSnapshot = { loaded: false, refreshing: false, global, local, sources: effectiveMangaSources(global, local.value) };
@@ -21,6 +22,7 @@ export function MangaSourceStatus({ id }: { id: ProviderId }) {
   const { language } = useLanguage(), copy = mangaSourceCopy[language];
   const settings = useMangaSourceSettings(), source = settings.sources.find(s => s.id === id)!;
   if (!settings.loaded) return null;
+  if (settings.challengeStatus) return <MangaVerificationNotice />;
   const invalid = ["invalid", "unavailable"].includes(settings.global.policyState);
   if (source.enabled) return null;
   return <p role="status" className="manga-error" data-source-policy={invalid ? settings.global.policyState : "disabled"}>{invalid ? settings.global.policyState === "invalid" ? copy.configInvalid : copy.configUnavailable : copy.disabledReason}</p>;

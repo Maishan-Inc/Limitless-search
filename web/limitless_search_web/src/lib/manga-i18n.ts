@@ -1,4 +1,6 @@
 import type { Language } from "./locale";
+import { siteChallengeText, siteOriginText } from "./site-api";
+import { mangaUnifiedCopy } from "./manga-unified-i18n";
 import { mangaReaderCopy } from "./manga-reader-i18n";
 import { mangaSourceCopy } from "./manga-source-i18n";
 import { mangaLanguageCopy } from "./manga-language-i18n";
@@ -33,6 +35,10 @@ export function mangaErrorText(error: MangaError, language: Language): string {
   const ui = mangaCopy[language];
   const source = mangaSourceCopy[language];
   const content = mangaLanguageCopy[language];
+  if (error.code === "CLOUDFLARE_CHALLENGE") return siteChallengeText[language];
+  if (error.code === "SITE_ORIGIN_REJECTED") return siteOriginText[language];
+  if (error.code === "SEARCH_CAPTCHA_FAILED") return mangaUnifiedCopy[language].captchaFailed;
+  if (error.code === "SEARCH_CAPTCHA_UNAVAILABLE") return mangaUnifiedCopy[language].captchaUnavailable;
   if (error.code === "GEOIP_BLOCKING") return content.regionUnavailable;
   if (error.code === "MAINTENANCE") return content.maintenance;
   if (error.code === "UPSTREAM_ERROR") return content.upstreamError;

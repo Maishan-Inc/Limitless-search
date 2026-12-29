@@ -1,4 +1,5 @@
 import { MangaRequestError, normalizeError } from "./errors";
+import { postMangaApi } from "./browser-api";
 import {
   MANGA_DOCUMENT_LIMIT,
   MANGA_NODE_ENDPOINT,
@@ -77,87 +78,12 @@ export function createMangaNodeTransport(
       });
     }
   };
-  const post = async (
-    endpoint: string,
-    payload: unknown,
-    id: ProviderId,
-    op: Operation,
-    signal: AbortSignal,
-  ): Promise<Response> => {
-    if (!testFetch && typeof window === "undefined")
-      throw new MangaRequestError(id, op, "UNAVAILABLE");
-    const response = await (testFetch ?? globalThis.fetch)(endpoint, {
-      method: "POST",
-      body: JSON.stringify(payload),
-      headers: {
-        "Content-Type": "application/json",
-        Accept: op === "imageBytes" ? "image/*" : "application/json",
-      },
-      signal,
-      mode: "same-origin",
-      credentials: "omit",
-      redirect: "error",
-      cache: "no-store",
-    });
-    if (response.type === "opaque" || response.status === 0)
-      throw new MangaRequestError(id, op, "ACCESS_FAILED");
-    if (!response.ok) {
-      let data: { error?: string; upstreamStatus?: number; retryAfterMs?: number } = {};
-      try {
-        data = (await readBoundedJson(response, 4096, signal)) as typeof data;
-      } catch {}
-      const code = data.error;
-      const error =
-        code === "source_disabled" ? "SOURCE_DISABLED"
-          : code === "source_config_unavailable" ? "SOURCE_CONFIG_UNAVAILABLE"
-          : code === "node_unconfigured"
-          ? "NODE_UNCONFIGURED"
-          : code === "protocol_mismatch"
-            ? "PROTOCOL_MISMATCH"
-            : code === "node_unauthorized"
-              ? "NODE_UNAUTHORIZED"
-              : code === "origin_rejected" || code === "source_access_failed"
-                ? "ACCESS_FAILED"
-                : code === "source_parse_failed"
-                  ? "PARSE_FAILED"
-                  : code === "invalid_request"
-                    ? "INVALID_REQUEST"
-                    : code === "operation_unavailable"
-                      ? "UNAVAILABLE"
-                      : code === "image_too_large"
-                        ? "IMAGE_TOO_LARGE"
-                      : code === "image_invalid"
-                        ? "INVALID_IMAGE"
-                        : code === "image_expired"
-                          ? "EXPIRED_IMAGE"
-                          : response.status === 429
-                            ? "RATE_LIMITED"
-                            : response.status === 504
-                              ? "TIMEOUT"
-                              : "HTTP_ERROR";
-      throw new MangaRequestError(id, op, error, {
-        httpStatus: Number.isInteger(data.upstreamStatus)
-          ? data.upstreamStatus
-          : response.status,
-        retryAfterMs: typeof data.retryAfterMs === "number" && Number.isFinite(data.retryAfterMs) && data.retryAfterMs > 0 ? Math.min(data.retryAfterMs, 300_000) : undefined,
-      });
-    }
-    return response;
-  };
   const json = async (
     response: Response,
     id: ProviderId,
     op: Operation,
     signal: AbortSignal,
   ): Promise<unknown> => {
-    if (
-      response.headers
-        .get("Content-Type")
-        ?.split(";")[0]
-        .trim()
-        .toLowerCase() !== "application/json"
-    )
-      throw new MangaRequestError(id, op, "PROTOCOL_MISMATCH");
     try {
       return await readBoundedJson(
         response,
@@ -174,7 +100,7 @@ export function createMangaNodeTransport(
       return guarded(id, "search", signal, async () =>
         validateSearchDocument(
           await json(
-            await post(MANGA_NODE_ENDPOINT, payload, id, "search", signal),
+            await postMangaApi(MANGA_NODE_ENDPOINT, payload, id, "search", signal, testFetch),
             id,
             "search",
             signal,
@@ -190,12 +116,13 @@ export function createMangaNodeTransport(
       return guarded(payload.providerId, op, signal, async () =>
         validateSourceDocument(
           await json(
-            await post(
+            await postMangaApi(
               MANGA_SOURCE_ENDPOINT,
               payload,
               payload.providerId,
               op,
               signal,
+              testFetch,
             ),
             payload.providerId,
             op,
@@ -208,24 +135,23 @@ export function createMangaNodeTransport(
     async imageBytes(input, signal) {
       const payload = parseImagePayload(input);
       return guarded(payload.providerId, "imageBytes", signal, async () => {
-        const response = await post(
+        const response = await postMangaApi(
           MANGA_IMAGE_ENDPOINT,
           payload,
           payload.providerId,
           "imageBytes",
           signal,
+          testFetch,
         );
         if (
           response.headers.get("X-Manga-Page-Index") !==
             String(payload.pageIndex) ||
           response.headers.get("X-Manga-Page-Count") !==
             String(payload.expectedPages)
-        )
-          throw new MangaRequestError(
-            payload.providerId,
-            "imageBytes",
-            "PARSE_FAILED",
-          );
+        ) {
+          void response.body?.cancel().catch(() => {});
+          throw new MangaRequestError(payload.providerId, "imageBytes", "PARSE_FAILED");
+        }
         let bytes: Uint8Array;
         try {
           bytes = await readBoundedBytes(response, MANGA_IMAGE_LIMIT, signal);
